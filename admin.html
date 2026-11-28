@@ -167,7 +167,7 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="card" id="turso-card">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
     <h3 style="margin:0">🗄️ Turso DB cascade</h3>
-    <button id="turso-refresh-btn" onclick="loadTursoUsage()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+    <button id="turso-refresh-btn" onclick="loadTursoUsage(true)" style="font-size:11px;padding:4px 10px">↻ Reload</button>
   </div>
   <div id="turso-usage"><div class="muted">Loading…</div></div>
   <div id="turso-updated" style="font-size:10px;color:#667;margin-top:6px"></div>
@@ -1994,15 +1994,31 @@ function renderAwsSpend(d){
   upd.textContent = d.updated_at ? ('updated '+_tursoAgo(d.updated_at)) : '';
 }
 
-async function loadTursoUsage(){
+// 28.11.2026: Reload по нажатию (fresh=true) просит сервер запустить задание, которое берёт СВЕЖИЕ счётчики у Turso
+// (`?refresh=1`, не чаще раза в 10 мин, минута GitHub на нажатие). Загрузка страницы и автообновление раз в 90 с —
+// только перечитывают снимок: иначе каждый заход на панель тратил бы минуту Actions.
+const _TURSO_REFRESH_TEXT = {
+  requested: t => `fresh numbers requested ${t} — arrive in ~1–2 min`,
+  throttled: t => `fresh numbers already requested ${t} (once per 10 min)`,
+  not_configured: () => 'live refresh not configured on the server — showing the last snapshot',
+  error: () => 'live refresh failed — showing the last snapshot',
+};
+async function loadTursoUsage(fresh){
   const el=document.getElementById('turso-usage');
   const btn=document.getElementById('turso-refresh-btn');
   if(btn){ btn.disabled=true; btn.textContent='⏳ …'; }   // visible response on every click
   try{
-    const res=await fetch(`${API.cloudBase}/admin/turso/usage`,{headers:API.getAuthHeaders()});
+    const res=await fetch(`${API.cloudBase}/admin/turso/usage${fresh===true?'?refresh=1':''}`,{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
     const d=await res.json();
     renderTursoCascade(d);
+    if(d&&d.refresh&&d.refresh.status){
+      const f=_TURSO_REFRESH_TEXT[d.refresh.status];
+      const t=d.refresh.at?new Date(d.refresh.at).toISOString().slice(11,16)+' UTC':'';
+      window._tursoRefreshNote=f?f(t):'';
+    }
+    const u=document.getElementById('turso-updated');
+    if(u&&window._tursoRefreshNote) u.innerHTML+=`<div style="color:#9aa;margin-top:3px">${esc(window._tursoRefreshNote)}</div>`;
   }catch(e){
     el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>';
   }finally{
