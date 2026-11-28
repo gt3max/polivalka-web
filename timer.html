@@ -55,22 +55,18 @@ let editingId = null;
 let editingOut = 1;
 const outOf = s => (s.output === 2 ? 2 : 1);
 const OUT_NAME = {1: 'Pump 1 (J4)', 2: 'Pump 2 (J5)'};
-// Firmware with a Pump 2 timer answers the pump2_timer command; older firmware says "Unknown command"
-// → the Pump 2 option stays hidden. P2.on: switch state (null = unknown, device offline).
+// Firmware 1.1.6+ pushes pump2_timer with its timer config; the cloud returns it with the schedules.
+// No field → older firmware (or not sent yet) → the Pump 2 option stays hidden. No command on page view.
 const P2 = {cap: false, on: null};
-async function p2Probe(){
-  try { const r = await API.commandAndWait('pump2_timer', {});
-        if (r.status === 'success' && r.result) { P2.cap = true; P2.on = !!r.result.pump2_timer; } }
-  catch(e) {}
-  document.getElementById('output-row').style.display = P2.cap ? 'block' : 'none';
-}
 
 async function loadSchedules(){
   try {
     const data = await API.get('/schedules');
     const list = document.getElementById('schedules-list');
     const scheds = data.schedules || [];
-    if (scheds.some(s => s.output === 2)) { P2.cap = true; document.getElementById('output-row').style.display = 'block'; }
+    P2.cap = typeof data.pump2_timer === 'boolean';
+    P2.on = P2.cap ? data.pump2_timer : null;
+    document.getElementById('output-row').style.display = P2.cap ? 'block' : 'none';
     const n1 = scheds.filter(s => outOf(s) === 1).length, n2 = scheds.filter(s => outOf(s) === 2).length;
     const maxSchedules = 8;
 
@@ -505,7 +501,6 @@ if (IS_CLOUD && DEVICE_ID) {
 // Initial load
 updateHeader();
 loadSchedules();
-p2Probe().then(loadSchedules);
 startPolling();
 if (!IS_CLOUD) { updateTime(); }
 // Cleanup on page unload

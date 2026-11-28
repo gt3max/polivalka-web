@@ -231,9 +231,10 @@ function lvlCard(l){const v=document.getElementById('lvl-vals'),a=document.getEl
 // "🔬 Read": one command to the board (fresh read); the cloud stores the answer, so the next /status poll agrees
 async function lvlRead(){const b=document.getElementById('lvl-read');if(b)b.disabled=true;try{let x;if(IS_CLOUD){const r=await API.commandAndWait('level_status',{read:1});if(r.status!=='success'){showToast(r.message||'Device did not answer','warning');return;}x=r.result;}else{x=(await fetch('/api/level/status?read=1',{cache:'no-store'}).then(q=>q.json())).lvl;}if(x&&x.configured)x.as_of=Math.floor(Date.now()/1000);lvlRender(x);}catch(e){showToast('Read failed: '+e.message,'error');}finally{if(b)b.disabled=false;}}
 async function lvlProtect(p,on){try{const r=await API.commandAndWait('level_protect',{pump:p,on:on?1:0});if(r.status!=='success'){showToast(r.message||'Device did not answer','warning');lvlRender(LVL);return;}lvlRender(r.result);if(!on&&LVL&&LVL.liq===0)showToast('Pump may run dry and be damaged','warning');}catch(e){showToast('Error: '+e.message,'error');}}
-// Pump 2 timer switch (firmware with a Pump 2 timer answers pump2_timer; older → row stays hidden)
+// Pump 2 timer switch (firmware 1.1.6+ sends pump2_timer with its timer config; older → row stays hidden)
 function p2tShow(d){const row=document.getElementById('p2t-row'),c=document.getElementById('p2t'),n=document.getElementById('p2t-note');if(!row||!d||d.pump2_timer===undefined)return;row.style.display='flex';c.checked=!!d.pump2_timer;n.textContent=d.pump2_note||'';}
-async function p2tLoad(){try{const r=await API.commandAndWait('pump2_timer',{});if(r.status==='success')p2tShow(r.result);}catch(e){}}
+// State comes from the cloud with the schedules (the board pushes it on change and on connect) — no command on page view
+async function p2tLoad(){try{p2tShow(await API.get('/schedules'));}catch(e){}}
 async function p2Timer(on){try{const r=await API.commandAndWait('pump2_timer',{on:on?1:0});if(r.status!=='success'){showToast(r.message||'Device did not answer','warning');}else p2tShow(r.result);}catch(e){showToast('Error: '+e.message,'error');}}
 p2tLoad();
 function lvlWarnManual(){if(LVL&&LVL.liq===0)showToast('Level switch shows no liquid in the tank','warning');}
