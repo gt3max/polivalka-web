@@ -2011,11 +2011,15 @@ async function loadTursoUsage(){
 }
 
 // Свежесть снэпшота объёмов = пульс фетчера/ротатора (GH ежечасно). Цвет по возрасту.
-function _tursoFresh(iso){
+// 28.11.2026: срок свежести — с сервера (`snapshot_limit_hours`), тот же, что у строки задания `turso-rotation`.
+// Своё число здесь было 90 мин / 3 ч, а задание ходит раз в 8–11 ч: карточка была красной почти всегда, строка
+// задания при этом зелёной. Без срока с сервера — запасные 24 ч (как `silence_watch`), не своё.
+function _tursoFresh(iso, limitH){
   if(!iso) return {text:'no snapshot', color:'#f44'};
   const s=Math.max(0,(Date.now()-new Date(iso).getTime())/1000);
-  const color = s<5400 ? '#5cd98a' : (s<10800 ? '#ff9800' : '#f44'); // <90м зел · <3ч оранж · иначе красн
-  return {text:_tursoAgo(iso), color};
+  const lim=(Number(limitH)||24)*3600;
+  const color = s<lim ? '#5cd98a' : '#f44';
+  return {text:_tursoAgo(iso)+` (limit ${Math.round(lim/3600)} h)`, color};
 }
 
 // d = {orgs:[...], read_cap, rotation_threshold, pool_total, next_reset, snapshot_updated_at}
@@ -2100,7 +2104,7 @@ function renderTursoCascade(d){
     : '';
   el.innerHTML=`<div style="display:flex;flex-direction:column;gap:7px">${degradedBanner}${rows}</div>`;
   // Подвал: роли — live, объёмы — снимок N назад (цвет по свежести) + дата сброса лимитов.
-  const fr=_tursoFresh(d&&d.snapshot_updated_at);
+  const fr=_tursoFresh(d&&d.snapshot_updated_at, d&&d.snapshot_limit_hours);
   let resetTxt='';
   if(d&&d.next_reset){ const r=new Date(d.next_reset); if(!isNaN(r)) resetTxt=` · <span style="color:#667">resets ${r.toISOString().slice(0,10)} 04:00 UTC (all 3 together, pool ${_tursoNum(d.pool_total||1.5e9)})</span>`; }
   const u=document.getElementById('turso-updated');
