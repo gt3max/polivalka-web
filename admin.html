@@ -30,7 +30,12 @@
     /* 27.11.2026: таблица с ролями колонок. Раскладка — от роли, не от колонки: name · meta · main · status.
        Широко — таблица; узкая КАРТОЧКА (телефон) — строка становится мини-карточкой в две линии. Нажатие на строку
        раздвигает её на месте. Новая колонка = выбрать роль, больше ничего. */
-    .rt{container-type:inline-size}
+    .aws-sum{display:flex;justify-content:space-between;cursor:pointer;list-style:none}
+.aws-sum::-webkit-details-marker{display:none}
+.aws-sum::before{content:'▸';width:14px;flex:none}
+details[open]>.aws-sum::before{content:'▾'}
+.aws-sum>span:first-of-type{flex:1}
+.rt{container-type:inline-size}
     .rt-grid{display:grid;grid-template-columns:max-content max-content minmax(0,1fr) max-content;column-gap:14px;font-size:12px}
     .rt-row{grid-column:1/-1;display:grid;grid-template-columns:subgrid;padding:4px 0;border-bottom:1px solid #333;cursor:pointer}
     .rt-row.rt-head{cursor:default;color:#999}
@@ -399,17 +404,13 @@
 </div>
 </div>
 
-<!-- REAL AWS bill (Cost Explorer, all services) -->
-<div class="card">
-<h3>💰 AWS Real Cost <span id="awscost-month" class="muted" style="font-size:12px"></span></h3>
-<p class="muted">Actual bill from AWS Cost Explorer — all services (Route 53, Lambda, DynamoDB, IoT…)</p>
-<div id="awscost-body" style="color:#fff;font-size:14px"><div class="muted">Loading…</div></div>
-</div>
+<!-- 28.11.2026: «💰 AWS Real Cost» снят — его разбивка застыла на 01–05.10 (платный Cost Explorer запрещён),
+     «на что ушло» теперь внутри блока «💸 AWS» выше. -->
 
 <!-- IoT message estimate (formula only, NOT the real bill) -->
 <div class="card">
 <h3>📨 IoT Messages Estimate</h3>
-<p class="muted">Formula only (IoT messages) — NOT the real bill. See “AWS Real Cost” above.</p>
+<p class="muted">Formula only (IoT messages) — NOT the real bill. See “💸 AWS” above.</p>
 <div id="cost-estimate" style="color:#fff;font-size:14px">
 <div>Messages/month: <span id="est-messages" class="mono ok">—</span></div>
 <div>Within Free Tier: <span id="est-free-tier" class="mono">—</span></div>
@@ -1427,75 +1428,7 @@ async function resetStats(group) {
   }
 }
 
-// 🔴 Карточка была МЁРТВОЙ: она звала `/admin/aws-costs`, а такого роута в бэкенде
-// нет вовсе — ни строки, и Cost Explorer лямбда не зовёт ни разу. То есть владелец
-// смотрел на «Loading…» или ошибку и не знал, что цифры взять неоткуда.
-//
-// Не удаляем, а переводим на живые данные: тот же `/admin/aws/spend`, что и у
-// карточки расхода выше. Разделение получается естественное — та отвечает «сколько»
-// (текущий месяц, прогноз, история), эта «за что» (по службам). Разбивка приходит тем
-// же платным запросом Cost Explorer, что и история, поэтому показ стоит ноль.
-//
-// 🔴 24.09.2026 (W39): разбивка стала за ТЕКУЩИЙ месяц, а не за последний полный.
-// Прежде период обрывался на первом числе, и свежий месяц не раскладывался НИКОГДА:
-// владелец смотрел на сентябрьский счёт $1.31, а карточка показывала август — и
-// августовские числа читались как сентябрьские. Подпись периода теперь приходит с
-// сервера (`by_service_period`), а не вычисляется здесь по последней строке истории.
-// Период разбивки приходит как «2026-09-01..2026-09-24». Показываем коротко:
-// «Sep 1–24». Пусто/непонятно — подписи нет вовсе, врать о периоде хуже, чем молчать.
-const _AWS_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function awsPeriodLabel(period) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})\.\.(\d{4})-(\d{2})-(\d{2})$/.exec(String(period || ''));
-  if (!m) return '';
-  const mon = _AWS_MON[Number(m[2]) - 1] || m[2];
-  const d1 = Number(m[3]), d2 = Number(m[6]);
-  if (m[2] !== m[5]) return mon + ' ' + d1 + ' – ' + (_AWS_MON[Number(m[5]) - 1] || m[5]) + ' ' + d2;
-  return d1 === d2 ? (mon + ' ' + d1) : (mon + ' ' + d1 + '–' + d2);
-}
-// Идёт ли период до сегодняшнего дня — от этого зависит, «за месяц» сумма или «пока что».
-function awsPeriodIsCurrent(period) {
-  const m = /\.\.(\d{4})-(\d{2})-(\d{2})$/.exec(String(period || ''));
-  if (!m) return false;
-  const now = new Date();
-  return Number(m[1]) === now.getFullYear() && Number(m[2]) === (now.getMonth() + 1);
-}
 
-async function loadAwsCosts() {
-  const body = document.getElementById('awscost-body');
-  if (!body) return;
-  try {
-    const res = await fetch(`${API.cloudBase}/admin/aws/spend`, { headers: API.getAuthHeaders() });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const d = await res.json();
-    const svc = (d && d.by_service) || [];
-    const mo = document.getElementById('awscost-month');
-    // 🔴 Подпись периода обязательна и держится КОРОТКОЙ: длинная подпись уже ломала
-    // ширину карточек (23.09.2026). «Sep 1–24» — этого достаточно, чтобы отличить
-    // месяц к сегодняшнему дню от закрытого месяца.
-    const period = awsPeriodLabel(d && d.by_service_period);
-    if (mo) mo.textContent = period ? ('· ' + period) : '';
-    if (!svc.length) {
-      body.innerHTML = '<div class="muted">breakdown appears with the next monthly bill</div>';
-      return;
-    }
-    const total = svc.reduce((a, x) => a + Number(x.amount || 0), 0);
-    const rows = svc.map(x => {
-      const v = Number(x.amount || 0);
-      const pct = total > 0 ? (100 * v / total) : 0;
-      return `<div style="display:flex;justify-content:space-between;gap:12px">`
-        + `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.service)}</span>`
-        + `<span class="mono" style="white-space:nowrap">$${v.toFixed(4)} `
-        + `<span class="muted">${pct.toFixed(0)}%</span></span></div>`;
-    }).join('');
-    body.innerHTML =
-      `<div style="font-size:20px;font-weight:700;margin-bottom:6px">$${total.toFixed(2)}`
-      + ` <span class="muted" style="font-size:11px">${awsPeriodIsCurrent(d && d.by_service_period) ? 'USD to date' : 'USD/mo'}</span></div>`
-      + rows
-      + (d.updated_at ? `<div class="muted" style="font-size:11px;margin-top:8px">updated ${esc(_tursoAgo(d.updated_at))}</div>` : '');
-  } catch (e) {
-    body.innerHTML = `<div class="muted">Error: ${esc(e.message)}</div>`;
-  }
-}
 
 // Cost estimate (using hardcoded firmware intervals)
 function updateCostEstimate() {
@@ -1963,50 +1896,98 @@ async function loadAwsSpend(){
 
 function _usd(v){ return (v===null||v===undefined) ? '—' : '$'+Number(v).toFixed(2); }
 
+// 28.11.2026 (W48): блок AWS — цвет и причину считает СЕРВЕР (`shared/panel_state.py`, одна копия; её же
+// будет читать пуш), браузер только рисует. Крупно — потрачено по счёту AWS; мелко — прогноз и прошлый месяц
+// (по ним цвет). Внутри: «на что ушло» — ОЦЕНКА по бесплатным метрикам с группами устройства / приложение /
+// общее и строкой «не объяснено»; история по месяцам (растёт бесплатно из бюджета) и сумма за 12 месяцев.
+const _AWS_STATE_COLOR = {ok:'#5cd98a', warn:'#ff9800', bad:'#f44', unknown:'#888'};
+const _AWS_GROUP_LABEL = {devices:'Polivalka devices', app:'PlantApp', shared:'Shared (PlantApp + Polivalka)'};
+function _awsMoney(v){ v=Number(v)||0; return v>=0.01 ? '$'+v.toFixed(2) : (v>0 ? '$'+v.toFixed(4) : '$0'); }
+function _awsNum(v){ v=Number(v); if(!isFinite(v)) return '—'; return v>=1e6?(v/1e6).toFixed(2)+'M':(v>=1e4?(v/1e3).toFixed(1)+'K':String(Math.round(v*1000)/1000)); }
 function renderAwsSpend(d){
   const sum=document.getElementById('aws-spend-summary');
   const bar=document.getElementById('aws-spend-bar');
-  const hist=document.getElementById('aws-spend-history');
+  const more=document.getElementById('aws-spend-history');
   const upd=document.getElementById('aws-spend-updated');
   if(!sum) return;
-
-  // 🔴 «Ещё не посчитано» != «ничего не потратили». Новый бюджет несколько часов
-  // отдаёт нули, и показать их как факт значило бы соврать «мы ничего не платим».
+  // 🔴 «Ещё не посчитано» != «ничего не потратили».
   if(!d || !d.has_data){
     sum.innerHTML='💸 AWS <span class="muted">no data yet — AWS is still computing (up to 24h)</span>';
-    bar.innerHTML=''; hist.innerHTML='';
+    bar.innerHTML=''; more.innerHTML='';
     upd.textContent=d&&d.updated_at?('checked '+_tursoAgo(d.updated_at)):'';
     return;
   }
+  const col=_AWS_STATE_COLOR[d.state]||'#888';
+  sum.innerHTML='💸 AWS <b style="font-size:16px;color:'+col+'">'+_usd(d.actual)+'</b> this month'
+    +' <span class="muted" style="font-size:11px">· forecast '+_usd(d.forecast)+' · last month '+_usd(d.last_month)+'</span>';
+  const pct=Number(d.state_pct);
+  bar.innerHTML=(isFinite(pct)
+      ? '<div style="height:6px;background:#222;border-radius:3px;overflow:hidden"><div style="height:100%;width:'
+        +Math.min(100,pct).toFixed(0)+'%;background:'+col+'"></div></div>' : '')
+    +'<div style="font-size:12px;margin-top:3px;color:'+(d.state==='ok'?'#999':col)+'">'+esc(d.state_reason||'')+'</div>';
 
-  const cur=Number(d.actual)||0, prev=Number(d.last_month)||0;
-  const fc=(d.forecast===null||d.forecast===undefined)?null:Number(d.forecast);
-  sum.innerHTML='💸 AWS <b>'+_usd(cur)+'</b> this month'
-    +(fc!==null?' · forecast <b>'+_usd(fc)+'</b>':'')
-    +' · last month '+_usd(prev);
-
-  // Полоса — прогноз (или факт) против прошлого месяца: зелёный до 80%, оранжевый
-  // до 100%, красный выше. Порог не круглая сумма, а «сколько было раньше».
-  const base=prev>0?prev:null, ref=(fc!==null?fc:cur);
-  if(base){
-    const pct=100*ref/base;
-    const color=pct<80?'#5cd98a':(pct<100?'#ff9800':'#f44');
-    bar.innerHTML='<div style="height:6px;background:#222;border-radius:3px;overflow:hidden">'
-      +'<div style="height:100%;width:'+Math.min(100,pct).toFixed(0)+'%;background:'+color+'"></div></div>'
-      +'<div class="muted" style="font-size:11px;margin-top:3px">'+pct.toFixed(0)+'% of last month</div>';
-  } else {
-    bar.innerHTML='<div class="muted" style="font-size:11px">no previous month to compare yet</div>';
+  let h='';
+  const b=d.breakdown;
+  if(b && b['группы']){
+    const groups=Object.entries(b['группы']).sort((x,y)=>(y[1].usd||0)-(x[1].usd||0));
+    h+='<div style="font-size:14px;margin:6px 0 4px"><b>Where it went</b> <span class="muted">estimate from free metrics × unit prices</span></div>';
+    for(const [g,v] of groups){
+      // 28.11.2026: одна строка на СЛУЖБУ (DynamoDB, S3, API Gateway, IoT…): название · объём · $;
+      // нажали — ресурсы этой службы с их $ и пояснением один раз. Ресурсы по $0 — числом.
+      const svc={};
+      for(const r of (v['строки']||[])){
+        const k=r['служба']||String(r['что']).split(' ')[0];
+        (svc[k]=svc[k]||{usd:0,qty:0,unit:r['единица']||'',items:[]});
+        svc[k].usd+=Number(r.usd)||0; svc[k].qty+=Number(r['сколько'])||0; svc[k].items.push(r);
+      }
+      const rows=Object.entries(svc).sort((x,y)=>y[1].usd-x[1].usd);
+      const paid=rows.filter(([,x])=>x.usd>=0.0001), free=rows.filter(([,x])=>x.usd<0.0001);
+      h+='<details style="margin:4px 0"><summary class="mono aws-sum" style="font-size:13px">'
+        +'<span>'+esc(_AWS_GROUP_LABEL[g]||g)+'</span><b>'+_awsMoney(v.usd)+'</b></summary>'
+        +'<div class="rt"><div class="rt-grid mono" style="font-size:13px">'
+        +paid.map(([k,x])=>{
+          const own=x.items.filter(r=>(r.usd||0)>=0.0001).sort((p,q)=>q.usd-p.usd);
+          const zero=x.items.length-own.length;
+          const det=own.map(r=>esc(String(r['что']).replace(k+' ','').replace(/^IoT: /,''))+' '+_awsMoney(r.usd)
+              +' <span class="muted">('+_awsNum(r['сколько'])+' '+esc(r['единица']||'')+')</span>').join('<br>')
+            +(zero?'<br><span class="muted">+ '+zero+' at $0</span>':'')
+            +(x.items.length===1&&x.items[0]['бесплатно']?'<br><span class="muted">'+esc(x.items[0]['бесплатно'])+'</span>':'');
+          return '<div class="rt-row" onclick="_jobRowToggle(this)">'
+            +'<span class="rt-name">'+esc(k)+'</span>'
+            +'<span class="rt-meta">'+_awsNum(x.qty)+' '+esc(x.unit)+'</span>'
+            // пояснение «что это» — из реестра на сервере (одна копия); число ресурсов — в раскрытии
+            +'<span class="rt-main">'+esc(((b['службы']||{})[k])||'')
+            +'<span class="job-more">'+(x.items.length>1?'<span class="muted">'+x.items.length+' items:</span><br>':'')+det+'</span></span>'
+            +'<span class="rt-status">'+_awsMoney(x.usd)+'</span></div>';
+        }).join('')
+        +'</div></div>'
+        +(free.length?'<div class="muted mono" style="font-size:12px;margin:2px 0 4px">$0: '+esc(free.map(([k])=>k).join(', '))+'</div>':'')
+        +'</details>';
+    }
+    // 28.11.2026 (владелец): столбец сумм складывается в счёт — «не объяснено» его строка, внизу итог.
+    const gap=Math.max(0,(Number(d.actual)||0)-(Number(b['итого_usd'])||0));
+    const _line=(l,v,st)=>'<div class="mono" style="display:flex;justify-content:space-between;gap:12px;font-size:13px;'+(st||'')+'">'
+      +'<span style="padding-left:14px">'+l+'</span><span style="white-space:nowrap">'+v+'</span></div>';
+    h+=_line('Unexplained', _awsMoney(gap), 'margin-top:2px;color:#bbb')
+      +'<div class="muted" style="font-size:12px;padding-left:14px">not measured: '+esc((b['не_меряется']||[]).join(' · '))+'</div>'
+      +_line('<b>Total — AWS bill this month</b>', '<b>'+_usd(d.actual)+'</b>', 'border-top:1px solid #333;margin-top:4px;padding-top:4px');
+    if((b['неизвестные_функции']||[]).length)
+      h+='<div style="font-size:13px;color:#f44">new AWS functions: '+esc(b['неизвестные_функции'].join(', '))+'</div>';
   }
-
-  // История — в два столбца, чтобы не растягивать карточку на пол-экрана.
-  const h=(d.history||[]).slice().reverse();
-  hist.innerHTML = h.length
-    ? '<div class="muted" style="font-size:11px;margin-bottom:4px">last '+h.length+' months</div>'
-      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;font-size:12px" class="mono">'
-      +h.map(x=>'<div style="display:flex;justify-content:space-between"><span>'+esc(x.month)+'</span><span>'+_usd(x.amount)+'</span></div>').join('')
-      +'</div>'
-    : '<div class="muted" style="font-size:11px">history appears within a day</div>';
-
+  const hist=(d.history||[]).slice().reverse();
+  if(hist.length){
+    // 28.11.2026: история сворачивается, как группы выше (владелец)
+    h+='<details style="margin:8px 0 4px"><summary class="aws-sum" style="font-size:14px"><span><b>History</b>'
+      +(d.all_time_total!=null?' <span class="muted">since '+esc(d.history_from||'?')+' ('+(d.all_time_months||'')+' months; earlier months are not in the data)</span>':'')+'</span>'
+      +'<b class="mono" style="font-size:13px">'+(d.all_time_total!=null?_usd(d.all_time_total):'')+'</b></summary>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:3px 24px;font-size:13px;margin-top:4px" class="mono">'
+      +hist.map(x=>'<div style="display:flex;justify-content:space-between" title="'
+        +(x.source==='budget'?'from the AWS budget (free)':'from Cost Explorer')
+        +(x.amount_before!=null?' · before month close: '+_usd(x.amount_before):'')+'"><span>'+esc(x.month)+'</span><span>'
+        +_usd(x.amount)+(x.amount_before!=null?' <span class="muted" style="font-size:11px">(was '+_usd(x.amount_before)+')</span>':'')+'</span></div>').join('')
+      +'</div></details>';
+  }
+  more.innerHTML=h||'<div class="muted" style="font-size:11px">details appear within a day</div>';
   upd.textContent = d.updated_at ? ('updated '+_tursoAgo(d.updated_at)) : '';
 }
 
@@ -3249,7 +3230,6 @@ if (checkAdminAccess()) {
   loadArchivedDevices();
   loadDeletedDevices();
   updateCostEstimate();
-  loadAwsCosts();        // REAL AWS bill (Cost Explorer, all services) — cached 24h server-side
   loadJobsState();       // Background jobs — кто отметился, кто молчит
   loadAwsSpend();        // AWS spend — счёт облака: месяц, прогноз, история
   loadModules();         // Modules — номера модулей сервера и выключенные
