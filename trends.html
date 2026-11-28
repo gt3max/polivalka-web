@@ -114,14 +114,14 @@
   <!-- Watering Events -->
   <div id="tab-watering" class="tab-content">
     <div class="card">
-      <h3 style="margin-top:0">🚿 Pump Activity</h3>
+      <h3 style="margin-top:0">🚿 Pump 1 (J4) Activity</h3>
       <div class="chart-container">
         <canvas id="pump-chart"></canvas>
       </div>
       <div id="pump-nodata" class="muted" style="display:none;text-align:center;padding:40px">No pump activity in this period</div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0;color:#f57c00">⚡ Pump 2 Activity</h3>
+      <h3 style="margin-top:0;color:#f57c00">⚡ Pump 2 (J5) Activity</h3>
       <div class="chart-container">
         <canvas id="pump2-chart"></canvas>
       </div>
@@ -267,7 +267,7 @@
           <canvas id="lt-watering-chart"></canvas>
         </div>
         <div id="lt-watering-nodata" class="muted" style="display:none;text-align:center;padding:40px">No watering events in this period</div>
-        <h4 style="margin:16px 0 8px 0;color:#f57c00">⚡ Pump 2 Events</h4>
+        <h4 style="margin:16px 0 8px 0;color:#f57c00">⚡ Pump 2 (J5) Events</h4>
         <div class="chart-container" style="height:250px">
           <canvas id="lt-pump2-chart"></canvas>
         </div>
@@ -1583,7 +1583,7 @@ function updateStats() {
 
 // Export CSV
 function exportCSV() {
-  let csv = 'timestamp,type,moisture_j6_pct,moisture_j7_pct,adc_j6,adc_j7,battery_percent,battery_voltage,charging,boot_type,reset_reason,message\n';
+  let csv = 'timestamp,type,moisture_j7_pct,moisture_j6_pct,adc_j7,adc_j6,battery_percent,battery_voltage,charging,boot_type,reset_reason,message\n';
 
   // Add sensor data
   for (const d of sensorData) {

@@ -996,7 +996,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       <div class="detail-row" style="margin-top:8px">
         <span class="detail-item" style="color:${moistureColor}">💧 Moisture: ${moisturePct !== null ? moisturePct + '%' : '—'} (ADC: ${device.adc_raw != null ? device.adc_raw : 'N/A'})</span>
         <span class="detail-item" style="color:${batteryColor}">${batteryDisplayLong}</span>
-        <span class="detail-item">Pump 1 run: ≈${waterEstimate(device, device.watering_duration || maxWateringTime)}ml / ${device.watering_duration || maxWateringTime}s</span>
+        <span class="detail-item">Pump 1 (J4) run: ≈${waterEstimate(device, device.watering_duration || maxWateringTime)}ml / ${device.watering_duration || maxWateringTime}s</span>
       </div>
 
       <div class="detail-row" style="margin-top:8px">
@@ -1008,7 +1008,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
 
       ${device.pump2_type ? `
       <div class="detail-row" style="margin-top:8px">
-        <span class="detail-item">⚡ Pump 2 (${device.pump2_type}): <b style="color:${device.pump2_running ? '#f57c00' : '#888'}">${device.pump2_running ? 'Running' : 'Idle'}</b></span>
+        <span class="detail-item">⚡ ${device.pump2_type && device.pump2_type !== 'Pump' ? device.pump2_type : 'Pump 2'} (J5): <b style="color:${device.pump2_running ? '#f57c00' : '#888'}">${device.pump2_running ? 'Running' : 'Idle'}</b></span>
         ${device.total_water2_ml ? `<span class="detail-item">Total: ${device.total_water2_ml} ml</span>` : ''}
         ${device.pump2_runtime_sec ? `<span class="detail-item">Runtime: ${device.pump2_runtime_sec} s</span>` : ''}
       </div>` : ''}
@@ -1196,7 +1196,7 @@ function createDeviceCard(device) {
     </div>
 
     <div class="muted" style="font-size:12px;margin:8px 0">
-      Pump 1 run: ≈${waterEstimate(device, device.watering_duration || 60)}ml / ${device.watering_duration || 60}s<br>
+      Pump 1 (J4) run: ≈${waterEstimate(device, device.watering_duration || 60)}ml / ${device.watering_duration || 60}s<br>
       Last watering: ${lastWateringAgo} | Last update: ${lastUpdateAgo}<br>
       🔧 ${device.firmware_version || 'v1.0.0'} | 🔄 Restarts: ${formatRestarts(device)}
     </div>
