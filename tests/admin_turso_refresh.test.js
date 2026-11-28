@@ -14,7 +14,7 @@ function check(name, cond) { if (cond) { ok++; console.log('  ✅ ' + name); } e
 check('кнопка Reload просит свежие цифры', html.includes('onclick="loadTursoUsage(true)"'));
 check('загрузка страницы — без запуска задания', /\n\s+loadTursoUsage\(\);\s+\/\/ Turso cascade/.test(html));
 check('автообновление — без запуска задания', html.includes('try{loadTursoUsage();}catch(e){}'));
-check('?refresh=1 только при fresh===true', html.includes("fresh===true?'?refresh=1':''"));
+check('?refresh=1 только при fresh===true', html.includes("+(fresh===true?'?refresh=1':'')"));
 check('каждый ответ сервера описан словами', ['requested', 'throttled', 'not_configured', 'error']
   .every(k => new RegExp(`\\b${k}: `).test(html)));
 check('подсказка «i» не говорит, что Reload только перечитывает', !info.includes('Reload перечитывает снимок'));

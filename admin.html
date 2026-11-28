@@ -2008,7 +2008,7 @@ async function loadTursoUsage(fresh){
   const btn=document.getElementById('turso-refresh-btn');
   if(btn){ btn.disabled=true; btn.textContent='⏳ …'; }   // visible response on every click
   try{
-    const res=await fetch(`${API.cloudBase}/admin/turso/usage${fresh===true?'?refresh=1':''}`,{headers:API.getAuthHeaders()});
+    const res=await fetch(`${API.cloudBase}/admin/turso/usage`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
     const d=await res.json();
     renderTursoCascade(d);
