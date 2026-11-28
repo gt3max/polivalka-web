@@ -1656,6 +1656,9 @@ function poolRow(label, valHtml) {
 // Fleet "instant telemetry" pattern: page load shows the cached snapshot (cheap
 // DynamoDB read); 🔄 Refresh live-polls Turso (free metadata API, no DB-quota cost).
 function _tursoNum(n){ n=Number(n)||0; if(n>=1e9)return (n/1e9).toFixed(2)+'B'; if(n>=1e6)return (n/1e6).toFixed(2)+'M'; if(n>=1e3)return (n/1e3).toFixed(1)+'K'; return String(n); }
+// Байты Turso — десятичные, как в кабинете Turso и в его пределах (3 GB = 3 000 000 000). 28.11.2026: здесь шли
+// через `_tursoBytes` (деление на 1024³) — предел синхронизации выглядел «2.79 GB», а процент расходился с Turso.
+function _tursoBytesDec(b){ b=Number(b)||0; if(b>=1e9)return (b/1e9).toFixed(2)+' GB'; if(b>=1e6)return (b/1e6).toFixed(1)+' MB'; if(b>=1e3)return (b/1e3).toFixed(0)+' KB'; return b+' B'; }
 function _tursoBytes(b){ b=Number(b)||0; if(b>=1073741824)return (b/1073741824).toFixed(2)+' GB'; if(b>=1048576)return (b/1048576).toFixed(1)+' MB'; if(b>=1024)return (b/1024).toFixed(0)+' KB'; return b+' B'; }
 function _tursoAgo(iso){ if(!iso)return ''; const s=Math.max(0,(Date.now()-new Date(iso).getTime())/1000); if(s<90)return Math.round(s)+'s ago'; if(s<5400)return Math.round(s/60)+'m ago'; if(s<172800)return Math.round(s/3600)+'h ago'; return Math.round(s/86400)+'d ago'; }
 function _tursoColor(pct){ return pct>=90?'#f44':(pct>=70?'#ff9800':'#5cd98a'); }
@@ -2033,8 +2036,9 @@ function renderTursoCascade(d){
     // из 3 ГБ), а панель красила строку по чтению (7.7 %) и показывала зелёное,
     // пока прод отдавал 500. Цвет берём по ХУДШЕМУ из четырёх.
     const wr=Number(o.rows_written)||0, wrCap=Number(o.write_cap)||10000000;
-    const sy=Number(o.bytes_synced)||0, syCap=Number(o.sync_cap)||3221225472;
-    const st=Number(o.storage_bytes)||0, stCap=Number(o.storage_cap)||5368709120;
+    // Запасные пределы — как считает Turso (десятичные ГБ); до 28.11.2026 стояли ГиБ, на 7 % щедрее настоящего.
+    const sy=Number(o.bytes_synced)||0, syCap=Number(o.sync_cap)||3000000000;
+    const st=Number(o.storage_bytes)||0, stCap=Number(o.storage_cap)||5000000000;
     const worst=Math.max(pct, 100*wr/wrCap, 100*sy/syCap, 100*st/stCap);
     const col = (worst>=100||blocked) ? '#f44' : (worst>=80 || read>=thr ? '#ff9800' : '#5cd98a');
     const eligible = read>=thr && read<cap && !blocked;
@@ -2073,8 +2077,8 @@ function renderTursoCascade(d){
     const peakIsReads = pct >= Math.max(100*wr/wrCap, 100*sy/syCap, 100*st/stCap, 100*dbs/dbCap);
     const раскрыть = !peakIsReads && worst >= ПОРОГ_РАСКРЫТИЯ;
     const rest = meter('Writes',            wr, wrCap, _tursoNum,   0)
-               + meter('Syncs',             sy, syCap, _tursoBytes, 0)
-               + meter('Storage',           st, stCap, _tursoBytes, 0)
+               + meter('Syncs',             sy, syCap, _tursoBytesDec, 0)
+               + meter('Storage',           st, stCap, _tursoBytesDec, 0)
                + meter('Total Databases',  dbs, dbCap, (n)=>String(Math.round(n)), 0);
     const bar = meter('Reads', read, cap, _tursoNum, thrPct)
               + `<div class="more">${rest}</div>`;
