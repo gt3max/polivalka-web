@@ -1643,13 +1643,14 @@ function applyLevelMarkers() {
   systemHealthData.slice().sort((a, b) => a.timestamp - b.timestamp).forEach(p => {
     const l = p.level;
     if (!l || !l.last_change_ts || seen.has(l.last_change_ts)) return;
+    if (l.liquid !== 0 && l.liquid !== 1) return;   // unknown (-1) is not a change of the tank
     seen.add(l.last_change_ts);
     if (l.last_change_ts * 1000 < cutoff) return;
     const empty = l.liquid === 0;
     marks['lvl' + l.last_change_ts] = {
       type: 'line', xMin: new Date(l.last_change_ts * 1000), xMax: new Date(l.last_change_ts * 1000),
       borderColor: empty ? '#c62828' : '#2e7d32', borderWidth: 2, borderDash: [4, 4],
-      label: { display: true, content: empty ? 'No liquid' : 'Liquid back', position: 'start',
+      label: { display: true, content: empty ? 'No water' : 'Water back', position: 'start',
                backgroundColor: empty ? '#c62828' : '#2e7d32', color: '#fff', font: { size: 10 } }
     };
   });

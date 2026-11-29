@@ -73,6 +73,11 @@
   .device-details.expanded{display:block}
   .device-details .detail-row{display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap}
   .device-details .detail-item{font-size:13px;color:#666}
+  .device-details .detail-grid{display:grid;grid-template-columns:auto auto;column-gap:16px;row-gap:6px;margin:8px 0;width:max-content;max-width:100%}
+  .device-details .detail-grid .pair{display:grid;grid-template-columns:minmax(230px,auto) minmax(230px,auto);column-gap:16px;border:2px solid transparent;border-radius:8px;padding:2px 6px}
+  .device-details .detail-grid .pair.on{border-color:#43a047;background:#f1f8f1}
+  .device-details .detail-grid .cell{font-size:13px;color:#666;padding:2px 0}
+  @media (max-width:760px){.device-details .detail-grid{grid-template-columns:1fr;width:auto}.device-details .detail-grid .pair{grid-template-columns:1fr}}
   .device-details .device-warnings{margin:8px 0;padding:8px;background:#fff3cd;border-radius:6px;font-size:12px}
   .device-details .device-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   .device-details .device-actions button{font-size:12px;padding:6px 10px;flex:1;min-width:90px}
@@ -429,6 +434,25 @@ const MOCK_DEVICES = [
 
 let currentUser = null;
 let allDevices = [];
+
+// Moisture probes J7 / J6: plugged in when 100 <= ADC <= 4000 — the board's rule (Polivalka sensor.c
+// SENSOR_DISCONNECT_LOW/HIGH); the cloud applies the same rule (api_handler sensor_values). Applied once per
+// load / refresh so colour, critical, warnings, CSV and both views never see a -1 %.
+const PROBE_MIN = 100, PROBE_MAX = 4000;
+function probeOn(adc) { return typeof adc === 'number' && adc >= PROBE_MIN && adc <= PROBE_MAX; }
+function fixSensors(d) {
+  if (!d) return d;
+  if (d.adc_raw != null && !probeOn(d.adc_raw)) { d.moisture_pct = null; d.percent_float = null; }
+  if (typeof d.moisture_pct === 'number' && d.moisture_pct < 0) d.moisture_pct = null;
+  if (typeof d.percent_float === 'number' && d.percent_float < 0) d.percent_float = null;
+  if (!probeOn(d.sensor2_adc)) { d.sensor2_percent = null; d.sensor2_percent_float = null; }
+  return d;
+}
+// One number per probe for colour, collapsed (rounded) and expanded (1 decimal): the float, else the integer.
+function probePct(f, i) { return (typeof f === 'number') ? f : ((typeof i === 'number') ? i : null); }
+function j7Pct(d) { return probePct(d.percent_float, d.moisture_pct); }
+function j6Pct(d) { return probeOn(d.sensor2_adc) ? probePct(d.sensor2_percent_float, d.sensor2_percent) : null; }
+function moistColor(p) { return p === null ? '#666' : (p < 20 ? '#b00' : p < 40 ? '#f57c00' : '#0a0'); }
 let currentView = 'list'; // 'cards' or 'list' (default: list for mobile-first)
 
 // Pump settings (will be loaded from device status or use defaults)
@@ -446,8 +470,8 @@ let pumpTimers = {};  // Track timers for each device
 let pumpSeq = {};
 let pumpLastClick = {};
 let pumpElapsed = {};   // seconds shown on a running pump's button
-// Level switch (J8) is an optional extra (not every board has one): only one plain line in the device details,
-// no colour, nothing in the compact row — like a missing moisture probe, never an alarm (owner 15.11.2026).
+// Level switch (J8), owner 29.11.2026 (replaces 15.11): details "Level Switch (J8): water" green / "no water" red,
+// "—" without a switch; the compact row shows only the problem — red "No water" when a switch reports no water.
 
 // Track expanded devices (to preserve state across re-renders)
 let expandedDevices = new Set();
@@ -702,6 +726,7 @@ async function loadDevices() {
     allDevices = await API.get('/devices');
     // Filter out virtual records (user-collection is NOT a device)
     allDevices = allDevices.filter(d => d.device_id !== 'user-collection');
+    allDevices.forEach(fixSensors);
     console.log('[Fleet] ✅ API returned', allDevices.length, 'devices');
     console.log('[Fleet] Devices:', allDevices.map(d => d.device_id).join(', '));
 
@@ -876,10 +901,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   div.className = cardClass;
   div.setAttribute('data-device-id', device.device_id);
 
-  // Moisture & battery colors (как на home.html)
-  // Handle null moisture (no sensor telemetry yet)
-  const moisturePct = device.moisture_pct !== null && device.moisture_pct !== undefined ? device.moisture_pct : null;
-  let moistureColor = moisturePct === null ? '#666' : (moisturePct < 20 ? '#b00' : moisturePct < 40 ? '#f57c00' : '#0a0');
+  // Battery color (moisture colours: moistColor per probe, below)
   let batteryColor = device.battery_pct === null ? '#0a0' : device.battery_pct < 10 ? '#b00' : device.battery_pct < 30 ? '#f57c00' : '#0a0';
 
   // РАЗДЕЛ 3 — единое правило (common.js formatBattery): AC vs %, пол по напряжению.
@@ -964,6 +986,26 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   // Custom name (plant name) - show only if different from device_id
   const plantName = device.name !== device.device_id ? device.name : '';
 
+  // Probes J7 / J6 (null = not plugged in) — the same number for colour, collapsed and expanded
+  const p7 = j7Pct(device), p6 = j6Pct(device);
+  // Pump 1: Running = the output is on (same source as the State badge and the Start button timer);
+  // the board cannot sense whether a pump is plugged in (no current measurement, HARDWARE.md §2)
+  const pump1State = !isOnline ? '—' : ((device.pump_running || pumpRunningDevices.has(device.device_id)) ? 'Running' : 'Standby');
+  // J5: name by type (as on the Device page); a valve shows no state (normally open or closed is unknown);
+  // only a pump or a valve forms a watering pair with J6
+  const j5Type = device.pump2_type || 'Pump';
+  const j5Name = j5Type === 'Pump' ? 'Pump 2' : j5Type;
+  const waterJ5 = j5Type === 'Pump' || j5Type === 'Valve';
+  const j5State = j5Type === 'Valve' ? '' : ': ' + (!isOnline ? '—' : (device.pump2_running ? 'Running' : 'Standby'));
+  // Level switch J8 (owner 29.11.2026): water green / no water red; no switch or old firmware or unknown → "—"
+  const lvl = device.level || null;
+  const lvlLastRead = lvl && lvl.sig === -1 && lvl.liquid >= 0 ? ' (last read)' : '';
+  const lvlText = !lvl || (lvl.liquid !== 0 && lvl.liquid !== 1) ? '—'
+    : (lvl.liquid === 1 ? '<b style="color:#2e7d32">water</b>' : '<b style="color:#c62828">no water</b>') + lvlLastRead;
+  const lvlAsOf = lvl && lvl.as_of ? new Date(lvl.as_of * 1000).toLocaleString() : '';
+  const lvlChanged = lvl && lvl.last_change_ts ? new Date(lvl.last_change_ts * 1000).toLocaleString() : '';
+  const lvlTitle = lvl ? ('Level Switch (J8)' + (lvlAsOf ? ' — as of ' + lvlAsOf : '') + (lvlChanged ? ' · changed ' + lvlChanged : '')) : '';
+
   div.innerHTML = `
     <!-- Compact row (click to expand) -->
     <div class="device-row ${hasWarnings ? 'has-warnings' : ''} ${blocked ? 'blocked' : ''}" onclick="toggleDeviceExpand(this, '${device.device_id}')">
@@ -972,12 +1014,14 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       <span class="device-name">🌱 ${device.device_id}${isAdmin() && device.owner && device.owner !== 'admin' ? ' <span style="color:#1565c0;font-size:11px;font-weight:600">Assigned</span>' : ''}</span>
       <div class="device-quick-info">
         ${plantName ? `<span style="font-weight:600">${plantName}</span>` : ''}
-        <span style="color:${moistureColor}">💧${moisturePct !== null ? Math.round(moisturePct) + '%' : '—'}</span>
+        ${p7 !== null ? `<span style="color:${moistColor(p7)}" title="Moisture J7">💧${Math.round(p7)}%</span>` : ''}
+        ${p6 !== null ? `<span style="color:${moistColor(p6)}" title="Moisture J6">💧${Math.round(p6)}%</span>` : ''}
         <span style="color:${batteryColor}">${batteryDisplay}</span>
         ${modeBadgeCompact}
         ${automationControl}
         <span class="device-status" style="background:${stateBg};color:${stateColor}">${stateText}</span>
-        ${device.pump2_running ? '<span class="device-status" style="background:#f57c00;color:#fff" title="Second actuator running">⚡ P2</span>' : ''}
+        ${device.pump2_running && device.pump2_type !== 'Valve' ? '<span class="device-status" style="background:#f57c00;color:#fff" title="Second actuator running">⚡ P2</span>' : ''}
+        ${lvl && lvl.liquid === 0 ? `<span class="device-status" style="background:#ffebee;color:#c62828;font-weight:600" title="${lvlTitle}">No water</span>` : ''}
         <span class="device-status ${isOnline ? 'online' : 'offline'}">${isOnline ? '● Online' : '○ Offline'}</span>
         <span class="muted" style="font-size:10px;opacity:0.7" title="Last data received from device">${timeAgo(device.last_update)}</span>
         <span class="ota-badge" id="ota-badge-${device.device_id}"></span>
@@ -993,10 +1037,17 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         <span class="detail-item">Mode: ${modeName}</span>
       </div>
 
-      <div class="detail-row" style="margin-top:8px">
-        <span class="detail-item" style="color:${moistureColor}">💧 Moisture: ${moisturePct !== null ? moisturePct + '%' : '—'} (ADC: ${device.adc_raw != null ? device.adc_raw : 'N/A'})</span>
-        <span class="detail-item" style="color:${batteryColor}">${batteryDisplayLong}</span>
-        <span class="detail-item">Pump 1 (J4) run: ≈${waterEstimate(device, device.watering_duration || maxWateringTime)}ml / ${device.watering_duration || maxWateringTime}s</span>
+      <div class="detail-grid">
+        <div class="pair ${p7 !== null ? 'on' : ''}">
+          <span class="cell" style="color:${p7 !== null ? '#2e7d32' : '#666'}">💧 Moisture J7: ${p7 !== null ? p7.toFixed(1) + '% (ADC: ' + device.adc_raw + ')' : '— (not connected)'}</span>
+          <span class="cell">🚰 Pump 1 (J4): ${pump1State} · Start ≈${waterEstimate(device, maxWateringTime)} ml / ${maxWateringTime} s</span>
+        </div>
+        <span class="cell" style="color:${batteryColor}">${batteryDisplayLong}</span>
+        <div class="pair ${p6 !== null && waterJ5 ? 'on' : ''}">
+          <span class="cell" style="color:${p6 !== null && waterJ5 ? '#2e7d32' : '#666'}">💧 Moisture J6: ${p6 !== null ? p6.toFixed(1) + '% (ADC: ' + device.sensor2_adc + ')' : '— (not connected)'}</span>
+          <span class="cell">⚡ ${j5Name} (J5)${j5State}</span>
+        </div>
+        <span class="cell" title="${lvlTitle}">Level Switch (J8): ${lvlText}</span>
       </div>
 
       <div class="detail-row" style="margin-top:8px">
@@ -1005,20 +1056,6 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         <span class="detail-item">🔄 Restarts: ${formatRestarts(device)}</span>
         ${isAdmin() && device.owner && device.owner !== 'admin' ? `<span class="detail-item" style="color:#1565c0">📧 Assigned to: ${device.owner}</span>` : ''}
       </div>
-
-      ${device.pump2_type ? `
-      <div class="detail-row" style="margin-top:8px">
-        <span class="detail-item">⚡ ${device.pump2_type && device.pump2_type !== 'Pump' ? device.pump2_type : 'Pump 2'} (J5): <b style="color:${device.pump2_running ? '#f57c00' : '#888'}">${device.pump2_running ? 'Running' : 'Idle'}</b></span>
-        ${device.total_water2_ml ? `<span class="detail-item">Total: ${device.total_water2_ml} ml</span>` : ''}
-        ${device.pump2_runtime_sec ? `<span class="detail-item">Runtime: ${device.pump2_runtime_sec} s</span>` : ''}
-      </div>` : ''}
-
-      ${device.level ? `
-      <div class="detail-row" style="margin-top:8px">
-        <span class="detail-item">Liquid (J8): ${device.level.liquid === 0 ? 'none' : (device.level.liquid === 1 ? 'present' : '—')}</span>
-        ${device.level.last_change_ts ? `<span class="detail-item">Changed: ${new Date(device.level.last_change_ts * 1000).toLocaleString()}</span>` : ''}
-        <span class="detail-item">Dry-run protection: P1 ${device.level.p1 ? 'on' : 'off'} · P2 ${device.level.p2 ? 'on' : 'off'}</span>
-      </div>` : ''}
 
       ${hasWarnings ? `
         <div class="device-warnings">
@@ -1196,7 +1233,7 @@ function createDeviceCard(device) {
     </div>
 
     <div class="muted" style="font-size:12px;margin:8px 0">
-      Pump 1 (J4) run: ≈${waterEstimate(device, device.watering_duration || 60)}ml / ${device.watering_duration || 60}s<br>
+      Pump 1 (J4) run: ≈${waterEstimate(device, maxWateringTime)}ml / ${maxWateringTime}s<br>
       Last watering: ${lastWateringAgo} | Last update: ${lastUpdateAgo}<br>
       🔧 ${device.firmware_version || 'v1.0.0'} | 🔄 Restarts: ${formatRestarts(device)}
     </div>
@@ -1408,6 +1445,7 @@ async function refreshSensor(deviceId) {
       if (result.sensor2_adc !== undefined) device.sensor2_adc = result.sensor2_adc;
       if (result.sensor2_percent !== undefined) device.sensor2_percent = result.sensor2_percent;
       if (result.sensor2_percent_float !== undefined) device.sensor2_percent_float = result.sensor2_percent_float;
+      fixSensors(device);
       // Mode and state - only update if present
       if (result.mode) device.mode = result.mode;
       if (result.state) device.state = result.state;
@@ -1479,6 +1517,7 @@ async function refreshSensorSilent(deviceId) {
       if (result.sensor2_adc !== undefined) device.sensor2_adc = result.sensor2_adc;
       if (result.sensor2_percent !== undefined) device.sensor2_percent = result.sensor2_percent;
       if (result.sensor2_percent_float !== undefined) device.sensor2_percent_float = result.sensor2_percent_float;
+      fixSensors(device);
       // Mode and state - only update if present
       if (result.mode) device.mode = result.mode;
       if (result.state) device.state = result.state;
@@ -1782,6 +1821,7 @@ async function bulkAction(action) {
         if (result.sensor2_adc !== undefined) device.sensor2_adc = result.sensor2_adc;
         if (result.sensor2_percent !== undefined) device.sensor2_percent = result.sensor2_percent;
         if (result.sensor2_percent_float !== undefined) device.sensor2_percent_float = result.sensor2_percent_float;
+        fixSensors(device);
         // Mode and state
         device.mode = result.mode || device.mode || 'manual';
         device.state = result.state || device.state || 'DISABLED';

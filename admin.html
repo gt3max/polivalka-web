@@ -308,7 +308,7 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="info-row"><span class="info-label">Type</span><span class="info-value" id="stat-pump2-type">—</span></div>
 <div class="info-row"><span class="info-label">Total Water (P2)</span><span class="info-value" id="stat-total-water2">— ml</span></div>
 <div class="info-row"><span class="info-label">Pump 2 Runtime</span><span class="info-value" id="stat-pump2-runtime">— sec</span></div>
-<div class="info-row"><span class="info-label">Liquid (J8)</span><span class="info-value" id="stat-tank">—</span></div>
+<div class="info-row"><span class="info-label">Level Switch (J8)</span><span class="info-value" id="stat-tank">—</span></div>
 </div>
 <div class="row" style="margin-top:8px">
 <button onclick="resetStats('pump2')">Reset Pump 2 Stats</button>
@@ -846,8 +846,9 @@ async function loadDeviceConfig() {
         document.getElementById('stat-total-water2').textContent = device.total_water2_ml ? device.total_water2_ml.toLocaleString() + ' ml' : '— ml';
         document.getElementById('stat-pump2-runtime').textContent = device.pump2_runtime_sec ? device.pump2_runtime_sec.toLocaleString() + ' sec' : '— sec';
         const lv = device.level;   // null = no switch connected (or firmware without one)
-        document.getElementById('stat-tank').textContent = !lv ? 'No switch connected'
-          : (lv.liquid === 0 ? 'none' : (lv.liquid === 1 ? 'present' : '—')) + ((lv.sig === 0 || lv.sig === 1) ? ' · signal ' + lv.sig : '')
+        // J8 words as on Fleet / Device (owner 29.11.2026): water green / no water red / "—"
+        document.getElementById('stat-tank').innerHTML = !lv ? '— (not connected)'
+          : (lv.liquid === 0 ? '<b style="color:#c62828">no water</b>' : (lv.liquid === 1 ? '<b style="color:#2e7d32">water</b>' : '—')) + ((lv.sig === 0 || lv.sig === 1) ? ' · signal ' + lv.sig : '')
             + (lv.last_change_ts ? ' · changed ' + new Date(lv.last_change_ts * 1000).toLocaleString() : '');
 
         // Plant info
