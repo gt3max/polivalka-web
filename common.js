@@ -137,13 +137,8 @@ function formatTime(dateOrTimestamp) {
  * @param {boolean} onPower      on external power (N_PG/IO12)
  */
 function formatBattery(percent, voltage, onPower) {
-  if (percent === null || percent === undefined || percent < 0) {
-    return onPower ? '⚡ AC' : '🔋 —';
-  }
-  const pct = Math.round(percent);
-  if (!onPower) return `🔋 ${pct}%`;       // на батарее: всегда %
-  if (pct < 85) return `🔋 ${pct}% ⚡`;     // на питании, ещё не заряжен → % + молния
-  return '⚡ AC';                           // на питании, заряжен (≥85%) → AC
+  // The rule lives in device_parts.js (one copy for board and site, owner 29.11.2026)
+  return DP.powerShort({ac: !!onPower, pct: percent, v: voltage});
 }
 // Helper: extract on_power from a battery object (fallback to charging for old fw).
 function batteryOnPower(b) {

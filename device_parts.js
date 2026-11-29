@@ -1,0 +1,134 @@
+/* device_parts.js — the ONE place where a board's values become the text, icon and colour people see.
+ * Owner 29.11.2026: one thing = one name and one value on every surface. Byte-identical copies:
+ *   Polivalka/components/website/device_parts.js (board AP pages, embedded) and polivalka-web/device_parts.js (site).
+ * Used by: Fleet (row, details), Hub (row, details), Device (site and board), calibration.
+ * Checked by Polivalka scripts/device_contracts_check.py against documentation/device_display_sheet.txt.
+ *
+ * Model (each page only converts its own data into this; nothing below reads an API):
+ *   d.online   true | false | null
+ *   d.j7, d.j6 { on: bool, pct: number|null (float), adc: number|null } | null (no data at all)
+ *   d.j8       { state: 'absent'|'none'|'unknown'|'water'|'empty', lastRead: bool }
+ *   d.pump1    { running: bool|null, flow: number|null (effective ml/s), sec: number (that page's button) }
+ *   d.pump2    { type: 'Pump'|'Valve'|'Fan'|…|null, running: bool|null }
+ *   d.power    { ac: bool|null, pct: number|null, v: number|null }
+ */
+(function (root) {
+  'use strict';
+  var PROBE_MIN = 100, PROBE_MAX = 4000;                   // board sensor.c SENSOR_DISCONNECT_LOW/HIGH
+  var RED = '#c62828', GREEN = '#2e7d32', GREY = '#666';
+  var ICON = { j7: '💧', j6: '💧', j8: '🫙', pump: '🚰', actuator: '🔌' };
+  var NOT_CONNECTED = '— (not connected)';
+
+  function num(x) { return typeof x === 'number' && isFinite(x); }
+  function probeOn(adc) { return num(adc) && adc >= PROBE_MIN && adc <= PROBE_MAX; }
+  function pct1(p) { return p.toFixed(1); }
+  function pctInt(p) { return Math.round(p); }
+
+  // ── names ──
+  function j5Type(d) { return (d.pump2 && d.pump2.type) || 'Pump'; }
+  function j5Name(d) { var t = j5Type(d); return t === 'Pump' ? 'Pump 2' : t; }
+  function j5Icon(d) { return j5Type(d) === 'Pump' ? ICON.pump : ICON.actuator; }
+  function title(part, d) {
+    switch (part) {
+      case 'j7': return ICON.j7 + ' Capacitive Sensor (J7)';
+      case 'j6': return ICON.j6 + ' Capacitive Sensor (J6)';
+      case 'j8': return ICON.j8 + ' Level Switch (J8)';
+      case 'pump1': return ICON.pump + ' Pump 1 (J4)';
+      case 'pump2': return j5Icon(d) + ' ' + j5Name(d) + ' (J5)';
+    }
+    return '';
+  }
+
+  // ── moisture colour: one rule (red < 20, orange < 40, green) ──
+  function moistColour(p) { return !num(p) ? GREY : (p < 20 ? '#b00' : p < 40 ? '#f57c00' : '#0a0'); }
+
+  // ── power: the single battery rule (was three copies: common.js, hub.html, home.html) ──
+  function powerShort(pw) {
+    if (!pw) return '🔋 —';
+    if (pw.noData) return '— (no data)';                   // no telemetry yet (new / never connected board)
+    if (!num(pw.pct) || pw.pct < 0 || pw.pct === 255) return pw.ac ? '⚡ AC' : '🔋 —';
+    var p = Math.round(pw.pct);
+    if (!pw.ac) return '🔋 ' + p + '%';
+    if (p < 85) return '🔋 ' + p + '% ⚡';
+    return '⚡ AC';
+  }
+  function powerLong(pw) {
+    if (pw && pw.noData) return '🔋 Battery: no data';
+    var s = powerShort(pw);
+    return s === '⚡ AC' ? '⚡ AC Power' : '🔋 Battery: ' + s.replace(/^🔋\s*/, '');
+  }
+
+  function probe(d, part) { return d[part] || null; }
+  function pumpState(d, running) { return d.online === false || running === null || running === undefined ? '—' : (running ? 'Running' : 'Standby'); }
+
+  var J8_WORD = { absent: '—', none: NOT_CONNECTED, unknown: '— (unknown)', water: 'water', empty: 'no water' };
+
+  /** text(part, view, d) — view: 'row' (Fleet/Hub collapsed; '' = not shown), 'detail' (Fleet/Hub expanded),
+   *  'card' (Device page value block, lines joined by \n). */
+  function text(part, view, d) {
+    var pr, j8, p1, sec, ml;
+    if (part === 'j7' || part === 'j6') {
+      pr = probe(d, part);
+      var on = !!(pr && pr.on && num(pr.pct));
+      var tag = part === 'j7' ? 'J7' : 'J6';
+      if (view === 'row') return on ? ICON[part] + pctInt(pr.pct) + '%' : '';
+      if (view === 'detail') return ICON[part] + ' Moisture ' + tag + ': ' + (on ? pct1(pr.pct) + '% (ADC: ' + pr.adc + ')' : (pr ? NOT_CONNECTED : '—'));
+      if (view === 'card') return on ? 'ADC: ' + pr.adc + '\nMoisture: ' + pct1(pr.pct) + '%' : 'ADC: —\nMoisture: —\n⚠️ Sensor not connected';
+    }
+    if (part === 'j8') {
+      j8 = d.j8 || { state: 'absent' };
+      var w = J8_WORD[j8.state] || '—';
+      var last = j8.lastRead && (j8.state === 'water' || j8.state === 'empty') ? ' (last read)' : '';
+      if (view === 'row') return j8.state === 'empty' ? 'No water' : '';
+      if (view === 'detail') return ICON.j8 + ' Level Switch (J8): ' + w + last;
+      if (view === 'card') return j8.state === 'none' || j8.state === 'absent' ? 'Level: —\n⚠️ Switch not connected' : 'Level: ' + w + last;
+    }
+    if (part === 'pump1') {
+      p1 = d.pump1 || {};
+      sec = p1.sec || 60;
+      ml = num(p1.flow) && p1.flow > 0 ? String(Math.round(sec * p1.flow)) : '—';
+      if (view === 'row') return '';
+      return ICON.pump + ' Pump 1 (J4): ' + pumpState(d, p1.running) + ' · Start ≈' + ml + ' ml / ' + sec + ' s';
+    }
+    if (part === 'pump2') {
+      var p2 = d.pump2 || {};
+      if (view === 'row') return p2.running && j5Type(d) !== 'Valve' ? j5Icon(d) + ' ' + j5Name(d) : '';
+      return j5Icon(d) + ' ' + j5Name(d) + ' (J5)' + (j5Type(d) === 'Valve' ? '' : ': ' + pumpState(d, p2.running));
+    }
+    if (part === 'power') return view === 'row' ? powerShort(d.power) : powerLong(d.power);
+    return '';
+  }
+
+  /** colour(part, view, d) — colour of that text (pair frame aside). */
+  function colour(part, view, d) {
+    if (part === 'j7' || part === 'j6') {
+      var pr = probe(d, part);
+      if (view === 'row') return moistColour(pr && pr.pct);
+      return pr && pr.on && num(pr.pct) && pairs(d)[part] ? GREEN : GREY;
+    }
+    if (part === 'j8') {
+      var s = (d.j8 || {}).state;
+      return s === 'water' ? GREEN : s === 'empty' ? RED : GREY;
+    }
+    if (part === 'power') {
+      var pw = d.power || {};
+      return num(pw.pct) && !pw.ac && pw.pct < 10 ? '#b00' : (num(pw.pct) && !pw.ac && pw.pct < 30 ? '#f57c00' : '#0a0');
+    }
+    return GREY;
+  }
+
+  /** Which watering pairs are framed: a plugged probe; J6 pairs with J5 only if J5 waters (pump or valve). */
+  function pairs(d) {
+    var t = j5Type(d);
+    return {
+      j7: !!(d.j7 && d.j7.on && num(d.j7.pct)),
+      j6: !!(d.j6 && d.j6.on && num(d.j6.pct)) && (t === 'Pump' || t === 'Valve')
+    };
+  }
+
+  var DP = { text: text, colour: colour, title: title, pairs: pairs, probeOn: probeOn, powerShort: powerShort,
+             powerLong: powerLong, moistColour: moistColour, NOT_CONNECTED: NOT_CONNECTED, PROBE_MIN: PROBE_MIN,
+             PROBE_MAX: PROBE_MAX };
+  if (typeof module !== 'undefined' && module.exports) module.exports = DP;
+  root.DP = DP;
+})(typeof window !== 'undefined' ? window : globalThis);
