@@ -19,7 +19,7 @@ function кусок(нач) {
   return хвост.slice(0, м.index + 3);
 }
 const код = ['const _AWS_STATE_COLOR', 'const _WALLET_CUR', 'function _wMoney', 'function _walletAmount', 'function _walletTail',
-  'function _walletMore', 'const _WALLET_RANK', 'function renderWallets']
+  'function _moneyLine', 'function _walletMore', 'const _WALLET_RANK', 'function renderWallets']
   .map(кусок).join('\n');
 const els = {};
 const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', textContent: '' }) };
@@ -52,16 +52,17 @@ check('AWS не дублируется в списке кошельков', ст
 check('цвет — с сервера (оранжевый у warn)', всё.includes('#ff9800'));
 check('строка короткая: сумма и срок в заголовке', голова(стр('OpenRouter')).includes('$3.00') && голова(стр('OpenRouter')).includes('≈ 1.5 mo'));
 check('Plant.id — деньги в заголовке, кредиты только в раскрытии',
-  голова(стр('Plant.id')).includes('≈ €53.72') && !голова(стр('Plant.id')).includes('credits') && раскрытие(стр('Plant.id')).includes('888 credits left'));
-check('цена кредита и расход кредитов', раскрытие(стр('Plant.id')).includes('€60.50 per 1000 credits') && раскрытие(стр('Plant.id')).includes('used 112 of 1000'));
-check('OpenRouter: траты за день / неделю / месяц у поставщика', раскрытие(стр('OpenRouter')).includes('today $0.01') && раскрытие(стр('OpenRouter')).includes('this month $0.20'));
-check('OpenRouter: всего оплачено и потрачено', раскрытие(стр('OpenRouter')).includes('paid in total $37.20'));
-check('кто платит — только в раскрытии', !голова(стр('Apple')).includes('pays') && раскрытие(стр('Apple')).includes('pays Maria'));
-check('расход в месяц — в раскрытии', раскрытие(стр('OpenRouter')).includes('$2.00 / month'));
+  голова(стр('Plant.id')).includes('≈ €53.72') && !голова(стр('Plant.id')).includes('credits') && раскрытие(стр('Plant.id')).includes('Credits left'));
+check('цена кредита и расход кредитов', раскрытие(стр('Plant.id')).includes('€60.50 / 1000 credits') && раскрытие(стр('Plant.id')).includes('112 of 1000'));
+check('OpenRouter: траты за день / неделю / месяц у поставщика', раскрытие(стр('OpenRouter')).includes('OpenRouter today') && раскрытие(стр('OpenRouter')).includes('$0.20'));
+check('OpenRouter: всего оплачено и потрачено', раскрытие(стр('OpenRouter')).includes('Paid in total') && раскрытие(стр('OpenRouter')).includes('$37.20'));
+check('кто платит — только в раскрытии', !голова(стр('Apple')).includes('pays') && раскрытие(стр('Apple')).includes('Paid by') && раскрытие(стр('Apple')).includes('Maria'));
+check('расход в месяц — в раскрытии', раскрытие(стр('OpenRouter')).includes('Spend per month') && раскрытие(стр('OpenRouter')).includes('$2.00'));
+check('раскрытие — суммы столбцом справа, как у AWS (одна функция строки)', (раскрытие(стр('OpenRouter')).match(/justify-content:space-between/g) || []).length >= 6 && html.includes('const _line=_moneyLine;'));
 check('непрочитанное — «not readable», серым', голова(стр('SerpAPI')).includes('not readable') && всё.includes('#888'));
 check('оценка помечена ≈ и пояснением', всё.includes('≈ €4.60') && всё.includes('estimate:'));
 check('годовой без даты', голова(стр('Apple')).includes('date unknown') && голова(стр('Apple')).includes('$99.00 / year'));
-check('последнее пополнение', раскрытие(стр('OpenRouter')).includes('last top-up 2026-10-25'));
+check('последнее пополнение', раскрытие(стр('OpenRouter')).includes('Last top-up 2026-10-25'));
 const сводка = els['wallets-summary'].innerHTML;
 check('заголовок свёрнутой карточки: точки и худший кошелёк словами', (сводка.match(/●/g) || []).length === 5 && сводка.includes('OpenRouter: enough for 1.5 months'));
 const карточка = html.slice(html.indexOf('<div class="card" id="wallets-card">'), html.indexOf('<!-- Modules'));

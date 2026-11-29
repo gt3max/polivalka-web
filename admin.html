@@ -1908,26 +1908,40 @@ function _walletTail(w){
   if(w.kind==='free_quota') return 'free plan';
   return '';
 }
-// Раскрытие: что это, кто платит, расход, пополнение и подробности поставщика.
+// Строка «название слева — сумма справа» — одна для AWS и кошельков (29.11.2026, владелец: «однообразно»).
+function _moneyLine(l,v,st){
+  return '<div class="mono" style="display:flex;justify-content:space-between;gap:12px;font-size:13px;'+(st||'')+'">'
+    +'<span style="padding-left:14px">'+l+'</span><span style="white-space:nowrap">'+v+'</span></div>';
+}
+// Раскрытие кошелька: пояснение одной строкой, дальше суммы столбцом справа, как у AWS.
 function _walletMore(w){
-  const L=[], d=w.details||{}, cur=w.money?w.money.currency:(w.unit==='eur'?'EUR':'USD');
-  if(w.what) L.push(w.what);
-  if(w.reason) L.push(w.reason);
-  if(w.kind==='prepaid'&&w.monthly_spend!==null&&w.monthly_spend!==undefined)
-    L.push('spend: '+(w.money?_wMoney(w.money.monthly_spend,cur)+' ('+Number(w.monthly_spend).toFixed(0)+' credits)':_wMoney(w.monthly_spend,cur))+' / month, average of 90 days (our journal)');
-  if(w.unit==='credits'&&w.balance!==null&&w.balance!==undefined){
-    let t=Math.round(w.balance)+' credits left';
-    if(d.used_total!=null&&d.limit_total!=null) t+=' · used '+d.used_total+' of '+d.limit_total;
-    if(w.money) t+=' · '+_wMoney(w.money.per_unit*1000,cur)+' per 1000 credits (last top-up price)';
-    L.push(t);
+  const d=w.details||{}, cur=w.money?w.money.currency:(w.unit==='eur'?'EUR':'USD'), R=[];
+  const has=v=>v!==null&&v!==undefined;
+  if(w.kind==='prepaid'){
+    if(has(w.balance)) R.push(['Balance'+(w.estimate||w.money?' (estimate)':''), _walletAmount(w).replace(/^≈ /,'')]);
+    if(has(w.months_left)) R.push(['Enough for', Number(w.months_left).toFixed(1)+' months']);
+    if(has(w.monthly_spend)) R.push(['Spend per month <span class="muted">(90-day average, our journal)</span>',
+      w.money?_wMoney(w.money.monthly_spend,cur)+' <span class="muted">('+Number(w.monthly_spend).toFixed(0)+' credits)</span>':_wMoney(w.monthly_spend,cur)]);
   }
-  const per=[['today',d.usage_daily],['this week',d.usage_weekly],['this month',d.usage_monthly]].filter(x=>x[1]!=null);
-  if(per.length) L.push('spent at '+esc(w.label||w.id)+': '+per.map(x=>x[0]+' '+_wMoney(x[1],'USD')).join(' · '));
-  if(d.total_credits!=null&&d.total_usage!=null) L.push('paid in total '+_wMoney(d.total_credits,'USD')+' · used '+_wMoney(d.total_usage,'USD'));
-  if(w.last_top_up) L.push('last top-up '+w.last_top_up.date+': '+_wMoney(w.last_top_up.amount,w.last_top_up.currency)+(w.last_top_up.credits?' ('+w.last_top_up.credits+' credits)':''));
-  if(w.payer&&w.payer!=='-') L.push('pays '+w.payer);
-  if(w.estimate) L.push('estimate: top-up minus our spend journal — exact balance only in the provider console');
-  return L.map(t=>`<div class="muted" style="font-size:12px;margin-top:3px">${esc(t)}</div>`).join('');
+  if(w.unit==='credits'&&has(w.balance)){
+    R.push(['Credits left', String(Math.round(w.balance))]);
+    if(has(d.used_total)&&has(d.limit_total)) R.push(['Credits used', d.used_total+' of '+d.limit_total]);
+    if(w.money) R.push(['Price', _wMoney(w.money.per_unit*1000,cur)+' / 1000 credits']);
+  }
+  for(const [k,t] of [['usage_daily','today'],['usage_weekly','this week'],['usage_monthly','this month']])
+    if(has(d[k])) R.push(['Spent at '+esc(w.label||w.id)+' '+t, _wMoney(d[k],'USD')]);
+  if(has(d.total_credits)) R.push(['Paid in total', _wMoney(d.total_credits,'USD')]);
+  if(has(d.total_usage)) R.push(['Used in total', _wMoney(d.total_usage,'USD')]);
+  if(w.kind==='yearly'){
+    if(w.price) R.push(['Price per year', _wMoney(w.price.amount,w.price.currency)]);
+    R.push(['Renews', w.renews_on?w.renews_on+(has(w.days_to_renewal)?' <span class="muted">(in '+w.days_to_renewal+' days)</span>':''):'<span class="muted">date unknown</span>']);
+  }
+  if(w.kind==='free_quota') R.push(['Searches left this month', has(w.balance)?String(Math.round(w.balance)):'<span class="muted">not readable</span>']);
+  if(w.last_top_up) R.push(['Last top-up '+esc(w.last_top_up.date), _wMoney(w.last_top_up.amount,w.last_top_up.currency)+(w.last_top_up.credits?' <span class="muted">('+w.last_top_up.credits+' credits)</span>':'')]);
+  if(w.payer&&w.payer!=='-') R.push(['Paid by', esc(w.payer)]);
+  return (w.what?'<div class="muted" style="font-size:12px;margin:0 0 4px 14px">'+esc(w.what)+'</div>':'')
+    +R.map(([l,v])=>_moneyLine(l,v)).join('')
+    +(w.estimate?'<div class="muted" style="font-size:12px;margin:4px 0 0 14px">estimate: top-up minus our spend journal — exact balance only in the provider console</div>':'');
 }
 const _WALLET_RANK={bad:3,warn:2,unknown:1,ok:0};
 function renderWallets(d){
@@ -1938,7 +1952,7 @@ function renderWallets(d){
     const col=_AWS_STATE_COLOR[w.state]||'#888', tail=_walletTail(w);
     return `<div class="turso-row" style="padding:8px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px;margin-top:6px">
       <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <div class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:${col}">●</span> ${esc(w.label||w.id)} · <b style="color:${col}">${esc(_walletAmount(w))}</b>${tail?` <span class="muted" style="font-size:11px">${esc(tail)}</span>`:''}</div>
+        <div class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:${col}">●</span> ${esc(w.label||w.id)} · <b style="font-size:16px;color:${col}">${esc(_walletAmount(w))}</b>${tail?` <span class="muted" style="font-size:11px">${esc(tail)}</span>`:''}</div>
         <span class="chev">▾</span>
       </div>
       <div class="more" style="margin-top:6px">${_walletMore(w)}</div>
@@ -2043,8 +2057,7 @@ function renderAwsSpend(d){
     }
     // 28.11.2026 (владелец): столбец сумм складывается в счёт — «не объяснено» его строка, внизу итог.
     const gap=Math.max(0,(Number(d.actual)||0)-(Number(b['итого_usd'])||0));
-    const _line=(l,v,st)=>'<div class="mono" style="display:flex;justify-content:space-between;gap:12px;font-size:13px;'+(st||'')+'">'
-      +'<span style="padding-left:14px">'+l+'</span><span style="white-space:nowrap">'+v+'</span></div>';
+    const _line=_moneyLine;
     h+=_line('Unexplained', _awsMoney(gap), 'margin-top:2px;color:#bbb')
       +'<div class="muted" style="font-size:12px;padding-left:14px">not measured: '+esc((b['не_меряется']||[]).join(' · '))+'</div>'
       +_line('<b>Total — AWS bill this month</b>', '<b>'+_usd(d.actual)+'</b>', 'border-top:1px solid #333;margin-top:4px;padding-top:4px');

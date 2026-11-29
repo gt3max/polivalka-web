@@ -22,7 +22,7 @@ function кусок(нач) {
   return хвост.slice(0, м.index + 3);
 }
 const код = ['const _AWS_STATE_COLOR', 'const _AWS_GROUP_LABEL', 'function _awsMoney', 'function _awsNum',
-             'function renderAwsSpend'].map(кусок).join('\n');
+             'function _moneyLine', 'function renderAwsSpend'].map(кусок).join('\n');
 const тело = кусок('function renderAwsSpend');
 
 const els = {};
