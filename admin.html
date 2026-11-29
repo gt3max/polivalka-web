@@ -200,12 +200,19 @@ details[open]>.aws-sum::before{content:'▾'}
 
 <!-- Cloudinary photo-storage accounts — live кредиты/трафик по 5 аккаунтам -->
 <div class="card" id="cloudinary-card">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <h3 style="margin:0">☁️ Cloudinary accounts</h3>
-    <button id="cloudinary-refresh-btn" onclick="loadCloudinaryUsage()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+  <div class="turso-row" id="cloudinary-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div id="cloudinary-summary" class="mono" style="font-size:13px;color:#e8e8f0">☁️ Cloudinary <span class="muted">loading…</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="cloudinary-refresh-btn" onclick="event.stopPropagation();loadCloudinaryUsage(true)" style="font-size:11px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+        <span class="chev">▾</span>
+      </div>
+    </div>
+    <div class="more" style="margin-top:8px">
+      <div id="cloudinary-usage"><div class="muted">Loading…</div></div>
+      <div id="cloudinary-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+    </div>
   </div>
-  <div id="cloudinary-usage"><div class="muted">Loading…</div></div>
-  <div id="cloudinary-updated" style="font-size:10px;color:#667;margin-top:6px"></div>
 </div>
 
 <!-- ImageKit accounts — звено между Cloudinary и приложением. Приложение не ходит на
@@ -213,12 +220,19 @@ details[open]>.aws-sum::before{content:'▾'}
      За Cloudinary следили, за соседним звеном — нет. Числа собирает
      scripts/imagekit_usage_to_ddb.py, лямбда только отдаёт готовое. -->
 <div class="card" id="imagekit-card">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <h3 style="margin:0">🖼 ImageKit accounts</h3>
-    <button id="imagekit-refresh-btn" onclick="loadImagekitUsage()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+  <div class="turso-row" id="imagekit-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div id="imagekit-summary" class="mono" style="font-size:13px;color:#e8e8f0">🖼 ImageKit <span class="muted">loading…</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="imagekit-refresh-btn" onclick="event.stopPropagation();loadImagekitUsage(true)" style="font-size:11px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+        <span class="chev">▾</span>
+      </div>
+    </div>
+    <div class="more" style="margin-top:8px">
+      <div id="imagekit-usage"><div class="muted">Loading…</div></div>
+      <div id="imagekit-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+    </div>
   </div>
-  <div id="imagekit-usage"><div class="muted">Loading…</div></div>
-  <div id="imagekit-updated" style="font-size:10px;color:#667;margin-top:6px"></div>
 </div>
 
 <!-- Library growth — что просят и нет (missing_species) + черновые provisional-карточки -->
@@ -2291,7 +2305,7 @@ function renderImagekitUsage(d){
   const acc=(d&&d.accounts)||[];
   if(!acc.length){
     box.innerHTML='<div class="muted">no accounts configured</div>';
-    if(upd) upd.textContent=''; return;
+    _cloudFooter('imagekit',d); return;
   }
   // Разметка и помощники — те же, что у карточки Cloudinary выше (`renderCloudinary`),
   // чтобы две соседние карточки читались как одна таблица, а не как две разные.
@@ -2303,19 +2317,19 @@ function renderImagekitUsage(d){
     const p=100*u/l;
     // Полоска заполненности — та же, что у Cloudinary (`_tursoBar`): по числу видно
     // мало, по полоске сразу понятно, близко ли предел.
-    return `<span class="mono" style="color:${_tursoColor(p)}">${_tursoBytes(u)} / ${_tursoBytes(l)} <b>${p.toFixed(1)}%</b></span>${_tursoBar(p)}`;
+    //: 29.11.2026: короче («467 MB / 3 GB 15%») — со столбцом Role таблица иначе не влезает по ширине
+    const кор=b=>_tursoBytes(b).replace(/\.0+ /,' ').replace(/(\.\d)\d /,'$1 ');
+    return `<span class="mono" style="color:${_tursoColor(p)}">${кор(u)} / ${кор(l)} <b>${p.toFixed(0)}%</b></span>${_tursoBar(p)}`;
   };
   const body=acc.map(a=>{
+    // 29.11.2026: роль — короткая метка prod / spare (что лежит — подсказкой при наведении), колонку не растягивает
+    const head=td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td style="padding:6px 8px;border-bottom:1px solid #26263a;max-width:170px;overflow-wrap:anywhere;font-size:11px;color:#dfe3ee">${esc(a.email||'')}</td>`
+      +td(`<span class="muted" style="font-size:10px">${esc(a.id||a.cloud||'')}</span>`);
     if(a.error){
-      return `<tr>${td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)}`
-        +`<td colspan="5" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:10px">${esc(a.error)}</td></tr>`;
+      return `<tr>${head}<td colspan="3" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:10px">${esc(a.error)}</td></tr>`;
     }
     return `<tr>
-      ${/* 🔴 Роль аккаунта под именем убрана 23.09.2026: она растягивала колонку и
-            засоряла таблицу. Смысл переехал в подсказку ⓘ — там ему и место. */''}
-      ${td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)}
-      ${td(`<span style="color:#dfe3ee">${esc(a.email||'')}</span>`)}
-      ${td(`<span class="muted" style="font-size:10px">${esc(a.id||'')}</span>`)}
+      ${head}
       ${td(пара(a.bandwidth_bytes,a.bandwidth_limit),'right')}
       ${td(пара(a.storage_bytes,a.storage_limit)
            + (a.files!=null?`<div class="muted" style="font-size:10px">${a.files} files</div>`:''),'right')}
@@ -2323,7 +2337,7 @@ function renderImagekitUsage(d){
     </tr>`;
   }).join('');
   box.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;color:#ddd">
-    <thead><tr style="color:#9aa">${th('Account')}${th('Email')}${th('ID')}${th('Bandwidth','right')}${th('Media library','right')}${th('Origin cache','right')}</tr></thead>
+    <thead><tr style="color:#9aa">${th('Account')}${th('Role')}${th('Email')}${th('ID')}${th('Bandwidth','right')}${th('Media library','right')}${th('Origin cache','right')}</tr></thead>
     <tbody>${body}</tbody></table></div>`
     + '<div class="muted" style="font-size:10px;margin-top:6px">'
     + 'Origin cache = ImageKit storing pulled originals (paid feature, off — hence 0). '
@@ -2331,15 +2345,18 @@ function renderImagekitUsage(d){
     + 'so each URL costs Cloudinary one origin pull and then nothing.'
     + (d.limits_verified ? '' : '<br>limits not verified against the ImageKit dashboard')
     + '</div>';
-  if(upd) upd.textContent = d.updated_at ? ('updated '+_tursoAgo(d.updated_at)) : '';
+  const _ikPct=a=>Math.max(a.bandwidth_limit?100*(Number(a.bandwidth_bytes)||0)/a.bandwidth_limit:0,
+                          a.storage_limit?100*(Number(a.storage_bytes)||0)/a.storage_limit:0);
+  _cloudSummary('imagekit','🖼 ImageKit',acc,_ikPct);
+  _cloudFooter('imagekit',d);
 }
 
-async function loadImagekitUsage(){
+async function loadImagekitUsage(fresh){
   const box=document.getElementById('imagekit-usage');
   const btn=document.getElementById('imagekit-refresh-btn');
-  if(btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  if(fresh===true&&btn){ btn.disabled=true; btn.textContent='⏳ …'; }
   try{
-    const res=await fetch(`${API.cloudBase}/admin/imagekit/usage`,{headers:API.getAuthHeaders()});
+    const res=await fetch(`${API.cloudBase}/admin/imagekit/usage`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     // Пока роут не выложен, он отвечает 404/401. Это не поломка панели, а ожидание
     // выкладки — красным такое красить нельзя: ложная тревога притупляет внимание.
     if(res.status===404||res.status===401){
@@ -2350,48 +2367,52 @@ async function loadImagekitUsage(){
     renderImagekitUsage(await res.json());
   }catch(e){
     if(box) box.innerHTML='<div class="muted">Error: '+esc(e.message)+'</div>';
+    const sum=document.getElementById('imagekit-summary');
+    if(sum) sum.innerHTML='🖼 ImageKit <span class="danger">Error: '+esc(e.message)+'</span>';
   }finally{
     if(btn){ btn.disabled=false; btn.textContent='↻ Reload'; }
   }
 }
 
-// ===== Cloudinary accounts usage (live — Lambda опрашивает Cloudinary напрямую) =====
-// /usage — бесплатный read-only account-info вызов (bandwidth НЕ жжёт), как finance balances.
-// Метки 5 аккаунтов (не секреты) — чтобы блок рисовался сразу скелетом, до live-цифр.
-const CLOUD_ACCS=[
-  {acc:'acc1',email:'mrmaximshurigin@gmail.com',cloud:'dmvvh57hg'},
-  {acc:'acc2',email:'fred.pires106@dontsp.am',cloud:'doqqrf8z7'},
-  {acc:'acc3',email:'electricray862@carpecool.fr',cloud:'dfphrhkzr'},
-  {acc:'acc4',email:'seahorse9527@dontsp.am',cloud:'dx71pfj2f'},
-  {acc:'acc5',email:'gt3max.work@gmail.com',cloud:'df5tnivkd'},
-];
-function renderCloudinarySkeleton(){
-  // Блок присутствует сразу (финальный размер), числа «налью» после загрузки.
-  renderCloudinary(CLOUD_ACCS.map(a=>({...a, _pending:true})));
+// 29.11.2026: облака — открытие показывает снимок сервера, Reload (`fresh`) — живые цифры у поставщика. Роль prod / spare
+// и «что лежит» — из реестра облаков сервера (`shared/clouds.json`), почты — с сервера (в коде страницы их нет).
+function _cloudRole(a){
+  const prod=a.role==='prod';
+  return `<span title="${esc(a.stores||'')}" style="padding:1px 7px;border-radius:9px;font-size:11px;${prod?'background:#16361f;color:#5cd98a':'background:#2a2a3e;color:#9aa'}">${esc(a.role||'?')}</span>`;
 }
-const CLOUD_CACHE_KEY='cloudinary_usage_cache_v1';
-async function loadCloudinaryUsage(){
+function _cloudFooter(id,d){
+  const u=document.getElementById(id+'-updated');
+  if(!u) return;
+  if(d&&d.has_data===false&&!(d.accounts||[]).some(a=>!a.error)){ u.innerHTML='<span class="danger">no snapshot yet — press Reload</span>'; return; }
+  const старый=d&&d.updated_at&&(Date.now()-new Date(d.updated_at).getTime())>9*3600*1000;
+  const когда=d&&d.updated_at?'snapshot '+_tursoAgo(d.updated_at):'';
+  u.innerHTML=(старый?'<span class="danger">'+esc(когда)+'</span>':esc(когда))
+    +(d&&d.refresh==='throttled'?' · refreshed less than a minute ago':'')+' · Reload — live';
+}
+function _cloudSummary(id,title,accs,pctOf){
+  const sum=document.getElementById(id+'-summary');
+  if(!sum) return;
+  const живые=accs.filter(a=>!a.error), prod=accs.filter(a=>a.role==='prod').length;
+  const худший=живые.map(a=>({a,p:pctOf(a)})).sort((x,y)=>y.p-x.p)[0];
+  const ошибок=accs.length-живые.length;
+  sum.innerHTML=title+' · '+accs.length+' · prod '+prod
+    +(худший?' · <span style="color:'+_tursoColor(худший.p)+'">worst '+esc(худший.a.acc)+' '+худший.p.toFixed(0)+'%</span>':'')
+    +(ошибок?' · <span class="danger">'+ошибок+' not readable</span>':'');
+}
+const _cloudPct=a=>{ const cr=a.credits||{}; const u=Number(cr.usage)||0, l=Number(cr.limit)||0;
+  return cr.used_percent!=null?Number(cr.used_percent):(l?100*u/l:0); };
+async function loadCloudinaryUsage(fresh){
   const el=document.getElementById('cloudinary-usage');
   const btn=document.getElementById('cloudinary-refresh-btn');
-  // Мгновенно показать ПОСЛЕДНИЕ известные цифры из localStorage (как остальные разделы
-  // админки), затем тихо обновить вживую. Первый заход без кэша — скелет.
-  let shownCache=false;
+  if(fresh===true&&btn){ btn.disabled=true; btn.textContent='⏳ …'; }
   try{
-    const raw=localStorage.getItem(CLOUD_CACHE_KEY);
-    if(raw){ const c=JSON.parse(raw); if(c&&c.accounts&&c.accounts.length){ renderCloudinary(c.accounts, c.savedAt); shownCache=true; } }
-  }catch(e){}
-  if(!shownCache && el && /Loading…/.test(el.innerHTML)) renderCloudinarySkeleton();
-  if(btn){ btn.disabled=true; btn.textContent='…'; }
-  try{
-    const res=await fetch(`${API.cloudBase}/admin/cloudinary/usage`,{headers:API.getAuthHeaders()});
+    const res=await fetch(`${API.cloudBase}/admin/cloudinary/usage`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
-    const d=await res.json();
-    const accts=d.accounts||[];
-    renderCloudinary(accts, Date.now());
-    try{ localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify({accounts:accts, savedAt:Date.now()})); }catch(e){}
+    renderCloudinary(await res.json());
   }catch(e){
-    // Показывали кэш — оставляем его на экране (не затираем ошибкой). Иначе — сообщение.
-    if(!shownCache && el) el.innerHTML=`<div class="muted">Cloudinary usage unavailable: ${esc(String(e.message||e))}</div>`;
+    if(el) el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>';
+    const sum=document.getElementById('cloudinary-summary');
+    if(sum) sum.innerHTML='☁️ Cloudinary <span class="danger">Error: '+esc(e.message)+'</span>';
   }finally{
     if(btn){ btn.disabled=false; btn.textContent='↻ Reload'; }
   }
@@ -2424,54 +2445,25 @@ function renderCatalogGrowth(d){
     +`<div class="section-header" style="margin:12px 0 6px">Draft cards — to complete <span style="color:#9aa">(${pr.length})</span></div>${prov}`;
 }
 
-function renderCloudinary(accounts, savedAt){
+function renderCloudinary(d){
   const el=document.getElementById('cloudinary-usage');
   if(!el) return;
-  let lastUpdated='';
+  const accounts=(d&&d.accounts)||[];
   const th=(t,align)=>`<th style="padding:6px 8px;font-weight:600;text-align:${align||'left'};border-bottom:2px solid #444;white-space:nowrap">${t}</th>`;
   const td=(v,align,color)=>`<td style="padding:6px 8px;text-align:${align||'left'};border-bottom:1px solid #26263a;white-space:nowrap;${color?'color:'+color:''}">${v}</td>`;
   const body=accounts.map(a=>{
-    if(a.error){
-      return `<tr><td style="padding:6px 8px;border-bottom:1px solid #26263a"><b style="color:#6fb0e8">${esc(a.acc||'')}</b></td>
-        <td style="padding:6px 8px;border-bottom:1px solid #26263a">${esc(a.email||'')}</td>
-        <td colspan="4" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:10px">${esc(a.error)}</td></tr>`;
-    }
-    if(a._pending){
-      const dot='<span class="muted">…</span>';
-      return `<tr>
-        ${td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)}
-        ${td(`<span style="color:#dfe3ee">${esc(a.email||'')}</span>`)}
-        ${td(`<span class="muted" style="font-size:10px">${esc(a.cloud||'')}</span>`)}
-        ${td(dot,'left')}${td(dot,'right')}${td(dot,'right')}
-      </tr>`;
-    }
-    if(a.last_updated && (!lastUpdated || a.last_updated>lastUpdated)) lastUpdated=a.last_updated;
-    const cr=a.credits||{};
-    const used=Number(cr.usage)||0, lim=Number(cr.limit)||0;
-    const pct = (cr.used_percent!=null) ? Number(cr.used_percent) : (lim?100*used/lim:0);
-    const bw=(a.bandwidth||{}).usage, st=(a.storage||{}).usage;
+    const head=td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td style="padding:6px 8px;border-bottom:1px solid #26263a;max-width:170px;overflow-wrap:anywhere;font-size:11px;color:#dfe3ee">${esc(a.email||'')}</td>`
+      +td(`<span class="muted" style="font-size:10px">${esc(a.cloud||'')}</span>`);
+    if(a.error) return `<tr>${head}<td colspan="3" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:10px">${esc(a.error)}</td></tr>`;
+    const cr=a.credits||{}, used=Number(cr.usage)||0, lim=Number(cr.limit)||0, pct=_cloudPct(a);
     const credCell=`<span class="mono" style="color:${_tursoColor(pct)}">${used.toFixed(2)} / ${lim||'?'} <b>${pct.toFixed(1)}%</b></span>${pct>=100?' ⛔':''}${_tursoBar(pct)}`;
-    return `<tr>
-      ${td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)}
-      ${td(`<span style="color:#dfe3ee">${esc(a.email||'')}</span>`)}
-      ${td(`<span class="muted" style="font-size:10px">${esc(a.cloud||'')}</span>`)}
-      ${td(credCell,'left')}
-      ${td(_tursoBytes(bw),'right','#9aa')}
-      ${td(_tursoBytes(st),'right','#9aa')}
-    </tr>`;
+    return `<tr>${head}${td(credCell,'left')}${td(_tursoBytes((a.bandwidth||{}).usage),'right','#9aa')}${td(_tursoBytes((a.storage||{}).usage),'right','#9aa')}</tr>`;
   }).join('');
   el.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;color:#ddd">
-    <thead><tr style="color:#9aa">
-      ${th('Account')}${th('Email')}${th('Cloud')}${th('Credits')}
-      ${th('Bandwidth','right')}${th('Storage','right')}
-    </tr></thead><tbody>${body}</tbody></table></div>`;
-  const u=document.getElementById('cloudinary-updated');
-  if(u){
-    // Только дата самих данных Cloudinary (их поле last_updated).
-    const anyPending=accounts.some(a=>a&&a._pending);
-    if(anyPending){ u.textContent='loading…'; }
-    else u.textContent = lastUpdated ? ('data as of '+lastUpdated) : '';
-  }
+    <thead><tr style="color:#9aa">${th('Account')}${th('Role')}${th('Email')}${th('Cloud')}${th('Credits')}${th('Bandwidth','right')}${th('Storage','right')}</tr></thead>
+    <tbody>${body}</tbody></table></div>`;
+  _cloudSummary('cloudinary','☁️ Cloudinary',accounts,_cloudPct);
+  _cloudFooter('cloudinary',d);
 }
 
 // Render users list with current whitelist data

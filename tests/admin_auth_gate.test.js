@@ -105,7 +105,7 @@ function стенд({ протух = false, ответы = [] } = {}) {
   //    и пользователей приложения), и один повтор чтения, отбитого сервером
   {
     const окно = { API: { cloudBase: 'https://api.example', getAuthHeaders: () => ({}) },
-      Auth: { isTokenExpired: () => false, refresh: async () => true } };
+      Auth: { isTokenExpired: () => false, refresh: async () => true }, __ПОВТОРЫ_ДВЕРИ: [5, 5, 5] };
     let сейчас = 0, пик = 0, сбой = 1;
     окно.fetch = (адрес, н) => new Promise((готово, отказ) => {
       сейчас++; пик = Math.max(пик, сейчас);
@@ -119,7 +119,14 @@ function стенд({ протух = false, ответы = [] } = {}) {
     const все = await Promise.all(Array.from({ length: 12 }, (_, i) => окно.fetch('https://api.example/a' + i, {})));
     проверить('12 запросов разом — в пути не больше 4', пик === 4 && все.every(r => r.status === 200), 'пик: ' + пик);
     const повтор = await окно.fetch('https://api.example/flaky', {});
-    проверить('отбитое чтение повторяется один раз', повтор.status === 200);
+    проверить('отбитое чтение повторяется', повтор.status === 200);
+    // 29.11.2026: три отказа подряд — чтение доходит с третьего повтора; четыре — сдаётся (не бесконечно)
+    сбой = 3;
+    проверить('три отказа подряд — чтение всё равно доходит', (await окно.fetch('https://api.example/flaky', {})).status === 200);
+    сбой = 4;
+    let сдался = null;
+    try { await окно.fetch('https://api.example/flaky', {}); } catch (e) { сдался = e; }
+    проверить('после трёх повторов — сдаётся, не крутится вечно', сдался instanceof TypeError);
     сбой = 1;
     let запись = null;
     try { await окно.fetch('https://api.example/flaky', { method: 'POST' }); } catch (e) { запись = e; }
