@@ -939,7 +939,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
     'off': '✋ Manual (legacy)'  // Should not happen (Lambda transforms off→manual), but graceful fallback
   };
   const modeName = modeMap[device.mode] || '❓ Unknown';
-  const modeBadgeCompact = modeName ? `<span class="mode-badge mode-${device.mode}" style="font-size:11px;padding:2px 6px">${modeName}</span>` : '';
+  const modeBadgeCompact = modeName ? `<span data-k="mode" class="mode-badge mode-${device.mode}" style="font-size:11px;padding:2px 6px">${modeName}</span>` : '';
 
   // Automation control - use controller_enabled, not just mode!
   // mode = selected mode (sensor/timer/manual)
@@ -1008,21 +1008,21 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
 
   div.innerHTML = `
     <!-- Compact row (click to expand) -->
-    <div class="device-row ${hasWarnings ? 'has-warnings' : ''} ${blocked ? 'blocked' : ''}" onclick="toggleDeviceExpand(this, '${device.device_id}')">
+    <div class="device-row ${hasWarnings ? 'has-warnings' : ''} ${blocked ? 'blocked' : ''}" data-kgroup="fleet-row" onclick="toggleDeviceExpand(this, '${device.device_id}')">
       <span class="expand-icon">▶</span>
       ${hasWarnings ? '<span class="warning-badge">⚠️</span>' : ''}
       <span class="device-name">🌱 ${device.device_id}${isAdmin() && device.owner && device.owner !== 'admin' ? ' <span style="color:#1565c0;font-size:11px;font-weight:600">Assigned</span>' : ''}</span>
       <div class="device-quick-info">
         ${plantName ? `<span style="font-weight:600">${plantName}</span>` : ''}
-        ${p7 !== null ? `<span style="color:${moistColor(p7)}" title="Moisture J7">💧${Math.round(p7)}%</span>` : ''}
-        ${p6 !== null ? `<span style="color:${moistColor(p6)}" title="Moisture J6">💧${Math.round(p6)}%</span>` : ''}
-        <span style="color:${batteryColor}">${batteryDisplay}</span>
+        ${p7 !== null ? `<span data-k="j7" style="color:${moistColor(p7)}" title="Moisture J7">💧${Math.round(p7)}%</span>` : ''}
+        ${p6 !== null ? `<span data-k="j6" style="color:${moistColor(p6)}" title="Moisture J6">💧${Math.round(p6)}%</span>` : ''}
+        <span data-k="power" style="color:${batteryColor}">${batteryDisplay}</span>
         ${modeBadgeCompact}
         ${automationControl}
         <span class="device-status" style="background:${stateBg};color:${stateColor}">${stateText}</span>
         ${device.pump2_running && device.pump2_type !== 'Valve' ? '<span class="device-status" style="background:#f57c00;color:#fff" title="Second actuator running">⚡ P2</span>' : ''}
-        ${lvl && lvl.liquid === 0 ? `<span class="device-status" style="background:#ffebee;color:#c62828;font-weight:600" title="${lvlTitle}">No water</span>` : ''}
-        <span class="device-status ${isOnline ? 'online' : 'offline'}">${isOnline ? '● Online' : '○ Offline'}</span>
+        ${lvl && lvl.liquid === 0 ? `<span class="device-status" data-k="j8" style="background:#ffebee;color:#c62828;font-weight:600" title="${lvlTitle}">No water</span>` : ''}
+        <span class="device-status ${isOnline ? 'online' : 'offline'}" data-k="conn">${isOnline ? '● Online' : '○ Offline'}</span>
         <span class="muted" style="font-size:10px;opacity:0.7" title="Last data received from device">${timeAgo(device.last_update)}</span>
         <span class="ota-badge" id="ota-badge-${device.device_id}"></span>
       </div>
@@ -1030,24 +1030,24 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
     ${blocked ? `<div class="blocked-banner" onclick="event.stopPropagation()">⚠️ Action required: auto-watering BLOCKED — turn it off, then on, to resume.</div>` : ''}
 
     <!-- Expanded details (hidden by default) -->
-    <div class="device-details" id="details-${device.device_id}">
+    <div class="device-details" id="details-${device.device_id}" data-kgroup="fleet-details">
       <div class="detail-row">
         <span class="detail-item">📍 ${device.location || 'Home'} / ${device.room || 'Room'}${plantName ? ' / ' + plantName : ''}</span>
         <span class="detail-item">State: ${stateText}</span>
-        <span class="detail-item">Mode: ${modeName}</span>
+        <span class="detail-item" data-k="mode">Mode: ${modeName}</span>
       </div>
 
       <div class="detail-grid">
         <div class="pair ${p7 !== null ? 'on' : ''}">
-          <span class="cell" style="color:${p7 !== null ? '#2e7d32' : '#666'}">💧 Moisture J7: ${p7 !== null ? p7.toFixed(1) + '% (ADC: ' + device.adc_raw + ')' : '— (not connected)'}</span>
-          <span class="cell">🚰 Pump 1 (J4): ${pump1State} · Start ≈${waterEstimate(device, maxWateringTime)} ml / ${maxWateringTime} s</span>
+          <span class="cell" data-k="j7" style="color:${p7 !== null ? '#2e7d32' : '#666'}">💧 Moisture J7: ${p7 !== null ? p7.toFixed(1) + '% (ADC: ' + device.adc_raw + ')' : '— (not connected)'}</span>
+          <span class="cell" data-k="pump1">🚰 Pump 1 (J4): ${pump1State} · Start ≈${waterEstimate(device, maxWateringTime)} ml / ${maxWateringTime} s</span>
         </div>
-        <span class="cell" style="color:${batteryColor}">${batteryDisplayLong}</span>
+        <span class="cell" data-k="power" style="color:${batteryColor}">${batteryDisplayLong}</span>
         <div class="pair ${p6 !== null && waterJ5 ? 'on' : ''}">
-          <span class="cell" style="color:${p6 !== null && waterJ5 ? '#2e7d32' : '#666'}">💧 Moisture J6: ${p6 !== null ? p6.toFixed(1) + '% (ADC: ' + device.sensor2_adc + ')' : '— (not connected)'}</span>
-          <span class="cell">⚡ ${j5Name} (J5)${j5State}</span>
+          <span class="cell" data-k="j6" style="color:${p6 !== null && waterJ5 ? '#2e7d32' : '#666'}">💧 Moisture J6: ${p6 !== null ? p6.toFixed(1) + '% (ADC: ' + device.sensor2_adc + ')' : '— (not connected)'}</span>
+          <span class="cell" data-k="pump2">⚡ ${j5Name} (J5)${j5State}</span>
         </div>
-        <span class="cell" title="${lvlTitle}">Level Switch (J8): ${lvlText}</span>
+        <span class="cell" data-k="j8" title="${lvlTitle}">Level Switch (J8): ${lvlText}</span>
       </div>
 
       <div class="detail-row" style="margin-top:8px">
