@@ -651,3 +651,15 @@ console.log('[Common] Utilities loaded');
   st.textContent = '.ui-busy{opacity:.6;cursor:progress!important}';
   (document.head || document.documentElement).appendChild(st);
 })();
+
+
+// Owner 29.11.2026: one name everywhere. Boards on older firmware still send "Tank: no liquid …" / "LEVEL: …";
+// they are shown in the current words (Polivalka documentation/device_contracts.json legacy forms).
+function canonBoardText(t) {
+  if (typeof t !== 'string') return t;
+  return t.replace(/^Tank:\s*no liquid/i, 'Level Switch (J8): no water')
+          .replace(/^LEVEL_BLOCK:\s*Pump (\d+) (\S+) \(no liquid\)/, 'Level Switch (J8): Pump $1 $2 blocked (no water)')
+          .replace(/^LEVEL:\s*/, 'Level Switch (J8): ')
+          .replace(/\bliquid back\b/g, 'water back').replace(/\bno liquid\b/g, 'no water')
+          .replace(/\(liquid at the switch\)/, '(water at the switch)').replace(/\(liquid = /, '(water = ');
+}

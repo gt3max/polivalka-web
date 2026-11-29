@@ -1055,13 +1055,13 @@ async function updateSensorControllerStatus() {
       // the plant is no longer being watered or how to fix it).
       const isFault = /fault|probe out of soil|not reaching sensor|blocked/i.test(sc.warning_msg);
       document.getElementById('status-warning-message').textContent = isFault
-        ? sc.warning_msg + ' — ⚠️ Action required: auto-watering BLOCKED — turn it off, then on, to resume (once the probe is back in soil).'
-        : sc.warning_msg;
+        ? canonBoardText(sc.warning_msg) + ' — ⚠️ Action required: auto-watering BLOCKED — turn it off, then on, to resume (once the probe is back in soil).'
+        : canonBoardText(sc.warning_msg);
       headerWarning.style.display = 'flex';
       // Header badge: short, clean, no mid-word truncation.
       document.getElementById('warning-text').textContent = isFault
         ? 'Sensor fault — auto-watering BLOCKED'
-        : sc.warning_msg;
+        : canonBoardText(sc.warning_msg);
     } else {
       warningRow.style.display = 'none';
       headerWarning.style.display = 'none';
@@ -1204,10 +1204,10 @@ async function updateTimerControllerStatus() {
     const headerWarning = document.getElementById('header-warning');
     if (tc.warning_active && tc.warning_msg) {
       warningRow.style.display = 'block';
-      document.getElementById('timer-warning-message').textContent = tc.warning_msg;
+      document.getElementById('timer-warning-message').textContent = canonBoardText(tc.warning_msg);
       if (mode === 'timer') {
         headerWarning.style.display = 'flex';
-        document.getElementById('warning-text').textContent = tc.warning_msg;  // no mid-word truncation
+        document.getElementById('warning-text').textContent = canonBoardText(tc.warning_msg);  // no mid-word truncation
       }
     } else {
       warningRow.style.display = 'none';

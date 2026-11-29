@@ -1059,7 +1059,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
 
       ${hasWarnings ? `
         <div class="device-warnings">
-          ⚠️ ${device.warnings.join('<br>⚠️ ')}
+          ⚠️ ${device.warnings.map(canonBoardText).join('<br>⚠️ ')}
         </div>
       ` : ''}
 
@@ -1240,7 +1240,7 @@ function createDeviceCard(device) {
 
     ${hasWarnings ? `
       <div class="device-warnings">
-        ⚠️ ${device.warnings.join('<br>⚠️ ')}
+        ⚠️ ${device.warnings.map(canonBoardText).join('<br>⚠️ ')}
       </div>
     ` : ''}
 
