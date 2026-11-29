@@ -97,6 +97,9 @@ details[open]>.aws-sum::before{content:'▾'}
 .turso-row .more { display: none; }
 .turso-row.open .more { display: block; }
 .turso-row .head { cursor: pointer; }
+/* 💳 Wallets: строки внутри свёрнутой карточки раскрываются каждая сама (29.11.2026) */
+#wallets-row .turso-row:not(.open) .more { display: none; }
+#wallets-row .turso-row:not(.open) .chev { transform: none; }
 </style>
 </head><body>
 <div class="warning-banner">ADMIN PANEL — NOT FOR USERS</div>
@@ -135,24 +138,30 @@ details[open]>.aws-sum::before{content:'▾'}
 <!-- 💳 Wallets (29.11.2026) — куда уходят деньги: AWS (строка выше — та же), предоплаты, годовые продления.
      Строки — из реестра сервера `plantapp-cloud/shared/wallets.json`, цвет считает сервер (`/admin/wallets`). -->
 <div class="card" id="wallets-card">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <h3 style="margin:0">💳 Wallets</h3>
-    <button id="wallets-refresh-btn" onclick="loadWallets();loadAwsSpend()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
-  </div>
-  <div class="turso-row" id="aws-spend-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+  <div class="turso-row" id="wallets-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="aws-spend-summary" class="mono" style="font-size:13px;color:#e8e8f0">💸 AWS <span class="muted">loading…</span></div>
+      <div id="wallets-summary" class="mono" style="font-size:13px;color:#e8e8f0">💳 Wallets <span class="muted">loading…</span></div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="aws-spend-refresh-btn" onclick="event.stopPropagation();loadAwsSpend()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+        <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets();loadAwsSpend()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
-    <div id="aws-spend-bar" style="margin-top:6px"></div>
-    <div class="more" style="margin-top:8px" id="aws-spend-history"></div>
+    <div class="more" style="margin-top:8px">
+      <div class="turso-row" id="aws-spend-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+        <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div id="aws-spend-summary" class="mono" style="font-size:13px;color:#e8e8f0">💸 AWS <span class="muted">loading…</span></div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="chev">▾</span>
+          </div>
+        </div>
+        <div id="aws-spend-bar" style="margin-top:6px"></div>
+        <div class="more" style="margin-top:8px" id="aws-spend-history"></div>
+      </div>
+      <div id="aws-spend-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+      <div id="wallets-rows" style="margin-top:6px"><div class="muted">Loading…</div></div>
+      <div id="wallets-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+    </div>
   </div>
-  <div id="aws-spend-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
-  <div id="wallets-rows" style="margin-top:8px"><div class="muted">Loading…</div></div>
-  <div id="wallets-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
 </div>
 
 <!-- Modules — номера модулей сервера и выключенные (25.10.2026). Только показ: выключатель —
@@ -1873,48 +1882,76 @@ async function loadWallets(){
     const res=await fetch(`${API.cloudBase}/admin/wallets`,{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
     renderWallets(await res.json());
-  }catch(e){ if(el) el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>'; }
+  }catch(e){
+    if(el) el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>';
+    const sum=document.getElementById('wallets-summary');
+    if(sum) sum.innerHTML='💳 Wallets <span class="danger">Error: '+esc(e.message)+'</span>';
+  }
 }
+const _WALLET_CUR={USD:'$',EUR:'€'};
+function _wMoney(v,cur){ return (_WALLET_CUR[cur]||'')+Number(v).toFixed(2)+(_WALLET_CUR[cur]?'':' '+cur); }
+// Сумма в строке — всегда деньги: кредиты сервер переводит по цене пополнения (`money`), кредиты — в раскрытии.
 function _walletAmount(w){
   const b=w.balance;
-  if(w.kind==='yearly') return w.price ? `${w.price.currency==='EUR'?'€':'$'}${Number(w.price.amount).toFixed(2)} / year` : '';
+  if(w.kind==='yearly') return w.price ? _wMoney(w.price.amount,w.price.currency)+' / year' : '';
   if(b===null||b===undefined) return 'not readable';
-  if(w.unit==='usd') return '$'+Number(b).toFixed(2);
-  if(w.unit==='eur') return (w.estimate?'≈ ':'')+'€'+Number(b).toFixed(2);
-  if(w.unit==='credits') return Math.round(b)+' credits';
+  if(w.money) return '≈ '+_wMoney(w.money.balance,w.money.currency);
+  if(w.unit==='usd') return _wMoney(b,'USD');
+  if(w.unit==='eur') return (w.estimate?'≈ ':'')+_wMoney(b,'EUR');
   if(w.unit==='searches') return Math.round(b)+' searches left';
   return String(b);
 }
-function _walletSmall(w){
-  const parts=[];
-  if(w.kind==='prepaid'){
-    const per=w.unit==='credits'?' credits':'';
-    if(w.monthly_spend!==null&&w.monthly_spend!==undefined)
-      parts.push(w.unit==='credits'?`${Number(w.monthly_spend).toFixed(0)}${per} / month`:`${w.unit==='eur'?'€':'$'}${Number(w.monthly_spend).toFixed(2)} / month`);
-  }
-  if(w.kind==='yearly') parts.push(w.renews_on?`renews ${w.renews_on}`:'renewal date unknown');
-  if(w.payer&&w.payer!=='-') parts.push('pays '+w.payer);
-  if(w.reason) parts.push(w.reason);
-  return parts.join(' · ');
+// Хвост строки — одно короткое слово о сроке; остальное — в раскрытии.
+function _walletTail(w){
+  if(w.kind==='yearly') return w.renews_on?'renews '+w.renews_on:'date unknown';
+  if(w.kind==='prepaid'&&w.months_left!==null&&w.months_left!==undefined) return '≈ '+Number(w.months_left).toFixed(1)+' mo';
+  if(w.kind==='free_quota') return 'free plan';
+  return '';
 }
+// Раскрытие: что это, кто платит, расход, пополнение и подробности поставщика.
+function _walletMore(w){
+  const L=[], d=w.details||{}, cur=w.money?w.money.currency:(w.unit==='eur'?'EUR':'USD');
+  if(w.what) L.push(w.what);
+  if(w.reason) L.push(w.reason);
+  if(w.kind==='prepaid'&&w.monthly_spend!==null&&w.monthly_spend!==undefined)
+    L.push('spend: '+(w.money?_wMoney(w.money.monthly_spend,cur)+' ('+Number(w.monthly_spend).toFixed(0)+' credits)':_wMoney(w.monthly_spend,cur))+' / month, average of 90 days (our journal)');
+  if(w.unit==='credits'&&w.balance!==null&&w.balance!==undefined){
+    let t=Math.round(w.balance)+' credits left';
+    if(d.used_total!=null&&d.limit_total!=null) t+=' · used '+d.used_total+' of '+d.limit_total;
+    if(w.money) t+=' · '+_wMoney(w.money.per_unit*1000,cur)+' per 1000 credits (last top-up price)';
+    L.push(t);
+  }
+  const per=[['today',d.usage_daily],['this week',d.usage_weekly],['this month',d.usage_monthly]].filter(x=>x[1]!=null);
+  if(per.length) L.push('spent at '+esc(w.label||w.id)+': '+per.map(x=>x[0]+' '+_wMoney(x[1],'USD')).join(' · '));
+  if(d.total_credits!=null&&d.total_usage!=null) L.push('paid in total '+_wMoney(d.total_credits,'USD')+' · used '+_wMoney(d.total_usage,'USD'));
+  if(w.last_top_up) L.push('last top-up '+w.last_top_up.date+': '+_wMoney(w.last_top_up.amount,w.last_top_up.currency)+(w.last_top_up.credits?' ('+w.last_top_up.credits+' credits)':''));
+  if(w.payer&&w.payer!=='-') L.push('pays '+w.payer);
+  if(w.estimate) L.push('estimate: top-up minus our spend journal — exact balance only in the provider console');
+  return L.map(t=>`<div class="muted" style="font-size:12px;margin-top:3px">${esc(t)}</div>`).join('');
+}
+const _WALLET_RANK={bad:3,warn:2,unknown:1,ok:0};
 function renderWallets(d){
   const el=document.getElementById('wallets-rows');
   if(!el) return;
   const rows=((d&&d.wallets)||[]).filter(w=>w.id!=='aws');   // AWS — своя строка выше
   el.innerHTML=rows.map(w=>{
-    const col=_AWS_STATE_COLOR[w.state]||'#888';
-    const top=w.last_top_up?`last top-up ${esc(w.last_top_up.date)}: ${esc(String(w.last_top_up.amount))} ${esc(w.last_top_up.currency)}${w.last_top_up.credits?' ('+w.last_top_up.credits+' credits)':''}`:'';
-    const more=[esc(w.what||''), top, w.estimate?'estimate: top-up minus our spend journal — exact balance only in the provider console':'']
-      .filter(Boolean).map(t=>`<div class="muted" style="font-size:12px;margin-top:3px">${t}</div>`).join('');
-    return `<div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px;margin-top:6px">
+    const col=_AWS_STATE_COLOR[w.state]||'#888', tail=_walletTail(w);
+    return `<div class="turso-row" style="padding:8px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px;margin-top:6px">
       <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <div class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:${col}">●</span> ${esc(w.label||w.id)} · <b style="font-size:15px;color:${col}">${esc(_walletAmount(w))}</b></div>
+        <div class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:${col}">●</span> ${esc(w.label||w.id)} · <b style="color:${col}">${esc(_walletAmount(w))}</b>${tail?` <span class="muted" style="font-size:11px">${esc(tail)}</span>`:''}</div>
         <span class="chev">▾</span>
       </div>
-      <div class="muted" style="font-size:12px;margin-top:4px">${esc(_walletSmall(w))}</div>
-      <div class="more" style="margin-top:6px">${more}</div>
+      <div class="more" style="margin-top:6px">${_walletMore(w)}</div>
     </div>`;
   }).join('') || '<div class="muted">no wallets</div>';
+  // Заголовок свёрнутой карточки: точка на кошелёк и худший из них словами
+  const sum=document.getElementById('wallets-summary');
+  if(sum){
+    const worst=rows.slice().sort((a,b)=>(_WALLET_RANK[b.state]||0)-(_WALLET_RANK[a.state]||0))[0];
+    const dots=rows.map(w=>`<span style="color:${_AWS_STATE_COLOR[w.state]||'#888'}" title="${esc(w.label||w.id)}">●</span>`).join('');
+    const word=worst&&(worst.state==='bad'||worst.state==='warn')?` <span style="color:${_AWS_STATE_COLOR[worst.state]}">${esc(worst.label)}: ${esc(worst.reason||'')}</span>`:' <span class="muted">ok</span>';
+    sum.innerHTML='💳 Wallets '+dots+word;
+  }
   const u=document.getElementById('wallets-updated');
   if(u&&d&&d.updated_at) u.textContent='read '+_tursoAgo(d.updated_at)+' · live balances from providers, spend from our journal (90 days)';
 }

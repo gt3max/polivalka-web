@@ -18,7 +18,8 @@ function кусок(нач) {
   const м = /\n\}\n/.exec(хвост);
   return хвост.slice(0, м.index + 3);
 }
-const код = ['const _AWS_STATE_COLOR', 'function _walletAmount', 'function _walletSmall', 'function renderWallets']
+const код = ['const _AWS_STATE_COLOR', 'const _WALLET_CUR', 'function _wMoney', 'function _walletAmount', 'function _walletTail',
+  'function _walletMore', 'const _WALLET_RANK', 'function renderWallets']
   .map(кусок).join('\n');
 const els = {};
 const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', textContent: '' }) };
@@ -29,24 +30,44 @@ const render = new Function('document', 'esc', '_tursoAgo', код + '\nreturn r
 render({ updated_at: '2026-11-29T12:00:00Z', wallets: [
   { id: 'aws', label: 'AWS', kind: 'monthly_bill', state: 'unknown' },
   { id: 'openrouter', label: 'OpenRouter', kind: 'prepaid', unit: 'usd', balance: 3, monthly_spend: 2, state: 'warn',
-    reason: 'enough for 1.5 months', payer: 'Maxim', last_top_up: { date: '2026-10-25', amount: 18.84, currency: 'USD' } },
-  { id: 'plantid', label: 'Plant.id', kind: 'prepaid', unit: 'credits', balance: null, state: 'unknown', reason: 'balance not readable' },
+    months_left: 1.5, reason: 'enough for 1.5 months', payer: 'Maxim',
+    last_top_up: { date: '2026-10-25', amount: 18.84, currency: 'USD' },
+    details: { usage_daily: 0.01, usage_weekly: 0.05, usage_monthly: 0.2, total_credits: 37.2, total_usage: 34.2 } },
+  { id: 'plantid', label: 'Plant.id', kind: 'prepaid', unit: 'credits', balance: 888, monthly_spend: 0, state: 'ok',
+    reason: 'no spending in the last 3 months', money: { currency: 'EUR', per_unit: 0.0605, balance: 53.72, monthly_spend: 0 },
+    details: { used_total: 112, limit_total: 1000 }, last_top_up: { date: '2026-04-06', amount: 60.5, currency: 'EUR', credits: 1000 } },
+  { id: 'serpapi', label: 'SerpAPI', kind: 'free_quota', unit: 'searches', balance: null, state: 'unknown', reason: 'not readable' },
   { id: 'gemini', label: 'Google Cloud — Gemini', kind: 'prepaid', unit: 'eur', balance: 4.6, estimate: true, monthly_spend: 0,
     state: 'ok', reason: 'no spending in the last 3 months' },
   { id: 'apple_developer', label: 'Apple Developer Program', kind: 'yearly', payer: 'Maria', renews_on: null,
     price: { amount: 99, currency: 'USD' }, state: 'unknown', reason: 'renewal date unknown' },
 ]});
 const всё = els['wallets-rows'].innerHTML;
+const строки = всё.split('class="turso-row"').slice(1);
+const голова = т => т.slice(0, т.indexOf('class="more"'));
+const раскрытие = т => т.slice(т.indexOf('class="more"'));
+const стр = id => строки.find(т => т.includes(id));
 
-check('AWS не дублируется в списке кошельков', (всё.match(/class="turso-row"/g) || []).length === 4, 'строк: ' + (всё.match(/class="turso-row"/g) || []).length);
+check('AWS не дублируется в списке кошельков', строки.length === 5, 'строк: ' + строки.length);
 check('цвет — с сервера (оранжевый у warn)', всё.includes('#ff9800'));
-check('остаток крупно', всё.includes('$3.00'));
-check('расход в месяц и «хватит на»', всё.includes('$2.00 / month') && всё.includes('enough for 1.5 months'));
-check('непрочитанное — «not readable», серым', всё.includes('not readable') && всё.includes('#888'));
+check('строка короткая: сумма и срок в заголовке', голова(стр('OpenRouter')).includes('$3.00') && голова(стр('OpenRouter')).includes('≈ 1.5 mo'));
+check('Plant.id — деньги в заголовке, кредиты только в раскрытии',
+  голова(стр('Plant.id')).includes('≈ €53.72') && !голова(стр('Plant.id')).includes('credits') && раскрытие(стр('Plant.id')).includes('888 credits left'));
+check('цена кредита и расход кредитов', раскрытие(стр('Plant.id')).includes('€60.50 per 1000 credits') && раскрытие(стр('Plant.id')).includes('used 112 of 1000'));
+check('OpenRouter: траты за день / неделю / месяц у поставщика', раскрытие(стр('OpenRouter')).includes('today $0.01') && раскрытие(стр('OpenRouter')).includes('this month $0.20'));
+check('OpenRouter: всего оплачено и потрачено', раскрытие(стр('OpenRouter')).includes('paid in total $37.20'));
+check('кто платит — только в раскрытии', !голова(стр('Apple')).includes('pays') && раскрытие(стр('Apple')).includes('pays Maria'));
+check('расход в месяц — в раскрытии', раскрытие(стр('OpenRouter')).includes('$2.00 / month'));
+check('непрочитанное — «not readable», серым', голова(стр('SerpAPI')).includes('not readable') && всё.includes('#888'));
 check('оценка помечена ≈ и пояснением', всё.includes('≈ €4.60') && всё.includes('estimate:'));
-check('годовой без даты — «renewal date unknown»', всё.includes('renewal date unknown') && всё.includes('$99.00 / year'));
-check('кто платит', всё.includes('pays Maria'));
-check('последнее пополнение', всё.includes('last top-up 2026-10-25'));
+check('годовой без даты', голова(стр('Apple')).includes('date unknown') && голова(стр('Apple')).includes('$99.00 / year'));
+check('последнее пополнение', раскрытие(стр('OpenRouter')).includes('last top-up 2026-10-25'));
+const сводка = els['wallets-summary'].innerHTML;
+check('заголовок свёрнутой карточки: точки и худший кошелёк словами', (сводка.match(/●/g) || []).length === 5 && сводка.includes('OpenRouter: enough for 1.5 months'));
+const карточка = html.slice(html.indexOf('<div class="card" id="wallets-card">'), html.indexOf('<!-- Modules'));
+check('карточка свёрнута по умолчанию: одна строка-заголовок, всё внутри неё',
+  /<div class="turso-row" id="wallets-row"/.test(карточка) && !/id="wallets-row"[^>]*class="[^"]*open/.test(карточка) && карточка.indexOf('id="aws-spend-row"') > карточка.indexOf('class="more"'));
+check('вложенные строки раскрываются сами, не вместе с карточкой', html.includes('#wallets-row .turso-row:not(.open) .more { display: none; }'));
 check('страница зовёт /admin/wallets', html.includes('/admin/wallets'));
 check('старого кошелька в строке учётки нет — указатель на блок', !html.includes('/admin/finance/balances') && html.includes('see <b>💳 Wallets</b>'));
 
