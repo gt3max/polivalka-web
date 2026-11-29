@@ -142,7 +142,7 @@ details[open]>.aws-sum::before{content:'▾'}
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div id="wallets-summary" class="mono" style="font-size:13px;color:#e8e8f0">💳 Wallets <span class="muted">loading…</span></div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets();loadAwsSpend()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+        <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets(true);loadAwsSpend()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -1878,16 +1878,22 @@ function loadMoneyPool(el) {
 
 // ====== 💳 Wallets (29.11.2026) — строки из реестра сервера, цвет и причина — с сервера (/admin/wallets) ======
 // Браузер только рисует: черты «хватит на 1 / 2 месяца», «продление через 7 / 30 дней» — `panel_state.py`.
-async function loadWallets(){
+// 29.11.2026 (правило владельца для всех блоков): открытие — последний снимок сервера и его время; свежие цифры у
+// поставщиков — только по Reload (`fresh=true` → `?refresh=1`, сервер пускает не чаще раза в минуту).
+async function loadWallets(fresh){
   const el=document.getElementById('wallets-rows');
+  const btn=document.getElementById('wallets-refresh-btn');
+  if(fresh===true&&btn){ btn.disabled=true; btn.textContent='⏳ …'; }
   try{
-    const res=await fetch(`${API.cloudBase}/admin/wallets`,{headers:API.getAuthHeaders()});
+    const res=await fetch(`${API.cloudBase}/admin/wallets`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
     renderWallets(await res.json());
   }catch(e){
     if(el) el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>';
     const sum=document.getElementById('wallets-summary');
     if(sum) sum.innerHTML='💳 Wallets <span class="danger">Error: '+esc(e.message)+'</span>';
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent='↻ Reload'; }
   }
 }
 const _WALLET_CUR={USD:'$',EUR:'€'};
@@ -1915,7 +1921,6 @@ function _walletTail(w){
   const k=(_WALLET_KIND[w.kind]||[''])[0];
   let t='';
   if(w.kind==='yearly') t=w.renews_on?'renews '+w.renews_on:'date unknown';
-  else if(w.kind==='prepaid'&&w.months_left!==null&&w.months_left!==undefined) t='≈ '+Number(w.months_left).toFixed(1)+' mo';
   return [k,t].filter(Boolean).join(' · ');
 }
 // Строка «название слева — сумма справа» — одна для AWS и кошельков (29.11.2026, владелец: «однообразно»).
@@ -1939,6 +1944,11 @@ function _walletMore(w){
     if(has(d.used_total)&&has(d.limit_total)) R.push(['Credits used', d.used_total+' of '+d.limit_total]);
     if(w.money) R.push(['Price', _wMoney(w.money.per_unit*1000,cur)+' / 1000 credits']);
   }
+  if(has(d.on_account)) R.push(['On account', _wMoney(d.on_account,'USD')]);
+  if(has(d.key_limit)) R.push(['Key limit', _wMoney(d.key_usage||0,'USD')+' / '+_wMoney(d.key_limit,'USD')
+    +(has(d.key_remaining)?' <span class="muted">('+_wMoney(d.key_remaining,'USD')+' left)</span>':'')]);
+  if(has(d.key_limit_reset)) R.push(['Key limit resets', esc(String(d.key_limit_reset))]);
+  if(d.limit_by) R.push(['What limits', d.limit_by==='key'?'<b>the key limit</b> — raise it on OpenRouter':'money on the account']);
   for(const [k,t] of [['usage_daily','today'],['usage_weekly','this week'],['usage_monthly','this month']])
     if(has(d[k])) R.push(['Spent at '+esc(w.label||w.id)+' '+t, _wMoney(d[k],'USD')]);
   if(has(d.total_credits)) R.push(['Paid in total', _wMoney(d.total_credits,'USD')]);
@@ -1963,12 +1973,12 @@ function renderWallets(d){
     const col=_AWS_STATE_COLOR[w.state]||'#888', tail=_walletTail(w);
     return `<div class="turso-row" style="padding:8px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px;margin-top:6px">
       <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <div class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:${col}">●</span> ${esc(w.label||w.id)} · <b style="font-size:16px;color:${col}">${esc(_walletAmount(w))}</b>${tail?` <span class="muted" style="font-size:11px">${esc(tail)}</span>`:''}</div>
-        <span class="chev">▾</span>
+        <span class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:${col}">●</span> ${esc(w.label||w.id)}${tail?` <span class="muted" style="font-size:11px">${esc(tail)}</span>`:''}</span>
+        <span class="wallet-amount mono" style="display:flex;align-items:center;gap:8px;white-space:nowrap"><b style="font-size:13px;color:${col}">${esc(_walletAmount(w))}</b><span class="chev">▾</span></span>
       </div>
       <div class="more" style="margin-top:6px">${_walletMore(w)}</div>
     </div>`;
-  }).join('') || '<div class="muted">no wallets</div>';
+  }).join('') || (d&&d.has_data===false?'<div class="muted">no snapshot yet — press Reload</div>':'<div class="muted">no wallets</div>');
   // Заголовок свёрнутой карточки: точка на кошелёк и худший из них словами
   const sum=document.getElementById('wallets-summary');
   if(sum){
@@ -1978,7 +1988,15 @@ function renderWallets(d){
     sum.innerHTML='💳 Wallets '+dots+word;
   }
   const u=document.getElementById('wallets-updated');
-  if(u&&d&&d.updated_at) u.textContent='read '+_tursoAgo(d.updated_at)+' · live balances from providers, spend from our journal (90 days)';
+  if(u&&d){
+    if(d.has_data===false){ u.innerHTML='<span class="danger">no snapshot — press Reload</span>'; return; }
+    // Снимок пишет задание раз в 6 ч и Reload: старше 9 ч (1,5 × 6) — задание молчит, время красным
+    const старый=d.updated_at&&(Date.now()-new Date(d.updated_at).getTime())>9*3600*1000;
+    const когда=d.updated_at?'snapshot '+_tursoAgo(d.updated_at):'';
+    u.innerHTML=(старый?'<span class="danger">'+esc(когда)+'</span>':esc(когда))
+      +(d.refresh==='throttled'?' · refreshed less than a minute ago':'')
+      +' · Reload — live from providers';
+  }
 }
 
 async function loadAwsSpend(){

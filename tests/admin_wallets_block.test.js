@@ -35,7 +35,8 @@ render({ updated_at: '2026-11-29T12:00:00Z', wallets: [
   { id: 'openrouter', label: 'OpenRouter', kind: 'prepaid', unit: 'usd', balance: 3, monthly_spend: 2, state: 'warn',
     months_left: 1.5, reason: 'enough for 1.5 months', payer: 'Maxim',
     last_top_up: { date: '2026-10-25', amount: 18.84, currency: 'USD' },
-    details: { usage_daily: 0.01, usage_weekly: 0.05, usage_monthly: 0.2, total_credits: 37.2, total_usage: 34.2 } },
+    details: { usage_daily: 0.01, usage_weekly: 0.05, usage_monthly: 0.2, total_credits: 37.2, total_usage: 34.2,
+      on_account: 16.58, key_limit: 15, key_usage: 10.5, key_remaining: 4.5, limit_by: 'key' } },
   { id: 'plantid', label: 'Plant.id', kind: 'prepaid', unit: 'credits', balance: 888, monthly_spend: 0, state: 'ok',
     reason: 'no spending in the last 3 months', money: { currency: 'EUR', per_unit: 0.0605, balance: 53.72, monthly_spend: 0 },
     details: { used_total: 112, limit_total: 1000 }, last_top_up: { date: '2026-04-06', amount: 60.5, currency: 'EUR', credits: 1000 } },
@@ -53,7 +54,15 @@ const стр = id => строки.find(т => т.includes(id));
 
 check('AWS не дублируется в списке кошельков', строки.length === 5, 'строк: ' + строки.length);
 check('цвет — с сервера (оранжевый у warn)', всё.includes('#ff9800'));
-check('строка короткая: сумма и срок в заголовке', голова(стр('OpenRouter')).includes('$3.00') && голова(стр('OpenRouter')).includes('≈ 1.5 mo'));
+const правая = т => (т.match(/class="wallet-amount[^"]*"[^>]*>([\s\S]*?)class="chev"/) || [, ''])[1];
+check('сумма — в правом столбике строки, как у AWS', правая(голова(стр('OpenRouter'))).includes('$3.00')
+  && !голова(стр('OpenRouter')).split('wallet-amount')[0].includes('$3.00'));
+check('«≈ N mo» в заголовке строки нет', !голова(стр('OpenRouter')).includes('1.5 mo'));
+check('OpenRouter: на счёте, предел ключа, что ограничивает', раскрытие(стр('OpenRouter')).includes('On account')
+  && раскрытие(стр('OpenRouter')).includes('$10.50 / $15.00') && раскрытие(стр('OpenRouter')).includes('the key limit'));
+const загрузка = html.slice(html.indexOf('async function loadWallets'), html.indexOf('const _WALLET_CUR'));
+check('открытие — без refresh, Reload — с ним', загрузка.includes("(fresh===true?'?refresh=1':'')")
+  && html.includes('loadWallets(true);loadAwsSpend()') && html.includes('  loadWallets();'));
 check('Plant.id — деньги в заголовке, кредиты только в раскрытии',
   голова(стр('Plant.id')).includes('≈ €53.72') && !голова(стр('Plant.id')).includes('credits') && раскрытие(стр('Plant.id')).includes('Credits left'));
 check('цена кредита и расход кредитов', раскрытие(стр('Plant.id')).includes('€60.50 / 1000 credits') && раскрытие(стр('Plant.id')).includes('112 of 1000'));
@@ -77,5 +86,11 @@ check('вложенные строки раскрываются сами, не �
 check('страница зовёт /admin/wallets', html.includes('/admin/wallets'));
 check('старого кошелька в строке учётки нет — указатель на блок', !html.includes('/admin/finance/balances') && html.includes('see <b>💳 Wallets</b>'));
 
+// снимка нет и старый снимок — отдельные отрисовки в конце (они перезаписывают заголовок карточки)
+render({ has_data: false, wallets: [], updated_at: null });
+check('нет снимка — «press Reload», без похода живьём', els['wallets-updated'].innerHTML.includes('no snapshot')
+  && els['wallets-rows'].innerHTML.includes('press Reload'));
+render({ has_data: true, wallets: [], updated_at: '2026-11-20T00:00:00Z', refresh: 'throttled' });
+check('старый снимок (> 9 ч) — время красным', els['wallets-updated'].innerHTML.includes('danger'));
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);
