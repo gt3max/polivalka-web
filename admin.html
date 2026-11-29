@@ -132,7 +132,13 @@ details[open]>.aws-sum::before{content:'▾'}
      Порог оповещения — не круглая сумма, а факт ПРЕДЫДУЩЕГО месяца (бюджет
      самонастраивающийся), поэтому «перевалили» = «тратим больше, чем раньше».
      Свёрнута в две строки; история раскрывается кликом тем же приёмом, что у Turso. -->
-<div class="card" id="aws-spend-card">
+<!-- 💳 Wallets (29.11.2026) — куда уходят деньги: AWS (строка выше — та же), предоплаты, годовые продления.
+     Строки — из реестра сервера `plantapp-cloud/shared/wallets.json`, цвет считает сервер (`/admin/wallets`). -->
+<div class="card" id="wallets-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <h3 style="margin:0">💳 Wallets</h3>
+    <button id="wallets-refresh-btn" onclick="loadWallets();loadAwsSpend()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+  </div>
   <div class="turso-row" id="aws-spend-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div id="aws-spend-summary" class="mono" style="font-size:13px;color:#e8e8f0">💸 AWS <span class="muted">loading…</span></div>
@@ -145,6 +151,8 @@ details[open]>.aws-sum::before{content:'▾'}
     <div class="more" style="margin-top:8px" id="aws-spend-history"></div>
   </div>
   <div id="aws-spend-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+  <div id="wallets-rows" style="margin-top:8px"><div class="muted">Loading…</div></div>
+  <div id="wallets-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
 </div>
 
 <!-- Modules — номера модулей сервера и выключенные (25.10.2026). Только показ: выключатель —
@@ -1618,36 +1626,6 @@ async function loadUserLedger(email) {
   }
 }
 
-// Money pool — live balances of the paid services (owner only). Real numbers, don't fluctuate.
-async function loadMoneyPool(el) {
-  if (!el) return;
-  try {
-    const res = await fetch(`${API.cloudBase}/admin/finance/balances`, { headers: API.getAuthHeaders() });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const b = (await res.json()).balances || {};
-    // Plant.id sells credits, not $; estimate $ from the last top-up price (1000 credits = €60.50 ≈ $65).
-    const PLANTID_USD_PER_CREDIT = 0.065;
-    const val = (s) => {
-      if (!s || s.remaining == null) return '<span class="muted">n/a</span>';
-      if (s.unit === 'usd') return `<b style="color:#5cd98a">$${Number(s.remaining).toFixed(2)}</b>`;
-      if (s.unit === 'credits') {
-        const usd = (Number(s.remaining) * PLANTID_USD_PER_CREDIT).toFixed(0);
-        return `<b style="color:#5cd98a">${s.remaining}</b> <span class="muted" style="font-size:10px">credits ≈ $${usd}</span>`;
-      }
-      return `<b style="color:#5cd98a">${s.remaining}</b> <span class="muted" style="font-size:10px">${s.unit}</span>`;
-    };
-    el.innerHTML = `
-      <div style="font-size:11px;color:#9aa;margin-bottom:8px">💰 Money pool — live balances of the paid services. All users spend from here.</div>
-      <div style="display:flex;flex-direction:column;gap:7px">
-        ${poolRow(`${ICONS.openrouter} OpenRouter`, val(b.openrouter))}
-        ${poolRow(`${ICONS.plantid} Plant.id`, val(b.plantid))}
-        ${b.serpapi ? poolRow(`${ICONS.serpapi} SerpAPI`, val(b.serpapi)) : ''}
-      </div>`;
-    el.dataset.loaded = '1';
-  } catch (e) {
-    el.innerHTML = '<div class="danger">Error loading balances: ' + esc(e.message) + '</div>';
-  }
-}
 function poolRow(label, valHtml) {
   return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 11px;background:#15151f;border:1px solid #2c2c44;border-radius:8px"><span>${label}</span>${valHtml}</div>`;
 }
@@ -1880,6 +1858,65 @@ async function loadModules(){
   }finally{
     if(btn){ btn.disabled=false; btn.textContent='↻ Reload'; }
   }
+}
+
+// 29.11.2026: остатки поставщиков — в блоке «💳 Wallets» наверху (одно место); в строке учётки владельца — указатель.
+function loadMoneyPool(el) {
+  if (el) el.innerHTML = '<div class="muted">Provider balances — see <b>💳 Wallets</b> at the top of the panel.</div>';
+}
+
+// ====== 💳 Wallets (29.11.2026) — строки из реестра сервера, цвет и причина — с сервера (/admin/wallets) ======
+// Браузер только рисует: черты «хватит на 1 / 2 месяца», «продление через 7 / 30 дней» — `panel_state.py`.
+async function loadWallets(){
+  const el=document.getElementById('wallets-rows');
+  try{
+    const res=await fetch(`${API.cloudBase}/admin/wallets`,{headers:API.getAuthHeaders()});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    renderWallets(await res.json());
+  }catch(e){ if(el) el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>'; }
+}
+function _walletAmount(w){
+  const b=w.balance;
+  if(w.kind==='yearly') return w.price ? `${w.price.currency==='EUR'?'€':'$'}${Number(w.price.amount).toFixed(2)} / year` : '';
+  if(b===null||b===undefined) return 'not readable';
+  if(w.unit==='usd') return '$'+Number(b).toFixed(2);
+  if(w.unit==='eur') return (w.estimate?'≈ ':'')+'€'+Number(b).toFixed(2);
+  if(w.unit==='credits') return Math.round(b)+' credits';
+  if(w.unit==='searches') return Math.round(b)+' searches left';
+  return String(b);
+}
+function _walletSmall(w){
+  const parts=[];
+  if(w.kind==='prepaid'){
+    const per=w.unit==='credits'?' credits':'';
+    if(w.monthly_spend!==null&&w.monthly_spend!==undefined)
+      parts.push(w.unit==='credits'?`${Number(w.monthly_spend).toFixed(0)}${per} / month`:`${w.unit==='eur'?'€':'$'}${Number(w.monthly_spend).toFixed(2)} / month`);
+  }
+  if(w.kind==='yearly') parts.push(w.renews_on?`renews ${w.renews_on}`:'renewal date unknown');
+  if(w.payer&&w.payer!=='-') parts.push('pays '+w.payer);
+  if(w.reason) parts.push(w.reason);
+  return parts.join(' · ');
+}
+function renderWallets(d){
+  const el=document.getElementById('wallets-rows');
+  if(!el) return;
+  const rows=((d&&d.wallets)||[]).filter(w=>w.id!=='aws');   // AWS — своя строка выше
+  el.innerHTML=rows.map(w=>{
+    const col=_AWS_STATE_COLOR[w.state]||'#888';
+    const top=w.last_top_up?`last top-up ${esc(w.last_top_up.date)}: ${esc(String(w.last_top_up.amount))} ${esc(w.last_top_up.currency)}${w.last_top_up.credits?' ('+w.last_top_up.credits+' credits)':''}`:'';
+    const more=[esc(w.what||''), top, w.estimate?'estimate: top-up minus our spend journal — exact balance only in the provider console':'']
+      .filter(Boolean).map(t=>`<div class="muted" style="font-size:12px;margin-top:3px">${t}</div>`).join('');
+    return `<div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px;margin-top:6px">
+      <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:${col}">●</span> ${esc(w.label||w.id)} · <b style="font-size:15px;color:${col}">${esc(_walletAmount(w))}</b></div>
+        <span class="chev">▾</span>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:4px">${esc(_walletSmall(w))}</div>
+      <div class="more" style="margin-top:6px">${more}</div>
+    </div>`;
+  }).join('') || '<div class="muted">no wallets</div>';
+  const u=document.getElementById('wallets-updated');
+  if(u&&d&&d.updated_at) u.textContent='read '+_tursoAgo(d.updated_at)+' · live balances from providers, spend from our journal (90 days)';
 }
 
 async function loadAwsSpend(){
@@ -3256,6 +3293,7 @@ if (checkAdminAccess()) {
   updateCostEstimate();
   loadJobsState();       // Background jobs — кто отметился, кто молчит
   loadAwsSpend();        // AWS spend — счёт облака: месяц, прогноз, история
+  loadWallets();         // 💳 Wallets — остальные кошельки (29.11.2026)
   loadModules();         // Modules — номера модулей сервера и выключенные
   loadTursoUsage();      // Turso cascade — роли live из env Lambda, объёмы из снэпшота
   loadCloudinaryUsage(); // Cloudinary accounts — live (Lambda опрашивает Cloudinary)
