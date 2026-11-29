@@ -39,6 +39,7 @@ details[open]>.aws-sum::before{content:'▾'}
     .rt-grid{display:grid;grid-template-columns:max-content max-content minmax(0,1fr) max-content;column-gap:14px;font-size:12px}
     .rt-row{grid-column:1/-1;display:grid;grid-template-columns:subgrid;padding:4px 0;border-bottom:1px solid #333;cursor:pointer}
     .rt-row.rt-head{cursor:default;color:#999}
+    .rt-row.mod-row{cursor:default}
     .rt-row>*{grid-row:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .rt .muted{font-size:inherit}
     .rt-name{grid-column:1;color:#e8e8f0}
@@ -98,8 +99,8 @@ details[open]>.aws-sum::before{content:'▾'}
 .turso-row.open .more { display: block; }
 .turso-row .head { cursor: pointer; }
 /* 💳 Wallets: строки внутри свёрнутой карточки раскрываются каждая сама (29.11.2026) */
-#wallets-row .turso-row:not(.open) .more { display: none; }
-#wallets-row .turso-row:not(.open) .chev { transform: none; }
+#wallets-row .turso-row:not(.open) .more, #turso-row .turso-row:not(.open) .more { display: none; }
+#wallets-row .turso-row:not(.open) .chev, #turso-row .turso-row:not(.open) .chev { transform: none; }
 </style>
 </head><body>
 <div class="warning-banner">ADMIN PANEL — NOT FOR USERS</div>
@@ -147,19 +148,36 @@ details[open]>.aws-sum::before{content:'▾'}
       </div>
     </div>
     <div class="more" style="margin-top:8px">
-      <div class="turso-row" id="aws-spend-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+      <div class="turso-row" id="aws-spend-row" style="padding:8px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
         <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-          <div id="aws-spend-summary" class="mono" style="font-size:13px;color:#e8e8f0">💸 AWS <span class="muted">loading…</span></div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="chev">▾</span>
-          </div>
+          <span id="aws-spend-summary" class="mono" style="font-size:13px;color:#e8e8f0">💸 AWS <span class="muted">loading…</span></span>
+          <span class="wallet-amount mono" style="display:flex;align-items:center;gap:8px;white-space:nowrap"><b id="aws-spend-amount" style="font-size:13px"></b><span class="chev">▾</span></span>
         </div>
-        <div id="aws-spend-bar" style="margin-top:6px"></div>
-        <div class="more" style="margin-top:8px" id="aws-spend-history"></div>
+        <div class="more" style="margin-top:8px">
+          <div id="aws-spend-bar"></div>
+          <div id="aws-spend-history" style="margin-top:8px"></div>
+        </div>
       </div>
       <div id="aws-spend-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
       <div id="wallets-rows" style="margin-top:6px"><div class="muted">Loading…</div></div>
       <div id="wallets-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Turso DB cascade — usage across the 3 orgs (cached; live on Refresh) -->
+<div class="card" id="turso-card">
+  <div class="turso-row" id="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div id="turso-summary" class="mono" style="font-size:13px;color:#e8e8f0">🗄️ Turso <span class="muted">loading…</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="turso-refresh-btn" onclick="event.stopPropagation();loadTursoUsage(true)" style="font-size:11px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+        <span class="chev">▾</span>
+      </div>
+    </div>
+    <div class="more" style="margin-top:8px">
+      <div id="turso-usage"><div class="muted">Loading…</div></div>
+      <div id="turso-updated" style="font-size:10px;color:#667;margin-top:6px"></div>
     </div>
   </div>
 </div>
@@ -178,16 +196,6 @@ details[open]>.aws-sum::before{content:'▾'}
     </div>
     <div class="more mono" style="margin-top:8px;font-size:12px" id="modules-list"></div>
   </div>
-</div>
-
-<!-- Turso DB cascade — usage across the 3 orgs (cached; live on Refresh) -->
-<div class="card" id="turso-card">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <h3 style="margin:0">🗄️ Turso DB cascade</h3>
-    <button id="turso-refresh-btn" onclick="loadTursoUsage(true)" style="font-size:11px;padding:4px 10px">↻ Reload</button>
-  </div>
-  <div id="turso-usage"><div class="muted">Loading…</div></div>
-  <div id="turso-updated" style="font-size:10px;color:#667;margin-top:6px"></div>
 </div>
 
 <!-- Cloudinary photo-storage accounts — live кредиты/трафик по 5 аккаунтам -->
@@ -1827,6 +1835,41 @@ function renderJobsStateOld(d){
 
 // AWS spend — цифры собирает scripts/aws_spend_to_ddb.py в ту же таблицу, что и Turso
 // (ключ _meta#aws_spend); Lambda только отдаёт готовое. Порог = факт прошлого месяца.
+// 29.11.2026 (владелец, по образцу): таблица как у Automatic tasks — module · version · what it does; модуль жирным и
+// светлым, подмодуль мельче и тусклее с «└»; Поливалка — последней группой. Подписи и родители — из реестра модулей
+// (`documentation/modules.json`, поле `panel`) через сервер: новый модуль появляется здесь сам. Без «—» и «was».
+const _MODULE_ORDER=['shell','account','subscriptions','my_plants','library','identifier','doctor','admin'];
+function renderModules(d){
+  const sum=document.getElementById('modules-summary'), list=document.getElementById('modules-list');
+  const mods=d.modules||{}, off=d.modules_off||[], detached=d.modules_detached||[];
+  const panel=d.modules_panel||{}, parent=d.modules_parent||{}, rb=d.modules_rolled_back||{};
+  const names=Object.keys(mods);
+  const roots=names.filter(n=>!parent[n]||!mods[parent[n]]);
+  const rank=n=>detached.includes(n)?1000:(_MODULE_ORDER.indexOf(n)<0?500:_MODULE_ORDER.indexOf(n));
+  roots.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+  const плохие=names.filter(n=>off.includes(n)||rb[n]);
+  sum.innerHTML='🧩 Modules · '+names.length+' · '
+    +(плохие.length?'<span class="danger">'+плохие.map(n=>esc(n)+(off.includes(n)?' off':' rolled back')).join(', ')+'</span>'
+                   :'<span class="muted">all on</span>')
+    +(d.lambda_version?' · <span class="muted">server v'+esc(String(d.lambda_version))+'</span>':'');
+  const row=(n,sub)=>{
+    const bad=off.includes(n)||rb[n], ver=String(mods[n]);
+    const nameSt=sub?'color:#9aa3b5;font-size:11px;padding-left:4px':'font-weight:700;color:#fff;font-size:13px';
+    const verSt=sub?'color:#9aa3b5;font-size:11px':'font-weight:700;color:#e8e8f0';
+    const whatSt=sub?'color:#8a90a0;font-size:11px':'';
+    return '<div class="rt-row mod-row"><span class="rt-name" style="'+nameSt+'">'+(sub?'&nbsp;&nbsp;└ ':'')+esc(n)+'</span>'
+      +'<span class="rt-status" style="grid-column:2;text-align:right;'+verSt+(bad?';color:#f44':'')+'">'+esc(ver)+'</span>'
+      +'<span class="rt-main" style="grid-column:3;'+whatSt+'">'+esc(panel[n]||'')
+      +(off.includes(n)?' <span class="danger">· off</span>':'')+(rb[n]?' <span class="danger">· rolled back</span>':'')+'</span></div>';
+  };
+  list.innerHTML='<div class="rt"><div class="rt-grid mono" style="grid-template-columns:max-content max-content minmax(0,1fr)">'
+    +'<div class="rt-row rt-head"><span class="rt-name">module</span><span class="rt-status" style="grid-column:2;text-align:right">version</span>'
+    +'<span class="rt-main" style="grid-column:3">what it does</span></div>'
+    +roots.map(r=>row(r,false)+names.filter(n=>parent[n]===r).sort().map(n=>row(n,true)).join('')).join('')
+    +'</div></div>'
+    +'<div class="muted" style="font-size:11px;margin-top:6px">App: not in the App Store yet — app numbers appear after release</div>';
+}
+
 async function loadModules(){
   const sum=document.getElementById('modules-summary');
   const list=document.getElementById('modules-list');
@@ -1836,34 +1879,7 @@ async function loadModules(){
     const res=await fetch(`${API.cloudBase}/admin/sections/state`,{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
     const d=await res.json();
-    const mods=d.modules||{}, off=d.modules_off||[], detached=d.modules_detached||[];
-    // Откручены от приложения (Поливалка — устройства, работают через сайт): отдельно, не в счёте разделов.
-    const names=Object.keys(mods).filter(n=>!detached.includes(n)).sort();
-    // «Номеров нет» != «модулей нет»: выкладка не положила номера — так и говорим.
-    sum.innerHTML='🧩 Modules '+(names.length?names.length+' on server':'<span class="muted">no numbers in this deploy</span>')
-      +' · '+(off.length?'<span class="danger">off: '+off.map(esc).join(', ')+'</span>':'<span class="muted">none off</span>')
-      +(d.lambda_version?' · <span class="muted">lambda v'+esc(String(d.lambda_version))+'</span>':'');
-    // Одна серия номеров на раздел: облако и последний выпуск приложения рядом — видно, что отстаёт.
-    const app=(d.modules_app&&d.modules_app.modules)||{}, appBuild=(d.modules_app&&d.modules_app.version)||'';
-    // 28.10.2026: откат виден как откат (живой номер и с какого откатили); у прошивки — ещё и что реально
-    // стоит на устройствах (из уже загруженного списка устройств): запись двери — намерение, телеметрия — правда.
-    const rb=d.modules_rolled_back||{}, live=d.modules_live||{};
-    const rolled=n=>rb[n]?' <span class="danger">↩ rolled back'+(rb[n].from?' from '+esc(String(rb[n].from)):'')+'</span>'
-      :(live[n]&&live[n].prev?' <span class="muted">(was '+esc(String(live[n].prev))+')</span>':'');
-    // 05.11.2026: Поливалка — модуль как все, прошивка — его подмодуль (реестр plantapp documentation/modules.json:
-    // firmware.parent = polivalka). Версии по устройствам — данные парка (страница Fleet), не номер модуля.
-    const PARENT=d.modules_parent||{firmware:'polivalka'};
-    const det=detached.filter(n=>mods[n]);
-    const roots=det.filter(n=>!PARENT[n]||!det.includes(PARENT[n]));
-    const detRow=(n,sub)=>'<div class="muted">'+(sub?'&nbsp;&nbsp;└ ':'')+esc(n)+' '+esc(String(mods[n]))
-      +(sub?'':' · —')+rolled(n)+(sub?'':' (devices, not in the app)')+'</div>';
-    list.innerHTML='<div class="muted" style="margin-bottom:4px">section · cloud · app '+(appBuild?esc(appBuild):'(not released yet)')+'</div>'
-      +names.map(n=>{
-        const a=app[n], lag=a&&a!==mods[n];
-        return '<div>'+(off.includes(n)?'<span class="danger">⛔ ':'<span>')+esc(n)+'</span> <span class="muted">'+esc(String(mods[n]))
-          +' · '+(a?esc(String(a)):'—')+'</span>'+(lag?' <span class="danger">≠</span>':'')+rolled(n)+'</div>';
-      }).join('')
-      +roots.map(r=>detRow(r,false)+det.filter(n=>PARENT[n]===r).map(n=>detRow(n,true)).join('')).join('');
+    renderModules(d);
   }catch(e){
     sum.innerHTML='🧩 Modules <span class="danger">Error: '+esc(e.message)+'</span>';
   }finally{
@@ -1924,9 +1940,12 @@ function _walletTail(w){
   return [k,t].filter(Boolean).join(' · ');
 }
 // Строка «название слева — сумма справа» — одна для AWS и кошельков (29.11.2026, владелец: «однообразно»).
+//: 29.11.2026: значение справа переносится, если не влезает. Было `nowrap` — на узком окне длинное значение уходило
+//: за край карточки и обрезалось (SerpAPI «4» вместо «499», обрезанные «Type» и «What limits»).
 function _moneyLine(l,v,st){
   return '<div class="mono" style="display:flex;justify-content:space-between;gap:12px;font-size:13px;'+(st||'')+'">'
-    +'<span style="padding-left:14px">'+l+'</span><span style="white-space:nowrap">'+v+'</span></div>';
+    +'<span style="padding-left:14px;flex:0 0 auto;max-width:50%">'+l+'</span>'
+    +'<span style="text-align:right;min-width:0;overflow-wrap:anywhere">'+v+'</span></div>';
 }
 // Раскрытие кошелька: пояснение одной строкой, дальше суммы столбцом справа, как у AWS.
 function _walletMore(w){
@@ -2038,8 +2057,11 @@ function renderAwsSpend(d){
     return;
   }
   const col=_AWS_STATE_COLOR[d.state]||'#888';
-  sum.innerHTML='💸 AWS <b style="font-size:16px;color:'+col+'">'+_usd(d.actual)+'</b> this month'
-    +' <span class="muted" style="font-size:11px">· forecast '+_usd(d.forecast)+' · last month '+_usd(d.last_month)+'</span>';
+  //: 29.11.2026 (владелец): сумма — справа, в одном столбике с кошельками; слева — что это и прогноз
+  sum.innerHTML='<span style="color:'+col+'">●</span> 💸 AWS <span class="muted" style="font-size:11px">monthly bill · this month · forecast '
+    +_usd(d.forecast)+' · last month '+_usd(d.last_month)+'</span>';
+  const amt=document.getElementById('aws-spend-amount');
+  if(amt){ amt.textContent=_usd(d.actual); amt.style.color=col; }
   const pct=Number(d.state_pct);
   bar.innerHTML=(isFinite(pct)
       ? '<div style="height:6px;background:#222;border-radius:3px;overflow:hidden"><div style="height:100%;width:'
@@ -2137,6 +2159,8 @@ async function loadTursoUsage(fresh){
     if(u&&window._tursoRefreshNote) u.innerHTML+=`<div style="color:#9aa;margin-top:3px">${esc(window._tursoRefreshNote)}</div>`;
   }catch(e){
     el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>';
+    const sum=document.getElementById('turso-summary');
+    if(sum) sum.innerHTML='🗄️ Turso <span class="danger">Error: '+esc(e.message)+'</span>';
   }finally{
     if(btn){ btn.disabled=false; btn.textContent='↻ Reload'; }
   }
@@ -2163,6 +2187,7 @@ function renderTursoCascade(d){
   const cap=(d&&d.read_cap)||500000000;
   const thr=(d&&d.rotation_threshold)||400000000;
   const thrPct=100*thr/cap;  // отметка порога ротации на баре (~80%)
+  const сводка=[];
   const rows=orgs.map(o=>{
     const read=Number(o.rows_read)||0;
     const pct=100*read/cap;
@@ -2209,9 +2234,9 @@ function renderTursoCascade(d){
     // постоянно, перестаёт быть тревогой. Поэтому раскрываем, только когда есть на
     // что смотреть: worst ≥ ПОРОГ_РАСКРЫТИЯ. Замысел сохранён — 30.07 синхронизация
     // ушла за 100 %, и порог сработал бы задолго до этого.
-    const ПОРОГ_РАСКРЫТИЯ = 50;
-    const peakIsReads = pct >= Math.max(100*wr/wrCap, 100*sy/syCap, 100*st/stCap, 100*dbs/dbCap);
-    const раскрыть = !peakIsReads && worst >= ПОРОГ_РАСКРЫТИЯ;
+    //: 🔴 29.11.2026 (владелец): по умолчанию всё свёрнуто — и карточка, и учётки. Беда видна и так: цвет, ⛔ и худший
+    //: процент — в заголовке карточки и строки; причина — в раскрытии. Авто-раскрытие (`ПОРОГ_РАСКРЫТИЯ`) убрано.
+    сводка.push({role:o.role, org:o.org, worst, col, blocked});
     const rest = meter('Writes',            wr, wrCap, _tursoNum,   0)
                + meter('Syncs',             sy, syCap, _tursoBytesDec, 0)
                + meter('Storage',           st, stCap, _tursoBytesDec, 0)
@@ -2221,7 +2246,7 @@ function renderTursoCascade(d){
     const roleBad = o.missing_url ? ' <span style="color:#f44;font-size:10px">⛔ role unset in env</span>' : '';
     const noUsage = (!o.has_usage && !o.missing_url) ? ' <span class="muted" style="font-size:10px">· no usage snapshot</span>' : '';
     const benchedTag = o.benched ? ' <span style="color:#c98; font-size:10px">💤 benched (no cascade role)</span>' : '';
-    return `<div class="turso-row${раскрыть?' open':''}" style="padding:10px 12px;background:#15151f;border:1px solid ${o.benched?'#3a3320':'#2c2c44'};border-radius:8px;${o.benched?'opacity:.72':''}">
+    return `<div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid ${o.benched?'#3a3320':'#2c2c44'};border-radius:8px;${o.benched?'opacity:.72':''}">
       <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center">
         <span><b style="color:#6fb0e8">${esc(o.role||'')}</b> · <span style="color:#dfe3ee;font-weight:600">${esc(o.org||'(unset)')}</span>${blocked?' <span style="color:#f44;font-size:10px">⛔ blocked</span>':''}${eligible?' <span style="color:#ff9800;font-size:10px">⟳ rotation-eligible</span>':''}${roleBad}${benchedTag}</span>
         <span class="mono" style="font-size:12px;color:${col}"><b>${worst.toFixed(1)}%</b> peak<span class="chev">▾</span></span>
@@ -2235,6 +2260,11 @@ function renderTursoCascade(d){
     ? `<div style="padding:8px 11px;background:#3a1414;border:1px solid #f44;border-radius:8px;color:#ffb3b3;font-size:12px;font-weight:600">⚠ L2/L3 share one account — no independent redundancy. Cascade degraded to 2 orgs.</div>`
     : '';
   el.innerHTML=`<div style="display:flex;flex-direction:column;gap:7px">${degradedBanner}${rows}</div>`;
+  // Заголовок свёрнутой карточки: роль, учётка и худший процент каждой; ⛔ у заблокированной
+  const sum=document.getElementById('turso-summary');
+  if(sum) sum.innerHTML='🗄️ Turso · '+(сводка.length?сводка.map(x=>`<span style="color:${x.col};white-space:nowrap">${esc(String(x.role||'').split(' ')[0])} ${esc(x.org||'(unset)')} `
+      +(x.blocked?'⛔ blocked':x.worst.toFixed(1)+'%')+'</span>').join(' · '):'<span class="muted">no accounts</span>')
+    +(d&&d.degraded_redundancy?' · <span class="danger">degraded</span>':'');
   // Подвал: роли — live, объёмы — снимок N назад (цвет по свежести) + дата сброса лимитов.
   const fr=_tursoFresh(d&&d.snapshot_updated_at, d&&d.snapshot_limit_hours);
   let resetTxt='';

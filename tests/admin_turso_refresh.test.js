@@ -11,7 +11,7 @@ const info = fs.readFileSync(path.join(__dirname, '..', 'admin-info.js'), 'utf8'
 let ok = 0, bad = 0;
 function check(name, cond) { if (cond) { ok++; console.log('  ✅ ' + name); } else { bad++; console.log('  ❌ ' + name); } }
 
-check('кнопка Reload просит свежие цифры', html.includes('onclick="loadTursoUsage(true)"'));
+check('кнопка Reload просит свежие цифры', html.includes('loadTursoUsage(true)"'));
 check('загрузка страницы — без запуска задания', /\n\s+loadTursoUsage\(\);\s+\/\/ Turso cascade/.test(html));
 check('автообновление — без запуска задания', html.includes('try{loadTursoUsage();}catch(e){}'));
 check('?refresh=1 только при fresh===true', html.includes("+(fresh===true?'?refresh=1':'')"));

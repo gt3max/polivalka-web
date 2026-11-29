@@ -26,7 +26,7 @@ const код = ['const _AWS_STATE_COLOR', 'const _AWS_GROUP_LABEL', 'function _a
 const тело = кусок('function renderAwsSpend');
 
 const els = {};
-const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', textContent: '' }) };
+const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', textContent: '', style: {} }) };
 const esc = s => String(s).replace(/</g, '&lt;');
 const _usd = v => (v === null || v === undefined) ? '—' : '$' + Number(v).toFixed(2);
 const _tursoAgo = () => '1m ago';
@@ -56,8 +56,10 @@ check('причина сервера показана', els['aws-spend-bar'].inn
 check('🔴 в браузере нет своих черт 80/100', !/pct\s*<\s*80|pct\s*<\s*100/.test(тело), 'черты — только на сервере');
 
 console.log('Крупно — потрачено, мелко — прогноз:');
-check('потрачено крупно', /font-size:16px[^>]*>\$0\.33/.test(els['aws-spend-summary'].innerHTML));
-check('прогноз и прошлый месяц мелко', /muted[^>]*>· forecast \$0\.37 · last month \$1\.05/.test(els['aws-spend-summary'].innerHTML));
+// 29.11.2026 (владелец): сумма — справа, в одном столбике с кошельками; слева — что это и прогноз
+check('потрачено — справа, в столбике кошельков', els['aws-spend-amount'].textContent === '$0.33'
+  && !/\$0\.33/.test(els['aws-spend-summary'].innerHTML));
+check('прогноз и прошлый месяц мелко', /muted[^>]*>monthly bill · this month · forecast \$0\.37 · last month \$1\.05/.test(els['aws-spend-summary'].innerHTML));
 
 console.log('На что ушло и история:');
 check('группы с подписями', всё.includes('Polivalka devices') && всё.includes('PlantApp') && всё.includes('Shared (PlantApp + Polivalka)'));

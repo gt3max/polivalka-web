@@ -82,7 +82,7 @@ check('заголовок свёрнутой карточки: точки и х�
 const карточка = html.slice(html.indexOf('<div class="card" id="wallets-card">'), html.indexOf('<!-- Modules'));
 check('карточка свёрнута по умолчанию: одна строка-заголовок, всё внутри неё',
   /<div class="turso-row" id="wallets-row"/.test(карточка) && !/id="wallets-row"[^>]*class="[^"]*open/.test(карточка) && карточка.indexOf('id="aws-spend-row"') > карточка.indexOf('class="more"'));
-check('вложенные строки раскрываются сами, не вместе с карточкой', html.includes('#wallets-row .turso-row:not(.open) .more { display: none; }'));
+check('вложенные строки раскрываются сами, не вместе с карточкой', html.includes('#wallets-row .turso-row:not(.open) .more, #turso-row .turso-row:not(.open) .more { display: none; }'));
 check('страница зовёт /admin/wallets', html.includes('/admin/wallets'));
 check('старого кошелька в строке учётки нет — указатель на блок', !html.includes('/admin/finance/balances') && html.includes('see <b>💳 Wallets</b>'));
 
