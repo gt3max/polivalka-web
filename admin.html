@@ -330,24 +330,26 @@ details[open]>.aws-sum::before{content:'▾'}
 <button onclick="savePumpPreset()">Set Pump 1 (J4) Preset</button>
 </div>
 
-<div class="section-header" style="margin-top:20px">Capacitive Sensor (J7) Preset (ADC values)</div>
+<div class="section-header" style="margin-top:20px">Capacitive Sensor (J7) Preset (3-point)</div>
+<div class="toggle-desc" style="margin:4px 0 8px">Defaults are for sensor <b>v2.0</b>. Sensor <b>v1.2</b>: Water 900 · Dry Soil 2060 · Air 2060 — type them before Set.</div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Water</div><div class="toggle-desc">Default 100% moisture <span class="mono">(adc_water)</span></div></div>
 <div class="row"><input type="number" id="calib-adc-water" min="0" max="4095" value="1200" style="width:80px"></div>
 </div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Dry Soil</div><div class="toggle-desc">Default 0% moisture <span class="mono">(adc_dry_soil)</span></div></div>
-<div class="row"><input type="number" id="calib-adc-dry" min="0" max="4095" value="2800" style="width:80px"></div>
+<div class="row"><input type="number" id="calib-adc-dry" min="0" max="4095" value="2400" style="width:80px"></div>
 </div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Air</div><div class="toggle-desc">Default air reference <span class="mono">(adc_air)</span></div></div>
-<div class="row"><input type="number" id="calib-adc-air" min="0" max="4095" value="3200" style="width:80px"></div>
+<div class="row"><input type="number" id="calib-adc-air" min="0" max="4095" value="2800" style="width:80px"></div>
 </div>
 <div class="row" style="margin-top:8px">
-<button onclick="saveSensorPreset()">Set Capacitive Preset</button>
+<button onclick="saveSensorPreset()">Set Capacitive Sensor (J7) Preset</button>
 </div>
 
 <div class="section-header" style="margin-top:20px">Capacitive Sensor (J6) Preset (3-point)</div>
+<div class="toggle-desc" style="margin:4px 0 8px">Defaults are for sensor <b>v2.0</b>. Sensor <b>v1.2</b>: Water 900 · Dry Soil 2060 · Air 2060 — type them before Set.</div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Water</div><div class="toggle-desc">Default 100% moisture <span class="mono">(adc_s2_water)</span></div></div>
 <div class="row"><input type="number" id="calib-s2-water" min="0" max="4095" value="1200" style="width:80px"></div>
@@ -361,7 +363,7 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="row"><input type="number" id="calib-s2-air" min="0" max="4095" value="2800" style="width:80px"></div>
 </div>
 <div class="row" style="margin-top:8px">
-<button onclick="saveSensor2Preset()">Set Capacitive J6 Preset</button>
+<button onclick="saveSensor2Preset()">Set Capacitive Sensor (J6) Preset</button>
 </div>
 </div>
 
