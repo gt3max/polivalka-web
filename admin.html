@@ -99,8 +99,8 @@ details[open]>.aws-sum::before{content:'▾'}
 .turso-row.open .more { display: block; }
 .turso-row .head { cursor: pointer; }
 /* 💳 Wallets: строки внутри свёрнутой карточки раскрываются каждая сама (29.11.2026) */
-#wallets-row .turso-row:not(.open) .more, #turso-row .turso-row:not(.open) .more { display: none; }
-#wallets-row .turso-row:not(.open) .chev, #turso-row .turso-row:not(.open) .chev { transform: none; }
+#wallets-row .turso-row:not(.open) .more, #turso-row .turso-row:not(.open) .more, #catalog-growth-row .turso-row:not(.open) .more { display: none; }
+#wallets-row .turso-row:not(.open) .chev, #turso-row .turso-row:not(.open) .chev, #catalog-growth-row .turso-row:not(.open) .chev { transform: none; }
 </style>
 </head><body>
 <div class="warning-banner">ADMIN PANEL — NOT FOR USERS</div>
@@ -237,11 +237,19 @@ details[open]>.aws-sum::before{content:'▾'}
 
 <!-- Library growth — что просят и нет (missing_species) + черновые provisional-карточки -->
 <div class="card" id="catalog-growth-card">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <h3 style="margin:0">📚 Library growth</h3>
-    <button id="catalog-growth-refresh-btn" onclick="loadCatalogGrowth()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+  <div class="turso-row" id="catalog-growth-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div id="catalog-growth-summary" class="mono" style="font-size:13px;color:#e8e8f0">📚 Library growth <span class="muted">loading…</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="catalog-growth-refresh-btn" onclick="event.stopPropagation();loadCatalogGrowth(true)" style="font-size:11px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+        <span class="chev">▾</span>
+      </div>
+    </div>
+    <div class="more" style="margin-top:8px">
+      <div id="catalog-growth"><div class="muted">Loading…</div></div>
+      <div id="catalog-growth-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+    </div>
   </div>
-  <div id="catalog-growth"><div class="muted">Loading…</div></div>
 </div>
 
 <!-- Device Selector -->
@@ -448,15 +456,7 @@ details[open]>.aws-sum::before{content:'▾'}
 <!-- 28.11.2026: «💰 AWS Real Cost» снят — его разбивка застыла на 01–05.10 (платный Cost Explorer запрещён),
      «на что ушло» теперь внутри блока «💸 AWS» выше. -->
 
-<!-- IoT message estimate (formula only, NOT the real bill) -->
-<div class="card">
-<h3>📨 IoT Messages Estimate</h3>
-<p class="muted">Formula only (IoT messages) — NOT the real bill. See “💸 AWS” above.</p>
-<div id="cost-estimate" style="color:#fff;font-size:14px">
-<div>Messages/month: <span id="est-messages" class="mono ok">—</span></div>
-<div>Within Free Tier: <span id="est-free-tier" class="mono">—</span></div>
-<div>Estimated cost: <span id="est-cost" class="mono">—</span></div>
-</div>
+<!-- 29.11.2026: «📨 IoT Messages Estimate» снят (решение владельца): формула дублировала 💸 AWS, где виден настоящий счёт. -->
 </div>
 
 <!-- Device History (shows when device selected) -->
@@ -879,7 +879,6 @@ async function loadDeviceConfig() {
     document.getElementById('selected-device-lastseen').textContent = 'Ready for preset changes';
   }
 
-  updateCostEstimate();
   loadDeviceHistoryUI(deviceId);
 }
 
@@ -1471,30 +1470,6 @@ async function resetStats(group) {
 }
 
 
-
-// Cost estimate (using hardcoded firmware intervals)
-function updateCostEstimate() {
-  // Hardcoded in firmware: sensor=60min, battery=60min, system=30min
-  const sensorMin = 60;
-  const batteryMin = 60;
-  const systemMin = 30;
-
-  // Messages per month (30 days)
-  const msgsPerDay = (1440/sensorMin) + (1440/batteryMin) + (1440/systemMin);
-  const msgsPerMonth = Math.round(msgsPerDay * 30);
-
-  // Free tier: 250,000 messages/month (first 12 months), then 0
-  // Cost: $1 per million messages after free tier
-  const freeTierLimit = 250000;
-  const withinFreeTier = msgsPerMonth < freeTierLimit;
-  const cost = withinFreeTier ? 0 : ((msgsPerMonth - freeTierLimit) / 1000000).toFixed(4);
-
-  document.getElementById('est-messages').textContent = msgsPerMonth.toLocaleString();
-  document.getElementById('est-free-tier').textContent = withinFreeTier ? '✓ Yes' : '✗ No';
-  document.getElementById('est-free-tier').className = 'mono ' + (withinFreeTier ? 'ok' : 'danger');
-  document.getElementById('est-cost').textContent = '$' + cost + '/month';
-  document.getElementById('est-cost').className = 'mono ' + (cost == 0 ? 'ok' : 'danger');
-}
 
 // Admin email whitelist - uses ADMIN_EMAILS from common.js
 
@@ -2419,31 +2394,55 @@ async function loadCloudinaryUsage(fresh){
   }
 }
 
-// Library growth — demand queue (missing_species) + provisional cards. Read-only window.
-async function loadCatalogGrowth(){
+// 29.11.2026: Library growth — одна очередь «на разбор»: заявка без карточки (waiting) и черновик (draft) с разделами
+// «заполнено / пусто» и ответами голосов по фото. Открытие — снимок сервера, Reload (`fresh`) — свежие.
+async function loadCatalogGrowth(fresh){
   const el=document.getElementById('catalog-growth');
   const btn=document.getElementById('catalog-growth-refresh-btn');
-  if(btn){ btn.disabled=true; btn.textContent='…'; }
+  if(fresh===true&&btn){ btn.disabled=true; btn.textContent='⏳ …'; }
   try{
-    const res=await fetch(`${API.cloudBase}/admin/catalog-growth`,{headers:API.getAuthHeaders()});
+    const res=await fetch(`${API.cloudBase}/admin/catalog-growth`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
     renderCatalogGrowth(await res.json());
   }catch(e){
-    if(el) el.innerHTML=`<div class="muted">Catalog growth unavailable: ${esc(String(e.message||e))}</div>`;
+    if(el) el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>';
+    const sum=document.getElementById('catalog-growth-summary');
+    if(sum) sum.innerHTML='📚 Library growth <span class="danger">Error: '+esc(e.message)+'</span>';
   }finally{ if(btn){ btn.disabled=false; btn.textContent='↻ Reload'; } }
+}
+function _growthDays(since){
+  if(!since) return '';
+  const t=typeof since==='number'?since*1000:new Date(since).getTime();
+  if(!isFinite(t)) return '';
+  const d=Math.max(0,Math.floor((Date.now()-t)/86400000));
+  return d+(d===1?' day':' days');
 }
 function renderCatalogGrowth(d){
   const el=document.getElementById('catalog-growth');
   if(!el) return;
-  const q=d.demand||[], pr=d.provisional||[];
-  const td=(v,al,c)=>`<td style="padding:4px 8px;text-align:${al||'left'};border-bottom:1px solid #26263a;white-space:nowrap;${c?'color:'+c:''}">${v}</td>`;
-  const tbl=(rows)=>`<table style="width:100%;border-collapse:collapse;font-size:12px;color:#ddd">${rows}</table>`;
-  const demand = q.length ? tbl(q.slice(0,25).map(r=>`<tr>${td(`<b style="color:#6fb0e8">${esc(r.scientific||'')}</b>`)}${td(esc(r.common_name||''),'left','#9aa')}${td('×'+(r.req_count||1),'right')}</tr>`).join(''))
-    : `<div class="muted" style="font-size:11px">None — every requested species is already in the library.</div>`;
-  const prov = pr.length ? tbl(pr.slice(0,25).map(r=>`<tr>${td(`<b style="color:#6fb0e8">${esc(r.scientific||'')}</b>`)}${td(esc(r.plant_id||''),'left','#9aa')}</tr>`).join(''))
-    : `<div class="muted" style="font-size:11px">None — no draft cards pending.</div>`;
-  el.innerHTML=`<div class="section-header" style="margin-bottom:6px">Requested — not yet in library <span style="color:#9aa">(${q.length})</span></div>${demand}`
-    +`<div class="section-header" style="margin:12px 0 6px">Draft cards — to complete <span style="color:#9aa">(${pr.length})</span></div>${prov}`;
+  const items=((d&&d.items)||[]).slice().sort((a,b)=>(a.stage===b.stage?0:a.stage==='waiting'?-1:1));
+  const L=(l,v,c)=>`<div class="mono" style="display:flex;justify-content:space-between;gap:12px;font-size:12px"><span style="padding-left:14px;color:#e8e8f0;flex:0 0 auto">${l}</span><span style="text-align:right;min-width:0;overflow-wrap:anywhere;color:${c||'#e8e8f0'}">${v}</span></div>`;
+  el.innerHTML=items.map(x=>{
+    const stage=x.stage==='waiting'?'waiting for card':'card built — review';
+    const from=x.origin==='test'?'from a test (not a person)':(x.people?'people: '+x.people:'from people');
+    let body;
+    if(x.stage==='waiting') body=L('Card','not built yet — the nightly job builds it');
+    else {
+      const v=Object.entries(x.voices||{}).map(([k,val])=>esc(k)+' '+esc(val)).join(' · ');
+      body=L('Photo voices',v||'none yet')+L('Filled',esc((x.filled||[]).join(', ')),'#5cd98a')
+        +L('Empty',esc((x.empty||[]).join(', '))||'—',(x.empty||[]).length?'#ff9800':'#5cd98a');
+    }
+    return `<div class="turso-row" style="padding:8px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px;margin-top:6px">
+      <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:#ff9800">●</span> <i>${esc(x.scientific||'')}</i> <span class="muted" style="font-size:11px">${stage} · ${from}</span></span>
+        <span class="mono" style="display:flex;gap:8px;align-items:center;white-space:nowrap"><b style="font-size:13px;color:#ff9800">${esc(_growthDays(x.since))}</b><span class="chev">▾</span></span>
+      </div>
+      <div class="more" style="margin-top:6px">${body}</div>
+    </div>`;
+  }).join('') || '<div class="muted">nothing to review</div>';
+  const sum=document.getElementById('catalog-growth-summary');
+  if(sum) sum.innerHTML='📚 Library growth · '+(items.length?'<span style="color:#ff9800">'+items.length+' to review</span>':'<span class="muted">0 to review</span>');
+  _cloudFooter('catalog-growth',d);
 }
 
 function renderCloudinary(d){
@@ -3392,7 +3391,6 @@ if (checkAdminAccess()) {
   loadPendingClaimsUI(); // Load pending claims
   loadArchivedDevices();
   loadDeletedDevices();
-  updateCostEstimate();
   loadJobsState();       // Background jobs — кто отметился, кто молчит
   loadAwsSpend();        // AWS spend — счёт облака: месяц, прогноз, история
   loadWallets();         // 💳 Wallets — остальные кошельки (29.11.2026)
