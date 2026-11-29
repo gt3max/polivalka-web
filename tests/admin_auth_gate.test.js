@@ -101,6 +101,31 @@ function стенд({ протух = false, ответы = [] } = {}) {
     проверить('чужой адрес проходит без обновления', журнал.обновлений === 0);
   }
 
+  // 5. 🔴 29.11.2026: не больше 4 запросов к серверу сразу (у учётки AWS предел 10 на всех, панель отбивала себя
+  //    и пользователей приложения), и один повтор чтения, отбитого сервером
+  {
+    const окно = { API: { cloudBase: 'https://api.example', getAuthHeaders: () => ({}) },
+      Auth: { isTokenExpired: () => false, refresh: async () => true } };
+    let сейчас = 0, пик = 0, сбой = 1;
+    окно.fetch = (адрес, н) => new Promise((готово, отказ) => {
+      сейчас++; пик = Math.max(пик, сейчас);
+      setTimeout(() => {
+        сейчас--;
+        if (адрес.endsWith('/flaky') && сбой-- > 0) return отказ(new TypeError('Failed to fetch'));
+        готово({ status: 200, ok: true });
+      }, 15);
+    });
+    поставить(окно);
+    const все = await Promise.all(Array.from({ length: 12 }, (_, i) => окно.fetch('https://api.example/a' + i, {})));
+    проверить('12 запросов разом — в пути не больше 4', пик === 4 && все.every(r => r.status === 200), 'пик: ' + пик);
+    const повтор = await окно.fetch('https://api.example/flaky', {});
+    проверить('отбитое чтение повторяется один раз', повтор.status === 200);
+    сбой = 1;
+    let запись = null;
+    try { await окно.fetch('https://api.example/flaky', { method: 'POST' }); } catch (e) { запись = e; }
+    проверить('отбитую запись не повторяем', запись instanceof TypeError);
+  }
+
   console.log('\nитог: ' + прошло + ' прошло, ' + упало + ' упало');
   process.exit(упало ? 1 : 0);
 })();

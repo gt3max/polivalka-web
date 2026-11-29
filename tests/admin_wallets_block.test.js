@@ -14,11 +14,14 @@ function кусок(нач) {
   const i = html.indexOf(нач);
   if (i < 0) throw new Error('не найдено: ' + нач);
   const хвост = html.slice(i);
-  if (нач.startsWith('const ')) return хвост.slice(0, хвост.indexOf('\n') + 1);
+  if (нач.startsWith('const ')) {
+    const строка = хвост.slice(0, хвост.indexOf('\n') + 1);
+    return строка.trimEnd().endsWith('{') ? хвост.slice(0, хвост.indexOf('\n};\n') + 4) : строка;
+  }
   const м = /\n\}\n/.exec(хвост);
   return хвост.slice(0, м.index + 3);
 }
-const код = ['const _AWS_STATE_COLOR', 'const _WALLET_CUR', 'function _wMoney', 'function _walletAmount', 'function _walletTail',
+const код = ['const _AWS_STATE_COLOR', 'const _WALLET_CUR', 'function _wMoney', 'function _walletAmount', 'const _WALLET_KIND', 'function _walletTail',
   'function _moneyLine', 'function _walletMore', 'const _WALLET_RANK', 'function renderWallets']
   .map(кусок).join('\n');
 const els = {};
@@ -61,6 +64,8 @@ check('расход в месяц — в раскрытии', раскрытие
 check('раскрытие — суммы столбцом справа, как у AWS (одна функция строки)', (раскрытие(стр('OpenRouter')).match(/justify-content:space-between/g) || []).length >= 6 && html.includes('const _line=_moneyLine;'));
 check('непрочитанное — «not readable», серым', голова(стр('SerpAPI')).includes('not readable') && всё.includes('#888'));
 check('оценка помечена ≈ и пояснением', всё.includes('≈ €4.60') && всё.includes('estimate:'));
+check('тип виден в строке: предоплата и подписка различаются', голова(стр('OpenRouter')).includes('prepaid') && голова(стр('Apple')).includes('subscription'));
+check('в раскрытии — чем тип отличается', раскрытие(стр('OpenRouter')).includes('stays until spent') && раскрытие(стр('Apple')).includes('expires on the date'));
 check('годовой без даты', голова(стр('Apple')).includes('date unknown') && голова(стр('Apple')).includes('$99.00 / year'));
 check('последнее пополнение', раскрытие(стр('OpenRouter')).includes('Last top-up 2026-10-25'));
 const сводка = els['wallets-summary'].innerHTML;

@@ -1902,11 +1902,19 @@ function _walletAmount(w){
   return String(b);
 }
 // Хвост строки — одно короткое слово о сроке; остальное — в раскрытии.
+// Тип кошелька — всегда виден (владелец 29.11): подписка кончается по ДАТЕ, предоплата лежит, пока не потратишь.
+const _WALLET_KIND={
+  prepaid:['prepaid','Prepaid — the money stays until spent; alarm when it runs low'],
+  yearly:['subscription','Yearly subscription — expires on the date regardless of use; alarm before the date'],
+  monthly_bill:['monthly bill','Billed every month for what was used'],
+  free_quota:['free plan','Free plan — a monthly limit, not money'],
+};
 function _walletTail(w){
-  if(w.kind==='yearly') return w.renews_on?'renews '+w.renews_on:'date unknown';
-  if(w.kind==='prepaid'&&w.months_left!==null&&w.months_left!==undefined) return '≈ '+Number(w.months_left).toFixed(1)+' mo';
-  if(w.kind==='free_quota') return 'free plan';
-  return '';
+  const k=(_WALLET_KIND[w.kind]||[''])[0];
+  let t='';
+  if(w.kind==='yearly') t=w.renews_on?'renews '+w.renews_on:'date unknown';
+  else if(w.kind==='prepaid'&&w.months_left!==null&&w.months_left!==undefined) t='≈ '+Number(w.months_left).toFixed(1)+' mo';
+  return [k,t].filter(Boolean).join(' · ');
 }
 // Строка «название слева — сумма справа» — одна для AWS и кошельков (29.11.2026, владелец: «однообразно»).
 function _moneyLine(l,v,st){
@@ -1917,6 +1925,7 @@ function _moneyLine(l,v,st){
 function _walletMore(w){
   const d=w.details||{}, cur=w.money?w.money.currency:(w.unit==='eur'?'EUR':'USD'), R=[];
   const has=v=>v!==null&&v!==undefined;
+  if(_WALLET_KIND[w.kind]) R.push(['Type', _WALLET_KIND[w.kind][1]]);
   if(w.kind==='prepaid'){
     if(has(w.balance)) R.push(['Balance'+(w.estimate||w.money?' (estimate)':''), _walletAmount(w).replace(/^≈ /,'')]);
     if(has(w.months_left)) R.push(['Enough for', Number(w.months_left).toFixed(1)+' months']);
