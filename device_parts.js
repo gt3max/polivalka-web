@@ -92,7 +92,8 @@
     }
     if (part === 'pump2') {
       var p2 = d.pump2 || {};
-      if (view === 'row') return p2.running && j5Type(d) !== 'Valve' ? j5Icon(d) + ' ' + j5Name(d) : '';
+      // offline: the cloud may still hold "running" from the last message — the row must agree with the details ("—")
+      if (view === 'row') return d.online !== false && p2.running && j5Type(d) !== 'Valve' ? j5Icon(d) + ' ' + j5Name(d) : '';
       return j5Icon(d) + ' ' + j5Name(d) + ' (J5)' + (j5Type(d) === 'Valve' ? '' : ': ' + pumpState(d, p2.running));
     }
     if (part === 'power') return view === 'row' ? powerShort(d.power) : powerLong(d.power);

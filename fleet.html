@@ -470,11 +470,13 @@ function fleetModel(d, isOnline) {
   const lvl = d.level || null;
   const j8 = lvl ? (lvl.liquid === 1 ? 'water' : lvl.liquid === 0 ? 'empty' : 'unknown')
                  : (fwAtLeast(d.firmware_version, '1.1.0') ? 'none' : 'absent');
-  const has7 = d.adc_raw !== undefined && d.adc_raw !== null;
+  // One rule for both probes (30.11): the board never reported (cloud last_update empty) → "—";
+  // it reported but the probe gives no value (the cloud empties an ADC outside 100..4000) → "— (not connected)"
+  const reported = d.last_update !== undefined && d.last_update !== null;
   return {
     online: isOnline,
-    j7: has7 ? {on: j7Pct(d) !== null, pct: j7Pct(d), adc: d.adc_raw} : null,
-    j6: ('sensor2_adc' in d) ? {on: j6Pct(d) !== null, pct: j6Pct(d), adc: d.sensor2_adc} : null,
+    j7: reported ? {on: j7Pct(d) !== null, pct: j7Pct(d), adc: d.adc_raw} : null,
+    j6: reported ? {on: j6Pct(d) !== null, pct: j6Pct(d), adc: d.sensor2_adc} : null,
     j8: {state: j8, lastRead: !!(lvl && lvl.sig === -1)},
     pump1: {running: !!(d.pump_running || pumpRunningDevices.has(d.device_id)), flow: fleetFlow(d), sec: maxWateringTime},
     pump2: {type: d.pump2_type || 'Pump', running: !!d.pump2_running},
