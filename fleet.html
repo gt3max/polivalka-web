@@ -75,8 +75,8 @@
   .device-details .detail-row{display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap}
   .device-details .detail-item{font-size:13px;color:#666}
   .device-details .detail-grid{display:grid;grid-template-columns:auto auto auto;column-gap:16px;row-gap:6px;margin:8px 0;width:max-content;max-width:100%}
-  .device-details .detail-grid .pair{display:grid;grid-column:span 2;grid-template-columns:subgrid;column-gap:16px;border:2px solid transparent;border-radius:8px;padding:2px 6px}
-  .device-details .detail-grid .pair.on{border-color:#43a047;background:#f1f8f1}
+  .device-details .detail-grid .pair{display:grid;grid-column:span 2;grid-template-columns:subgrid;column-gap:16px;border-radius:8px;padding:2px 6px}
+  .device-details .detail-grid .pair.on{background:#e8f5e9}
   .device-details .detail-grid .cell{font-size:13px;color:#666;padding:2px 0}
   @media (max-width:760px){.device-details .detail-grid{grid-template-columns:1fr;width:auto}.device-details .detail-grid .pair{grid-template-columns:1fr}}
   .device-details .device-warnings{margin:8px 0;padding:8px;background:#fff3cd;border-radius:6px;font-size:12px}
@@ -896,11 +896,11 @@ function renderInstructions(container) {
     <p><strong>1.</strong> Plug the device into a power outlet via the 12V power adapter. The battery may be discharged after shipping — keep it plugged in.</p>
     <p><strong>2.</strong> On your phone, open WiFi settings and connect to <strong>Polivalka-XXXXXX</strong> network. The password and a QR code that connects in one tap are on the device card.</p>
     <p><strong>3.</strong> A setup page will open automatically, or go to <strong>192.168.4.1</strong> in your browser. Open <strong>Online</strong> → select your home WiFi → enter password → <strong>Connect</strong>.</p>
-    <p><strong>4.</strong> The device will restart and connect to your WiFi. In 1–2 minutes it will appear online here on Fleet.</p>
-    <p><strong>5.</strong> Insert the moisture sensor into the soil — about 2/3 of its length, near the edge of the pot (not next to the stem).</p>
-    <p><strong>6.</strong> Connect the silicone tube: one end into a water container (pump inlet), the other to the plant (pump outlet). The water container should be at the same level or below the pot.</p>
+    <p><strong>4.</strong> The device connects to your WiFi (no restart). In 1–2 minutes it will appear online here on Fleet.</p>
+    <p><strong>5.</strong> Insert the moisture sensor (J7) into the soil — about 2/3 of its length, near the edge of the pot (not next to the stem). A second moisture sensor can be plugged into J6: its moisture is shown on Fleet and on the Device page; automatic watering uses the J7 sensor.</p>
+    <p><strong>6.</strong> Connect the silicone tube of Pump 1 (J4): one end into a water container (pump inlet), the other to the plant (pump outlet). The water container should be at the same level or below the pot. A second pump or another 12 V device can be connected to J5 (Pump 2): set its type on the Device page.</p>
     <p><strong>7.</strong> Open your device here on Fleet and choose a watering mode: <strong>Sensor</strong> (recommended) or <strong>Timer</strong>.</p>
-    <p style="margin-top:12px;color:#2c5f2d"><strong>Plant Recognition:</strong> Open your device → <strong>Identify</strong> → take a photo of your plant. We'll recognize the species and set optimal watering parameters automatically!</p>
+    <p style="margin-top:12px;color:#2c5f2d"><strong>Plant Recognition:</strong> Open your device → <strong>🌱 Plant</strong> → take a photo of your plant. We'll recognize the species and set optimal watering parameters automatically!</p>
 
     <h4>WiFi</h4>
     <p>The device only works with <strong>2.4 GHz</strong> WiFi networks. 5 GHz is not supported.</p>
@@ -910,17 +910,19 @@ function renderInstructions(container) {
     <p><strong>Sensor Mode</strong> (recommended) — the device measures soil moisture and waters automatically when it drops below the threshold. Requires the sensor to be inserted into the soil. Best for most plants.</p>
     <p><strong>Timer Mode</strong> — watering on a fixed schedule. You set the times and duration, the device does the rest. Works with or without the sensor — simple watering by the clock.</p>
     <p><strong>Manual Mode</strong> — no automatic watering. If the sensor is inserted, the device will still measure and display moisture — useful for monitoring without automation.</p>
-    <p>Only one mode can be active at a time.</p>
+    <p>Only one mode at a time drives Pump 1 (J4). Pump 2 (J5) has its own timer (switch on its card).</p>
 
     <h4>Good to Know</h4>
     <p><strong>Water container:</strong> Keep the water level at or below the pot. If the container is higher, water may flow by gravity even when the pump is off.</p>
-    <p><strong>Power:</strong> The device has a built-in battery but works best when always plugged in. The battery is a backup for short outages, not for standalone use.</p>
+    <p><strong>Level Switch (J8):</strong> Optional float switch in the water container. When it shows no water and <strong>Dry-run protection</strong> is on for a pump (switch on its card), automatic watering of that pump (Sensor, Timer) does not start; a manual start only warns. Fleet shows a red <strong>No water</strong>.</p>
+    <p><strong>Power:</strong> The device works best when always plugged in. The battery (if fitted) is a backup for short outages, not for standalone use.</p>
     <p><strong>Offline:</strong> If WiFi goes down, the device continues to water on its own. You just won't see updates on this page until it reconnects.</p>
+    <p><strong>Hub (no internet):</strong> One board can show and control the others without internet: open it at 192.168.4.1 → <strong>Hub</strong> → Enable Hub Mode → 🔍 Scan → open a found board → 🔐 Add Device → the password from its card. The list updates every 30 s; 🔄 on a board updates it now.</p>
 
     <h4>Troubleshooting</h4>
-    <p><strong>Sensor reads 0%?</strong> — Check that the sensor is inserted into soil. If needed, run calibration from device settings.</p>
+    <p><strong>Moisture shows — (not connected)?</strong> — Check the sensor cable and that the sensor is in the soil. If values look wrong, run <strong>Calibration</strong> (Calibration page).</p>
     <p><strong>Device offline?</strong> — Make sure it's powered and connected to a 2.4 GHz WiFi network (5 GHz is not supported).</p>
-    <p><strong>Factory Reset:</strong> Connect to device WiFi (Polivalka-XXXXXX) → open 192.168.4.1 → Settings → Factory Reset.</p>
+    <p><strong>Factory Reset:</strong> Connect to device WiFi (Polivalka-XXXXXX) → open 192.168.4.1 → Settings → <strong>Reset to Factory Defaults</strong>.</p>
   `;
 
   container.appendChild(toggle);
