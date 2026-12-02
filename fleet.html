@@ -160,7 +160,7 @@
   .console-toggle{position:fixed;bottom:260px;right:20px;z-index:2001;background:#007acc;color:#fff;border:none;padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:11px}
   .console-toggle.closed{bottom:0;border-radius:8px}
 
-  /* Toggle button for Pump 1 Start */
+  /* Toggle button for Pump 1 / J5 Start */
   .btn-water-toggle{transition:all 0.3s;position:relative}
   .btn-water-toggle.active{background:#2c5f2d !important;color:#fff !important;border-color:#2c5f2d !important;box-shadow:inset 0 3px 5px rgba(0,0,0,0.3)}
   .water-hint{font-size:11px;color:#666;margin-left:4px;font-weight:normal}
@@ -428,7 +428,7 @@ function fleetModel(d, isOnline) {
     j6: reported ? {on: j6Pct(d) !== null, pct: j6Pct(d), adc: d.sensor2_adc} : null,
     j8: {state: j8, lastRead: !!(lvl && lvl.sig === -1)},
     pump1: {running: !!(d.pump_running || pumpRunningDevices.has(d.device_id)), flow: fleetFlow(d), sec: maxWateringTime},
-    pump2: {type: d.pump2_type || 'Pump', running: !!d.pump2_running},
+    pump2: {type: d.pump2_type || 'Pump', running: !!(d.pump2_running || pumpRunningDevices.has(pumpKey(d.device_id, 2)))},
     power: {ac: batteryOnPower({on_power: d.battery_on_power, charging: d.battery_charging}), pct: d.battery_pct,
             v: d.battery_voltage, noData: d.battery_no_data === true}
   };
@@ -457,6 +457,13 @@ let pumpTimers = {};  // Track timers for each device
 let pumpSeq = {};
 let pumpLastClick = {};
 let pumpElapsed = {};   // seconds shown on a running pump's button
+// One start/stop code for both outputs. Pump 1 keeps the plain device_id key (unchanged); J5 is device_id + '#2'.
+function pumpKey(deviceId, pump) { return pump === 2 ? deviceId + '#2' : deviceId; }
+function pumpLabel(deviceId, pump) {
+  if (pump !== 2) return 'Pump 1';
+  const d = allDevices.find(x => x.device_id === deviceId) || {};
+  return DP.j5Name({pump2: {type: d.pump2_type || 'Pump'}});   // Pump 2 / Valve / Lamp … — one name everywhere
+}
 // Level switch (J8), owner 29.11.2026 (replaces 15.11): details "Level Switch (J8): water" green / "no water" red,
 // "—" without a switch; the compact row shows only the problem — red "No water" when a switch reports no water.
 
@@ -824,9 +831,10 @@ function renderDevices(devices) {
     const card = createDeviceCard(device);
     container.appendChild(card);
     // A list reload must not show "Pump 1 Start" (enabled) on a pump this page is running
-    if (pumpRunningDevices.has(device.device_id)) {
-      updatePumpButton(device.device_id, true, pumpElapsed[device.device_id] || 0, maxWateringTime);
-    }
+    [1, 2].forEach(p => {
+      const k = pumpKey(device.device_id, p);
+      if (pumpRunningDevices.has(k)) updatePumpButton(device.device_id, true, pumpElapsed[k] || 0, maxWateringTime, p);
+    });
 
     // Restore expanded state if device was expanded before
     if (expandedDevices.has(device.device_id)) {
@@ -1016,9 +1024,9 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   // J5: name by type (as on the Device page); a valve shows no state (normally open or closed is unknown);
   // only a pump or a valve forms a watering pair with J6
   const j5Type = device.pump2_type || 'Pump';
-  const j5Name = j5Type === 'Pump' ? 'Pump 2' : j5Type;
+  const j5Name = pumpLabel(device.device_id, 2);
   const waterJ5 = j5Type === 'Pump' || j5Type === 'Valve';
-  const j5State = j5Type === 'Valve' ? '' : ': ' + (!isOnline ? '—' : (device.pump2_running ? 'Running' : 'Standby'));
+  const j5State = j5Type === 'Valve' ? '' : ': ' + (!isOnline ? '—' : ((device.pump2_running || pumpRunningDevices.has(pumpKey(device.device_id, 2))) ? 'Running' : 'Standby'));
   // Level switch J8 (owner 29.11.2026): water green / no water red; no switch or old firmware or unknown → "—"
   const lvl = device.level || null;
   const lvlLastRead = lvl && lvl.sig === -1 && lvl.liquid >= 0 ? ' (last read)' : '';
@@ -1087,7 +1095,8 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
 
       <div class="device-actions">
         <button onclick="event.stopPropagation(); refreshSensor('${device.device_id}')" class="btn-secondary">🔄 Refresh</button>
-        <button onclick="event.stopPropagation(); startPump('${device.device_id}', event)" class="btn-primary btn-water-toggle">Pump 1 Start</button>
+        <button onclick="event.stopPropagation(); startPump('${device.device_id}', event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
+        <button onclick="event.stopPropagation(); startPump('${device.device_id}', event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${pumpLabel(device.device_id, 2)} Start</button>
         <button onclick="event.stopPropagation(); stopPump('${device.device_id}', event)" class="btn-danger">⛔ Stop</button>
         <button onclick="event.stopPropagation(); viewDevice('${device.device_id}')">🏠 Device</button>
         <button onclick="event.stopPropagation(); viewTrends('${device.device_id}')">📊 Trends</button>
@@ -1268,7 +1277,8 @@ function createDeviceCard(device) {
 
     <div class="device-actions">
       <button onclick="refreshSensor('${device.device_id}')" class="btn-primary">🔄 Refresh</button>
-      <button onclick="startPump('${device.device_id}', event)" class="btn-primary btn-water-toggle">Pump 1 Start</button>
+      <button onclick="startPump('${device.device_id}', event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
+      <button onclick="startPump('${device.device_id}', event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${pumpLabel(device.device_id, 2)} Start</button>
       <button onclick="stopPump('${device.device_id}', event)" class="btn-danger">⛔ Stop</button>
       <button onclick="viewDevice('${device.device_id}')">🏠 Device</button>
       <button onclick="viewTrends('${device.device_id}')">📊 Trends</button>
@@ -1600,81 +1610,89 @@ async function refreshSensorSilent(deviceId) {
   }
 }
 
-async function startPump(deviceId, event) {
+async function startPump(deviceId, event, pump = 1) {
   if (event) event.stopPropagation();
+  const k = pumpKey(deviceId, pump);
+  const name = pumpLabel(deviceId, pump);
+  const path = pump === 2 ? 'pump2' : 'pump';
 
-  // Prevent multiple clicks - check if pump already running
-  if (pumpRunningDevices.has(deviceId)) {
-    return; // Ignore click if pump already running
+  // Prevent multiple clicks - check if this output already runs
+  if (pumpRunningDevices.has(k)) {
+    return; // Ignore click if it already runs
   }
 
   // Immediate feedback
-  showToast(`💧 Starting pump on ${deviceId}...`, 'info');
+  showToast(`💧 Starting ${name} on ${deviceId}...`, 'info');
 
   // Mark as running BEFORE API call to prevent race condition
-  pumpRunningDevices.add(deviceId);
-  updatePumpButton(deviceId, true, 0, maxWateringTime);
-  const seq = pumpSeq[deviceId] = (pumpSeq[deviceId] || 0) + 1;
-  pumpLastClick[deviceId] = 'start';
+  pumpRunningDevices.add(k);
+  updatePumpButton(deviceId, true, 0, maxWateringTime, pump);
+  const seq = pumpSeq[k] = (pumpSeq[k] || 0) + 1;
+  pumpLastClick[k] = 'start';
 
   try {
-    // Start pump for maxWateringTime
-    const r = await API.post(`/device/${deviceId}/pump?sec=${maxWateringTime}`);
-    if (pumpSeq[deviceId] !== seq) {
+    // Start for maxWateringTime
+    const r = await API.post(`/device/${deviceId}/${path}?sec=${maxWateringTime}`);
+    if (pumpSeq[k] !== seq) {
       // Stop (or another click) came while we waited: the page shows that click, not this start
-      if (pumpLastClick[deviceId] === 'stop' && !(r && r.success === false)) {
-        API.post(`/device/${deviceId}/pump/stop`).catch(() => {});   // the start may have reached the board after the stop
+      if (pumpLastClick[k] === 'stop' && !(r && r.success === false)) {
+        API.post(`/device/${deviceId}/${path}/stop`).catch(() => {});   // the start may have reached the board after the stop
       }
       return;
     }
-    // F6: the device refuses while the pump already runs — revert, say why (same path as an error)
+    // F6: the device refuses (already running, no water with dry-run protection, …) — revert, say why
     if (r && r.success === false) {
-      pumpRunningDevices.delete(deviceId);
-      stopPumpTimer(deviceId);
-      updatePumpButton(deviceId, false);
-      showToast(`❌ Failed to start pump: ${r.error || 'Pump could not start'}`, 'error');
+      pumpRunningDevices.delete(k);
+      stopPumpTimer(deviceId, pump);
+      updatePumpButton(deviceId, false, 0, maxWateringTime, pump);
+      showToast(`❌ Failed to start ${name}: ${r.error || name + ' could not start'}`, 'error');
       return;
     }
 
     // Start timer to update elapsed time
-    startPumpTimer(deviceId);
+    startPumpTimer(deviceId, pump);
 
     // Success feedback
-    showToast(`✅ Pump started (${maxWateringTime}s)`, 'success');
+    showToast(`✅ ${name} started (${maxWateringTime}s)`, 'success');
     setTimeout(() => loadDevices(), 2000);
   } catch(e) {
-    if (pumpSeq[deviceId] !== seq) return;   // a newer click owns the button now
+    if (pumpSeq[k] !== seq) return;   // a newer click owns the button now
     // On error, revert state
-    pumpRunningDevices.delete(deviceId);
-    stopPumpTimer(deviceId);
-    updatePumpButton(deviceId, false);
-    showToast(`❌ Failed to start pump: ${e.message}`, 'error');
+    pumpRunningDevices.delete(k);
+    stopPumpTimer(deviceId, pump);
+    updatePumpButton(deviceId, false, 0, maxWateringTime, pump);
+    showToast(`❌ Failed to start ${name}: ${e.message}`, 'error');
   }
 }
 
 async function stopPump(deviceId, event) {
   if (event) event.stopPropagation();
 
-  // ALWAYS send stop command — pump may have been started by device itself
-  // (microprime, sensor controller, timer) without Fleet knowing
+  // ALWAYS send stop to BOTH outputs — either may have been started by the device itself
+  // (microprime, sensor controller, timer, Pump 2 timer) without Fleet knowing; a Stop that leaves J5 running floods
 
   // Immediate feedback
-  showToast(`🛑 Stopping pump on ${deviceId}...`, 'info');
+  showToast(`🛑 Stopping pumps on ${deviceId}...`, 'info');
 
-  // Clear local tracking state
-  pumpSeq[deviceId] = (pumpSeq[deviceId] || 0) + 1;   // a Start still waiting for its answer must not restart the counter
-  pumpLastClick[deviceId] = 'stop';
-  pumpRunningDevices.delete(deviceId);
-  stopPumpTimer(deviceId);
-  updatePumpButton(deviceId, false);
+  // Clear local tracking state of both outputs
+  [1, 2].forEach(p => {
+    const k = pumpKey(deviceId, p);
+    pumpSeq[k] = (pumpSeq[k] || 0) + 1;   // a Start still waiting for its answer must not restart the counter
+    pumpLastClick[k] = 'stop';
+    pumpRunningDevices.delete(k);
+    stopPumpTimer(deviceId, p);
+    updatePumpButton(deviceId, false, 0, maxWateringTime, p);
+  });
 
-  try {
-    await API.post(`/device/${deviceId}/pump/stop`);
-    showToast(`✅ Pump stopped`, 'success');
-    setTimeout(() => loadDevices(), 1000);
-  } catch(e) {
-    showToast(`❌ Failed to stop pump: ${e.message}`, 'error');
+  const res = await Promise.allSettled([API.post(`/device/${deviceId}/pump/stop`),
+                                        API.post(`/device/${deviceId}/pump2/stop`)]);
+  const failed = res.filter(x => x.status === 'rejected');
+  if (failed.length) {
+    showToast(`❌ Failed to stop: ${failed[0].reason && failed[0].reason.message}`, 'error');
+  } else {
+    showToast(`✅ Pumps stopped`, 'success');
   }
+  setTimeout(() => loadDevices(), 1000);
 }
 
 // Sensor auto-watering toggle for a Fleet row. Uses the CORRECT controller endpoints
@@ -1749,49 +1767,52 @@ async function toggleAutomation(deviceId, enable) {
   }
 }
 
-function updatePumpButton(deviceId, isRunning, elapsed = 0, total = maxWateringTime) {
-  // Find and update the Pump 1 Start button state for this device
-  const buttons = document.querySelectorAll(`[data-device-id="${deviceId}"] .btn-water-toggle`);
+function updatePumpButton(deviceId, isRunning, elapsed = 0, total = maxWateringTime, pump = 1) {
+  // Find and update this output's Start button for this device (both cards)
+  const name = pumpLabel(deviceId, pump);
+  const buttons = document.querySelectorAll(`[data-device-id="${deviceId}"] .btn-water-toggle[data-pump="${pump}"]`);
   buttons.forEach(btn => {
     if (isRunning) {
       btn.classList.add('active');
-      btn.textContent = `Pump 1 running ${elapsed}s / ${total}s`;
+      btn.textContent = `${name} running ${elapsed}s / ${total}s`;
       btn.disabled = true;
     } else {
       btn.classList.remove('active');
-      btn.textContent = `Pump 1 Start`;
+      btn.textContent = `${name} Start`;
       btn.disabled = false;
-      btn.onclick = (e) => startPump(deviceId, e);
+      btn.onclick = (e) => startPump(deviceId, e, pump);
     }
   });
 }
 
-function startPumpTimer(deviceId) {
+function startPumpTimer(deviceId, pump = 1) {
+  const k = pumpKey(deviceId, pump);
   // Clear existing timer if any (prevent memory leak)
-  if (pumpTimers[deviceId]) {
-    clearInterval(pumpTimers[deviceId]);
+  if (pumpTimers[k]) {
+    clearInterval(pumpTimers[k]);
   }
 
   let elapsed = 0;
-  pumpElapsed[deviceId] = 0;
-  pumpTimers[deviceId] = setInterval(() => {
+  pumpElapsed[k] = 0;
+  pumpTimers[k] = setInterval(() => {
     elapsed++;
-    pumpElapsed[deviceId] = elapsed;   // renderDevices() repaints the button from it after a list reload
-    updatePumpButton(deviceId, true, elapsed, maxWateringTime);
+    pumpElapsed[k] = elapsed;   // renderDevices() repaints the button from it after a list reload
+    updatePumpButton(deviceId, true, elapsed, maxWateringTime, pump);
 
     // Auto-stop timer when reaching max time
     if (elapsed >= maxWateringTime) {
-      stopPumpTimer(deviceId);
-      pumpRunningDevices.delete(deviceId);
-      updatePumpButton(deviceId, false);
+      stopPumpTimer(deviceId, pump);
+      pumpRunningDevices.delete(k);
+      updatePumpButton(deviceId, false, 0, maxWateringTime, pump);
     }
   }, 1000);
 }
 
-function stopPumpTimer(deviceId) {
-  if (pumpTimers[deviceId]) {
-    clearInterval(pumpTimers[deviceId]);
-    delete pumpTimers[deviceId];
+function stopPumpTimer(deviceId, pump = 1) {
+  const k = pumpKey(deviceId, pump);
+  if (pumpTimers[k]) {
+    clearInterval(pumpTimers[k]);
+    delete pumpTimers[k];
   }
 }
 

@@ -130,6 +130,7 @@
   }
 
   var DP = { text: text, colour: colour, title: title, pairs: pairs, probeOn: probeOn, powerShort: powerShort,
+             j5Name: j5Name,
              powerLong: powerLong, moistColour: moistColour, NOT_CONNECTED: NOT_CONNECTED, PROBE_MIN: PROBE_MIN,
              PROBE_MAX: PROBE_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = DP;
