@@ -1686,9 +1686,14 @@ async function stopPump(deviceId, event) {
 
   const res = await Promise.allSettled([API.post(`/device/${deviceId}/pump/stop`),
                                         API.post(`/device/${deviceId}/pump2/stop`)]);
-  const failed = res.filter(x => x.status === 'rejected');
+  // Each output on its own: a thrown error or a {success:false} answer = that output may still run — name it
+  const failed = res.map((x, i) => {
+    const why = x.status === 'rejected' ? (x.reason && x.reason.message) || 'error'
+              : (x.value && x.value.success === false) ? (x.value.error || x.value.message || 'refused') : null;
+    return why ? `${pumpLabel(deviceId, i + 1)}: ${why}` : null;
+  }).filter(Boolean);
   if (failed.length) {
-    showToast(`❌ Failed to stop: ${failed[0].reason && failed[0].reason.message}`, 'error');
+    showToast(`❌ Failed to stop ${failed.join('; ')}`, 'error');
   } else {
     showToast(`✅ Pumps stopped`, 'success');
   }
