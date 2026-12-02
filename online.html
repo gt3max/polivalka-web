@@ -24,7 +24,7 @@
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
   </style>
-</head><body><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text">—</span> / <span id="room-text">—</span><span id="custom-name-suffix"></span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">💤 Standby</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">...</span></div></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online" class="active">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div><div class="container"><div class="card"><h3>🌐 Online Mode</h3><p class="muted">Connect your Polivalka to home WiFi for internet access and automatic time sync.</p><div style="margin-top:16px"><p><b>Current features:</b></p><ul class="muted"><li>✅ WiFi connection to home/office network</li><li>✅ Automatic time sync via NTP (SNTP)</li><li>✅ Dual connection: accessible on both AP and WiFi simultaneously</li><li>✅ No restart required when switching connections</li><li>🚧 Remote access from anywhere (future)</li><li>🚧 Cloud backup & analytics (future)</li></ul></div><div id="mode-info-box" style="margin-top:16px;padding:12px;background:#fff3cd;border-radius:6px;color:#856404">
+</head><body><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">💤 Standby</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">...</span></div></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online" class="active">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div><div class="container"><div class="card"><h3>🌐 Online Mode</h3><p class="muted">Connect your Polivalka to home WiFi for internet access and automatic time sync.</p><div style="margin-top:16px"><p><b>Current features:</b></p><ul class="muted"><li>✅ WiFi connection to home/office network</li><li>✅ Automatic time sync via NTP (SNTP)</li><li>✅ Dual connection: accessible on both AP and WiFi simultaneously</li><li>✅ No restart required when switching connections</li><li>🚧 Remote access from anywhere (future)</li><li>🚧 Cloud backup & analytics (future)</li></ul></div><div id="mode-info-box" style="margin-top:16px;padding:12px;background:#fff3cd;border-radius:6px;color:#856404">
 ℹ️ Currently in <b>AP Connection</b> - your Polivalka creates its own WiFi network for local access.
 </div></div><div class="card"><h3>WiFi Connection</h3><p class="muted">Connect to your home WiFi network for online access</p><div id="wifi-credentials-form"><div style="margin:12px 0"><label style="font-size:16px;font-weight:600">WiFi Network (SSID)</label><br><input id="wifi_ssid" type="text" placeholder="Your WiFi Network Name" style="width:100%;max-width:400px;margin-top:4px;padding:10px;font-size:16px;border:1px solid #ddd;border-radius:6px"></div><div style="margin:12px 0"><label style="font-size:16px;font-weight:600">WiFi Password</label><br><input id="wifi_password" type="password" placeholder="Your WiFi Password" style="width:100%;max-width:400px;margin-top:4px;padding:10px;font-size:16px;border:1px solid #ddd;border-radius:6px"></div><div style="margin:12px 0"><label><input type="checkbox" onclick="togglePassword()"> Show Password</label></div><div id="wifi_errors" style="margin:12px 0;color:#b00;font-size:14px"></div></div><div class="row" style="margin-top:12px"><button id="connect_btn" onclick="connectWiFi()" style="padding:10px 16px;border-radius:8px;border:1px solid #2c5f2d;background:#2c5f2d;color:#fff;cursor:pointer;font-size:14px">Connect to WiFi</button><button id="disconnect_btn" onclick="disconnectWiFi()" style="display:none;padding:10px 16px;border-radius:8px;border:1px solid #b00;background:#b00;color:#fff;cursor:pointer;font-size:14px">Disconnect</button></div><div id="wifi_status" style="margin-top:12px;padding:10px;background:#f5f5f5;border-radius:6px;font-size:14px"></div></div><div class="card"><h3>Connection Info</h3><div style="margin:8px 0"><span class="muted">Connection:</span> <span class="mono" id="conn-mode">AP Only</span></div><div style="margin:8px 0"><span class="muted">Network:</span> <span class="mono" id="conn-network">Polivalka-D4E5F6</span></div><div style="margin:8px 0"><span class="muted">IP Address:</span> <span class="mono" id="device-ip">192.168.4.1</span></div><div style="margin:8px 0"><span class="muted">Cloud:</span> <span class="mono" id="cloud-status">Disconnected</span></div><div style="margin:8px 0"><span class="muted">Firmware:</span> <span class="mono" id="firmware-version">L0-C</span></div></div><div class="card"><h3>📊 Recent Connection Attempts</h3><p class="muted">Last 3 WiFi connection attempts</p><div id="wifi-history-list" style="margin-top:12px"><div style="color:#999;font-size:14px">Loading...</div></div></div></div>
 <script>
@@ -73,11 +73,10 @@ async function updateHeader(){
     }
 
     // Location, Room, Custom Name
-    if (s.system_state?.location) document.getElementById('location-text').textContent = s.system_state.location;
-    if (s.system_state?.room) document.getElementById('room-text').textContent = s.system_state.room;
-    let customName = s.system_state?.device_name || 'Device';
-    if (customName === 'Polivalka' || customName.toLowerCase().startsWith('polivalka-')) customName = 'Device';
-    document.getElementById('custom-name-suffix').textContent = ' / ' + customName;
+    if (s.system_state) document.getElementById('location-text').textContent = s.system_state.location || '—';
+    if (s.system_state) document.getElementById('room-text').textContent = s.system_state.room || '—';
+    const customName = deviceDisplayName(s.system_state?.device_name);
+    document.getElementById('custom-name-suffix').textContent = customName;
 
     // Mode badge
     const mode = s.system_state?.mode || 'off';
@@ -819,15 +818,12 @@ if (IS_CLOUD) {
       }
 
       // Update header with actual data - location, room, custom name
-      if (status.system_state?.location) {
-        document.getElementById('location-text').textContent = status.system_state.location;
+      if (status.system_state) {
+        document.getElementById('location-text').textContent = status.system_state.location || '—';
+        document.getElementById('room-text').textContent = status.system_state.room || '—';
       }
-      if (status.system_state?.room) {
-        document.getElementById('room-text').textContent = status.system_state.room;
-      }
-      let customName = status.system_state?.device_name || 'Device';
-      if (customName === 'Polivalka' || customName.toLowerCase().startsWith('polivalka-')) customName = 'Device';
-      document.getElementById('custom-name-suffix').textContent = ' / ' + customName;
+      const customName = deviceDisplayName(status.system_state?.device_name);
+      document.getElementById('custom-name-suffix').textContent = customName;
 
       // Header state
       const rawState = status.system_state?.state || 'OFF';
@@ -852,7 +848,7 @@ if (IS_CLOUD) {
       }
 
       // Build cloud status page (use 'online' field from Cloud API)
-      const deviceName = status.system_state?.device_name || DEVICE_ID;
+      const deviceName = deviceDisplayName(status.system_state?.device_name);
       const location = status.system_state?.location || '—';
       const room = status.system_state?.room || '—';
       // The board's WiFi password is on its device card (QR); it cannot be derived here (item 5, 1.0.218)
@@ -898,15 +894,15 @@ if (IS_CLOUD) {
           <div style="margin:12px 0">
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">Device Name:</span>
-              <span class="mono" style="font-weight:600">${deviceName}</span>
+              <span class="mono" style="font-weight:600" data-k="name">${deviceName}</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">Location:</span>
-              <span class="mono">${location}</span>
+              <span class="mono" data-k="location">${location}</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">Room:</span>
-              <span class="mono">${room}</span>
+              <span class="mono" data-k="room">${room}</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">Connection:</span>

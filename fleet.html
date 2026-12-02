@@ -374,7 +374,7 @@ function formatRestarts(device) {
     return String(reboot);
   }
 
-  return 'N/A';
+  return '—';
 }
 
 let currentUser = null;
@@ -952,8 +952,6 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   }
 
   // Time ago (handles both seconds and milliseconds)
-  const lastWateringAgo = timeAgo(device.last_watering);
-
   // Last watering badge (показать в короткой версии если давно)
   const lastWateringMs = device.last_watering && device.last_watering < 10000000000 ? device.last_watering * 1000 : device.last_watering;
   const hoursSinceWatering = lastWateringMs ? (Date.now() - lastWateringMs) / (3600 * 1000) : 999999;
@@ -1017,7 +1015,9 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   const stateBg = displayState.bg;
 
   // Custom name (plant name) - show only if different from device_id
-  const plantName = device.name !== device.device_id ? device.name : '';
+  // the board's own name, or "Device" (deviceDisplayName, common.js); shown in the row only when it has one
+  const shownName = deviceDisplayName(device.name);
+  const ownName = shownName !== 'Device' ? shownName : '';
 
   // The board as one model (device_parts.js); every part's text, icon and colour come from DP
   const m = fleetModel(device, isOnline);
@@ -1048,7 +1048,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       ${hasWarnings ? '<span class="warning-badge">⚠️</span>' : ''}
       <span class="device-name">🌱 ${device.device_id}${isAdmin() && device.owner && device.owner !== 'admin' ? ' <span style="color:#1565c0;font-size:11px;font-weight:600">Assigned</span>' : ''}</span>
       <div class="device-quick-info">
-        ${plantName ? `<span style="font-weight:600">${plantName}</span>` : ''}
+        ${ownName ? `<span style="font-weight:600" data-k="name">${ownName}</span>` : ''}
         ${dpRow('j7', m, 'Moisture J7')}
         ${dpRow('j6', m, 'Moisture J6')}
         <span data-k="power" data-kview="row" style="color:${DP.colour('power', 'row', m)}">${DP.text('power', 'row', m)}</span>
@@ -1067,7 +1067,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
     <!-- Expanded details (hidden by default) -->
     <div class="device-details" id="details-${device.device_id}" data-kgroup="fleet-details">
       <div class="detail-row">
-        <span class="detail-item">📍 ${device.location || 'Home'} / ${device.room || 'Room'}${plantName ? ' / ' + plantName : ''}</span>
+        <span class="detail-item">📍 <span data-k="location">${device.location || '—'}</span> / <span data-k="room">${device.room || '—'}</span> / <span data-k="name">${shownName}</span></span>
         <span class="detail-item">State: ${stateText}</span>
         <span class="detail-item" data-k="mode">Mode: ${modeName}</span>
       </div>
@@ -1086,9 +1086,9 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       </div>
 
       <div class="detail-row" style="margin-top:8px">
-        <span class="detail-item">Last watering: ${lastWateringAgo}</span>
-        <span class="detail-item">🔧 Firmware: ${device.firmware_version || 'v1.0.0'}</span>
-        <span class="detail-item">🔄 Restarts: ${formatRestarts(device)}</span>
+        <span class="detail-item">Last watering: <span data-k="last_watering">${device.last_watering_text || '—'}</span></span>
+        <span class="detail-item">🔧 Firmware: <span data-k="firmware">${device.firmware_version || '—'}</span></span>
+        <span class="detail-item">🔄 Restarts: <span data-k="restarts">${formatRestarts(device)}</span></span>
         ${isAdmin() && device.owner && device.owner !== 'admin' ? `<span class="detail-item" style="color:#1565c0">📧 Assigned to: ${device.owner}</span>` : ''}
       </div>
 
@@ -1180,21 +1180,6 @@ function createDeviceCard(device) {
 
   // Cards mode: full card (original)
 
-  // Moisture color (handle null)
-  const cardMoisturePct = device.moisture_pct !== null && device.moisture_pct !== undefined ? device.moisture_pct : null;
-  let moistureClass = 'good';
-  if (cardMoisturePct !== null) {
-    if (cardMoisturePct < 20) moistureClass = 'low';
-    else if (cardMoisturePct < 40) moistureClass = 'medium';
-  }
-
-  // Battery color (safe null check)
-  let batteryClass = 'good';
-  if (device.battery_pct !== null) {
-    if (device.battery_pct < 10) batteryClass = 'low';
-    else if (device.battery_pct < 30) batteryClass = 'medium';
-  }
-
   // Mode badge (List view - с иконками, скрываем 'off')
   const modeMapList = {
     'manual': '🔧 Manual',
@@ -1209,16 +1194,12 @@ function createDeviceCard(device) {
   const isWatering = device.state === 'PULSE' || device.state === 'WATERING';
   const wateringBadge = isWatering ? '<span style="color:#1976d2;font-weight:600">💧 Watering...</span>' : '';
 
-  // Battery display (РАЗДЕЛ 3 — единое правило)
-  const batteryMetric = formatBattery(device.battery_pct, device.battery_voltage,
-    batteryOnPower({on_power: device.battery_on_power, charging: device.battery_charging}));
-
-  // Time ago
-  const lastWateringAgo = timeAgo(device.last_watering);
   const lastUpdateAgo = timeAgo(device.last_update);
 
-  // Custom name for Cards view
-  const cardPlantName = device.name !== device.device_id ? device.name : '';
+  // Name and parts: the same rules and cells as the list view
+  const cardName = deviceDisplayName(device.name);
+  const cm = fleetModel(device, isOnline);
+  const cpr = DP.pairs(cm);
 
   // State and automation for Cards (same logic as List)
   const cardControllerEnabled = device.controller_enabled === true;
@@ -1241,7 +1222,7 @@ function createDeviceCard(device) {
     <div class="device-header">
       <div>
         <div class="device-name">🌱 ${device.device_id}</div>
-        <div class="device-location">📍 ${device.location || 'Home'} / ${device.room || 'Room'}${cardPlantName ? ' / ' + cardPlantName : ''}</div>
+        <div class="device-location">📍 <span data-k="location">${device.location || '—'}</span> / <span data-k="room">${device.room || '—'}</span> / <span data-k="name">${cardName}</span></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
         <span class="ota-badge" id="ota-card-${device.device_id}"></span>
@@ -1250,28 +1231,28 @@ function createDeviceCard(device) {
     </div>
 
     <div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      ${cardPlantName ? `<span style="font-weight:600">${cardPlantName}</span>` : ''}
       ${modeBadge}
       <span style="color:${cardControllerEnabled ? '#0a0' : '#999'};font-weight:600">${cardAutoText}</span>
       <span style="background:#f5f5f5;color:${cardStateColor};padding:2px 6px;border-radius:6px;font-size:11px">${cardStateText}</span>
       ${wateringBadge}
     </div>
 
-    <div class="device-metrics">
-      <div class="metric">
-        <div class="metric-label">💧 Moisture</div>
-        <div class="metric-value ${moistureClass}">${cardMoisturePct !== null ? Math.round(cardMoisturePct) + '%' : '—'} <span style="font-size:11px;color:#666">(ADC: ${device.adc_raw != null ? device.adc_raw : 'N/A'})</span></div>
+    <div class="detail-grid" data-kgroup="fleet-cards">
+      <div class="pair ${cpr.j7 ? 'on' : ''}">
+        ${dpCell('j7', cm)}
+        ${dpCell('pump1', cm)}
       </div>
-      <div class="metric">
-        <div class="metric-label">🔋 Battery</div>
-        <div class="metric-value ${batteryClass}">${batteryMetric}</div>
+      ${dpCell('power', cm)}
+      <div class="pair ${cpr.j6 ? 'on' : ''}">
+        ${dpCell('j6', cm)}
+        ${dpCell('pump2', cm)}
       </div>
+      ${dpCell('j8', cm)}
     </div>
 
     <div class="muted" style="font-size:12px;margin:8px 0">
-      Pump 1 (J4) run: ≈${waterEstimate(device, maxWateringTime)}ml / ${maxWateringTime}s<br>
-      Last watering: ${lastWateringAgo} | Last update: ${lastUpdateAgo}<br>
-      🔧 ${device.firmware_version || 'v1.0.0'} | 🔄 Restarts: ${formatRestarts(device)}
+      Last watering: <span data-k="last_watering">${device.last_watering_text || '—'}</span> | Last update: ${lastUpdateAgo}<br>
+      🔧 <span data-k="firmware">${device.firmware_version || '—'}</span> | 🔄 Restarts: <span data-k="restarts">${formatRestarts(device)}</span>
     </div>
 
     ${hasWarnings ? `
@@ -1309,6 +1290,7 @@ function updateLocationFilter(devices) {
   locations.forEach(loc => {
     const option = document.createElement('option');
     option.value = loc;
+    option.setAttribute('data-k', 'location');   // the place itself, as on every screen
     option.textContent = loc;
     select.appendChild(option);
   });

@@ -1,8 +1,10 @@
 /* device_parts.js — the ONE place where a board's values become the text, icon and colour people see.
- * Owner 29.11.2026: one thing = one name and one value on every surface. Byte-identical copies:
- *   Polivalka/components/website/device_parts.js (board AP pages, embedded) and polivalka-web/device_parts.js (site).
- * Used by: Fleet (row, details), Hub (row, details), Device (site and board), calibration.
- * Checked by Polivalka scripts/device_contracts_check.py against documentation/device_display_sheet.txt.
+ * Owner 29.11.2026: one thing = one name and one value on every surface. Site only: the board does not serve this
+ *   file (owner 30.11: load first) — the Hub has its own short form (hub.html hubText / hubColour), the Device cards
+ *   of the board and the site render themselves.
+ * Used by: Fleet (row, details, Cards); every site page through common.js (the battery rule).
+ * Checked by Polivalka scripts/device_contracts_check.py: every screen against texts it computes from the registry
+ *   state (documentation/device_display_sheet.txt is its dump, never a page's output).
  *
  * Model (each page only converts its own data into this; nothing below reads an API):
  *   d.online   true | false | null

@@ -309,6 +309,14 @@ function navigateTo(page) {
  * Update common header elements (time, battery, state, mode, connection)
  * Call this from page-specific updateStatus() functions
  */
+// One rule for a board's shown name (owner 02.12.2026): its own name, or "Device" when it has none —
+// empty, "Polivalka" or "Polivalka-XXXXXX" (the product word and the board's own number / network are not names;
+// "Plant" is the plant). Every page and Fleet call this; the contracts guard checks the result on every screen.
+function deviceDisplayName(name) {
+  const n = (name || '').trim();
+  return (!n || n === 'Polivalka' || n.toLowerCase().startsWith('polivalka-')) ? 'Device' : n;
+}
+
 function updateHeaderFromStatus(status) {
   // Time
   const timeEl = document.getElementById('header-time');
@@ -356,22 +364,17 @@ function updateHeaderFromStatus(status) {
   }
 
   // Location/Room/CustomName
-  if (status.system_state?.location) {
+  if (status.system_state) {
     const el = document.getElementById('location-text');
-    if (el) el.textContent = status.system_state.location;
+    if (el) el.textContent = status.system_state.location || '—';
   }
-  if (status.system_state?.room) {
+  if (status.system_state) {
     const el = document.getElementById('room-text');
-    if (el) el.textContent = status.system_state.room;
+    if (el) el.textContent = status.system_state.room || '—';
   }
   const customNameEl = document.getElementById('custom-name-suffix');
   if (customNameEl) {
-    let customName = status.system_state?.device_name || 'Plant';
-    // Replace default names with "Plant"
-    if (customName === 'Polivalka' || customName.toLowerCase().startsWith('polivalka-')) {
-      customName = 'Plant';
-    }
-    customNameEl.textContent = ' / ' + customName;
+    customNameEl.textContent = deviceDisplayName(status.system_state?.device_name);
   }
 }
 
