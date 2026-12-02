@@ -7,7 +7,8 @@
  * Model (each page only converts its own data into this; nothing below reads an API):
  *   d.online   true | false | null
  *   d.j7, d.j6 { on: bool, pct: number|null (float), adc: number|null } | null (no data at all)
- *   d.j8       { state: 'absent'|'none'|'unknown'|'water'|'empty', lastRead: bool }
+ *   d.j8       { state: 'absent'|'none'|'unknown'|'uncal'|'water'|'empty', lastRead: bool }
+ *              uncal (firmware 1.1.12+): connected - not calibrated, dry-run protection off
  *   d.pump1    { running: bool|null, flow: number|null (effective ml/s), sec: number (that page's button) }
  *   d.pump2    { type: 'Pump'|'Valve'|'Fan'|…|null, running: bool|null }
  *   d.power    { ac: bool|null, pct: number|null, v: number|null }
@@ -61,7 +62,8 @@
   function probe(d, part) { return d[part] || null; }
   function pumpState(d, running) { return d.online === false || running === null || running === undefined ? '—' : (running ? 'Running' : 'Standby'); }
 
-  var J8_WORD = { absent: '—', none: NOT_CONNECTED, unknown: '— (unknown)', water: 'water', empty: 'no water' };
+  var J8_WORD = { absent: '—', none: NOT_CONNECTED, unknown: '— (unknown)', uncal: 'connected — not calibrated',
+                  water: 'water', empty: 'no water' };
 
   /** text(part, view, d) — view: 'row' (Fleet/Hub collapsed; '' = not shown), 'detail' (Fleet/Hub expanded),
    *  'card' (Device page value block, lines joined by \n). */
@@ -79,7 +81,7 @@
       j8 = d.j8 || { state: 'absent' };
       var w = J8_WORD[j8.state] || '—';
       var last = j8.lastRead && (j8.state === 'water' || j8.state === 'empty') ? ' (last read)' : '';
-      if (view === 'row') return j8.state === 'empty' ? 'No water' : '';
+      if (view === 'row') return j8.state === 'empty' ? 'No water' : j8.state === 'uncal' ? 'Not calibrated' : '';
       if (view === 'detail') return ICON.j8 + ' Level Switch (J8): ' + w + last;
       if (view === 'card') return j8.state === 'none' || j8.state === 'absent' ? 'Level: —\n⚠️ Switch not connected' : 'Level: ' + w + last;
     }
@@ -109,7 +111,7 @@
     }
     if (part === 'j8') {
       var s = (d.j8 || {}).state;
-      return s === 'water' ? GREEN : s === 'empty' ? RED : GREY;
+      return s === 'water' ? GREEN : s === 'empty' ? RED : s === 'uncal' ? '#e65100' : GREY;
     }
     if (part === 'power') {
       var pw = d.power || {};

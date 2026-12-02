@@ -468,7 +468,8 @@ function fleetFlow(d) {
 }
 function fleetModel(d, isOnline) {
   const lvl = d.level || null;
-  const j8 = lvl ? (lvl.liquid === 1 ? 'water' : lvl.liquid === 0 ? 'empty' : 'unknown')
+  // cal 0 (firmware 1.1.12+, the cloud's level_summary decides by version): connected - not calibrated
+  const j8 = lvl ? (lvl.cal === 0 ? 'uncal' : lvl.liquid === 1 ? 'water' : lvl.liquid === 0 ? 'empty' : 'unknown')
                  : (fwAtLeast(d.firmware_version, '1.1.0') ? 'none' : 'absent');
   // One rule for both probes (30.11): the board never reported (cloud last_update empty) → "—";
   // it reported but the probe gives no value (the cloud empties an ADC outside 100..4000) → "— (not connected)"
@@ -914,7 +915,7 @@ function renderInstructions(container) {
 
     <h4>Good to Know</h4>
     <p><strong>Water container:</strong> Keep the water level at or below the pot. If the container is higher, water may flow by gravity even when the pump is off.</p>
-    <p><strong>Level Switch (J8):</strong> Optional float switch in the water container. When it shows no water and <strong>Dry-run protection</strong> is on for a pump (switch on its card), automatic watering of that pump (Sensor, Timer) does not start; a manual start only warns. Fleet shows a red <strong>No water</strong>.</p>
+    <p><strong>Level Switch (J8):</strong> Optional switch at the water container. Calibrate it once (Calibration) — <strong>Dry-run protection</strong> works only after that. With protection on for a pump (switch on its card) and no water at the switch, that pump does not start and a running pump stops — automatic and manual runs alike. Fleet shows a red <strong>No water</strong>; an orange <strong>Not calibrated</strong> means the switch is connected but protection is off.</p>
     <p><strong>Power:</strong> The device works best when always plugged in. The battery (if fitted) is a backup for short outages, not for standalone use.</p>
     <p><strong>Offline:</strong> If WiFi goes down, the device continues to water on its own. You just won't see updates on this page until it reconnects.</p>
     <p><strong>Hub (no internet):</strong> One board can show and control the others without internet: open it at 192.168.4.1 → <strong>Hub</strong> → Enable Hub Mode → 🔍 Scan → open a found board → 🔐 Add Device → the password from its card. The list updates every 30 s; 🔄 on a board updates it now.</p>
@@ -1063,7 +1064,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         ${automationControl}
         <span class="device-status" style="background:${stateBg};color:${stateColor}">${stateText}</span>
         ${DP.text('pump2', 'row', m) ? `<span class="device-status" data-k="pump2" data-kview="row" style="background:#f57c00;color:#fff" title="Running">${DP.text('pump2', 'row', m)}</span>` : ''}
-        ${DP.text('j8', 'row', m) ? `<span class="device-status" data-k="j8" data-kview="row" style="background:#ffebee;color:#c62828;font-weight:600" title="${lvlTitle}">${DP.text('j8', 'row', m)}</span>` : ''}
+        ${DP.text('j8', 'row', m) ? `<span class="device-status" data-k="j8" data-kview="row" style="background:${m.j8.state === 'uncal' ? '#fff3e0' : '#ffebee'};color:${DP.colour('j8', 'row', m)};font-weight:600" title="${lvlTitle}">${DP.text('j8', 'row', m)}</span>` : ''}
         <span class="device-status ${isOnline ? 'online' : 'offline'}" data-k="conn">${isOnline ? '● Online' : '○ Offline'}</span>
         <span class="muted" style="font-size:10px;opacity:0.7" title="Last data received from device">${timeAgo(device.last_update)}</span>
         <span class="ota-badge" id="ota-badge-${device.device_id}"></span>
