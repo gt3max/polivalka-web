@@ -338,6 +338,9 @@
       </div>
     </div>
 
+    <!-- Load error notice (the last real list is still shown) -->
+    <div id="fleet-load-error" class="card muted" style="display:none;margin-bottom:12px;padding:10px 16px;color:#e65100"></div>
+
     <!-- Device Grid -->
     <div id="device-grid" class="device-grid">
       <!-- Populated by JS -->
@@ -374,67 +377,12 @@ function formatRestarts(device) {
   return 'N/A';
 }
 
-// Mock data (fallback when API fails)
-// ВАЖНО: должен содержать ВСЕ реальные устройства!
-const MOCK_DEVICES = [
-  {
-    device_id: 'Polivalka-A1B2C3',
-    name: 'Polivalka-A1B2C3',
-    location: 'Home',
-    room: 'Living Room',
-    moisture_pct: null,  // No telemetry yet
-    battery_pct: null,
-    battery_charging: false,
-    mode: 'manual',
-    state: 'UNKNOWN',
-    firmware_version: 'v1.0.0',
-    clean_restarts: null,
-    unexpected_restarts: null,
-    last_watering: null,
-    last_update: null,
-    online: false,
-    warnings: []
-  },
-  {
-    device_id: 'Polivalka-D4E5F6',
-    name: 'Polivalka-D4E5F6',
-    location: 'Home',
-    room: 'Living Room',
-    moisture_pct: 45,
-    battery_pct: null,  // AC power
-    battery_charging: false,
-    mode: 'sensor',
-    state: 'STANDBY',
-    firmware_version: 'v1.0.0',
-    clean_restarts: 12,
-    unexpected_restarts: 3,
-    last_watering: Date.now() - 2 * 3600 * 1000,
-    last_update: Date.now() - 5 * 60 * 1000,
-    online: true,
-    warnings: []
-  },
-  {
-    device_id: 'Polivalka-F7A8B9',
-    name: 'Polivalka-F7A8B9',
-    location: 'Office',
-    room: 'Workspace',
-    moisture_pct: 50,
-    battery_pct: 85,
-    battery_charging: true,
-    mode: 'sensor',
-    state: 'STANDBY',
-    firmware_version: 'v1.0.0',
-    clean_restarts: 8,
-    unexpected_restarts: 0,
-    last_watering: Date.now() - 24 * 3600 * 1000,
-    last_update: Date.now() - 10 * 60 * 1000,
-    online: true,
-    warnings: []
-  }
-];
-
 let currentUser = null;
 let allDevices = [];
+// Device list load state: time of the last list the cloud really returned, and the last load error.
+// A failed load never invents boards: the last real list stays (marked "not updated"), or an error card.
+let fleetLoadedAt = null;
+let fleetLoadError = null;
 
 // Moisture probes J7 / J6: plugged in when 100 <= ADC <= 4000 — the board's rule (Polivalka sensor.c
 // SENSOR_DISCONNECT_LOW/HIGH); the cloud applies the same rule (api_handler sensor_values). Applied once per
@@ -762,31 +710,49 @@ async function loadDevices() {
 
   try {
     console.log('[Fleet] Calling API.get(/devices)...');
-    allDevices = await API.get('/devices');
+    let list = await API.get('/devices');
+    // Validate that we got an array (before using it as one)
+    if (!Array.isArray(list)) {
+      console.error('[Fleet] ❌ API returned non-array:', typeof list);
+      throw new Error('API returned non-array: ' + typeof list);
+    }
     // Filter out virtual records (user-collection is NOT a device)
-    allDevices = allDevices.filter(d => d.device_id !== 'user-collection');
-    allDevices.forEach(fixSensors);
+    list = list.filter(d => d.device_id !== 'user-collection');
+    list.forEach(fixSensors);
+    // Normalize sensor data: ADC < 100 = sensor disconnected
+    list.forEach(normalizeSensorData);
+    allDevices = list;   // replaced only by a list the cloud really returned
+    fleetLoadedAt = Date.now();
+    fleetLoadError = null;
     console.log('[Fleet] ✅ API returned', allDevices.length, 'devices');
     console.log('[Fleet] Devices:', allDevices.map(d => d.device_id).join(', '));
-
-    // Validate that we got an array
-    if (!Array.isArray(allDevices)) {
-      console.error('[Fleet] ❌ API returned non-array:', typeof allDevices);
-      throw new Error('API returned non-array: ' + typeof allDevices);
-    }
-    // Normalize sensor data: ADC < 100 = sensor disconnected
-    allDevices.forEach(normalizeSensorData);
   } catch (e) {
     console.error('[Fleet] ❌ Failed to load devices:', e.message);
     console.error('[Fleet] Error details:', e);
-    allDevices = MOCK_DEVICES; // Fallback to mock data
-    console.log('[Fleet] ⚠️ Using MOCK_DEVICES (', MOCK_DEVICES.length, 'devices)');
+    fleetLoadError = e.message || 'Network error';   // the last real list (if any) stays; nothing is made up
   }
+  showLoadError();
 
   console.log('[Fleet] Rendering', allDevices.length, 'devices...');
   updateStats(allDevices);
   updateLocationFilter(allDevices);   // before drawing: a location that vanished is reset first
   applyFilters();                     // the search and filters survive every reload (5-min auto-refresh too)
+}
+
+// Notice above the list when the last load failed but an earlier real list is still shown
+function showLoadError() {
+  const el = document.getElementById('fleet-load-error');
+  if (!el) return;
+  if (fleetLoadError && fleetLoadedAt) {
+    const d = new Date(fleetLoadedAt);
+    const hhmm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    el.innerHTML = `<span>Device list not updated — showing data from ${hhmm}.</span>
+      <button onclick="loadDevices()" style="padding:4px 12px;margin-left:8px">Retry</button>`;
+    el.style.display = 'block';
+  } else {
+    el.innerHTML = '';
+    el.style.display = 'none';
+  }
 }
 
 function renderDevices(devices) {
@@ -795,6 +761,19 @@ function renderDevices(devices) {
 
   // Update container class based on view mode
   container.className = currentView === 'list' ? 'device-list' : 'device-grid';
+
+  // The list never loaded: an honest error, never "No devices yet" and never made-up boards
+  if (fleetLoadError && !fleetLoadedAt) {
+    container.innerHTML = `
+      <div class="card" style="text-align:center;padding:24px">
+        <h3 style="margin:0 0 8px">Could not load your devices</h3>
+        <p class="muted" style="margin:0 0 16px"></p>
+        <button class="primary" onclick="loadDevices()" style="padding:10px 20px">Retry</button>
+      </div>
+    `;
+    container.querySelector('p').textContent = fleetLoadError;   // text, not HTML
+    return;
+  }
 
   // Boards exist but the search/filters hide them all — say so, never "No devices yet"
   if (devices.length === 0 && allDevices.length > 0) {
@@ -1326,6 +1305,11 @@ function updateLocationFilter(devices) {
 }
 
 function updateStats(devices) {
+  if (fleetLoadError && !fleetLoadedAt) {   // nothing real to count
+    ['stat-total', 'stat-online', 'stat-warnings', 'stat-watering']
+      .forEach(id => { document.getElementById(id).textContent = '—'; });
+    return;
+  }
   const total = devices.length;
   // Use device.online from API (Lambda calculates with 90 min threshold)
   const online = devices.filter(d => d.online === true).length;
