@@ -459,6 +459,11 @@ let pumpLastClick = {};
 let pumpElapsed = {};   // seconds shown on a running pump's button
 // One start/stop code for both outputs. Pump 1 keeps the plain device_id key (unchanged); J5 is device_id + '#2'.
 function pumpKey(deviceId, pump) { return pump === 2 ? deviceId + '#2' : deviceId; }
+// Literal paths only: plantapp-cloud scripts/api_contract.py reads this page and maps any ${...} to {id}
+function pumpUrl(deviceId, pump, stop) {
+  if (pump === 2) return stop ? `/device/${deviceId}/pump2/stop` : `/device/${deviceId}/pump2?sec=${maxWateringTime}`;
+  return stop ? `/device/${deviceId}/pump/stop` : `/device/${deviceId}/pump?sec=${maxWateringTime}`;
+}
 function pumpLabel(deviceId, pump) {
   if (pump !== 2) return 'Pump 1';
   const d = allDevices.find(x => x.device_id === deviceId) || {};
@@ -1614,7 +1619,6 @@ async function startPump(deviceId, event, pump = 1) {
   if (event) event.stopPropagation();
   const k = pumpKey(deviceId, pump);
   const name = pumpLabel(deviceId, pump);
-  const path = pump === 2 ? 'pump2' : 'pump';
 
   // Prevent multiple clicks - check if this output already runs
   if (pumpRunningDevices.has(k)) {
@@ -1632,11 +1636,11 @@ async function startPump(deviceId, event, pump = 1) {
 
   try {
     // Start for maxWateringTime
-    const r = await API.post(`/device/${deviceId}/${path}?sec=${maxWateringTime}`);
+    const r = await API.post(pumpUrl(deviceId, pump, false));
     if (pumpSeq[k] !== seq) {
       // Stop (or another click) came while we waited: the page shows that click, not this start
       if (pumpLastClick[k] === 'stop' && !(r && r.success === false)) {
-        API.post(`/device/${deviceId}/${path}/stop`).catch(() => {});   // the start may have reached the board after the stop
+        API.post(pumpUrl(deviceId, pump, true)).catch(() => {});   // the start may have reached the board after the stop
       }
       return;
     }
@@ -1684,8 +1688,7 @@ async function stopPump(deviceId, event) {
     updatePumpButton(deviceId, false, 0, maxWateringTime, p);
   });
 
-  const res = await Promise.allSettled([API.post(`/device/${deviceId}/pump/stop`),
-                                        API.post(`/device/${deviceId}/pump2/stop`)]);
+  const res = await Promise.allSettled([API.post(pumpUrl(deviceId, 1, true)), API.post(pumpUrl(deviceId, 2, true))]);
   // Each output on its own: a thrown error or a {success:false} answer = that output may still run — name it
   const failed = res.map((x, i) => {
     const why = x.status === 'rejected' ? (x.reason && x.reason.message) || 'error'
