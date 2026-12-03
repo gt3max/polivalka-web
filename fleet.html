@@ -4,6 +4,7 @@
 <script src="api-adapter.js?v=76319a08"></script>
 <script src="device_parts.js?v=b2be69c7"></script>
 <script src="common.js?v=d84c66da"></script>
+<script src="logs_view.js?v=d84d051f"></script>
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2254,102 +2255,10 @@ async function switchLogsTab(tab) {
   }
 }
 
-// View Activity logs (DynamoDB - 7 days)
-async function viewActivityLogs(deviceId) {
-  try {
-    document.getElementById('logsContent').textContent = 'Loading Activity logs...';
-
-    const data = await API.get(`/device/${deviceId}/activity`);
-
-    const logLines = data.activity.map(item => {
-      const date = new Date(item.timestamp * 1000);
-      const dateStr = date.toLocaleDateString('en-CA');
-      const timeStr = date.toLocaleTimeString('en-US', {hour12: false});
-      const datetime = `${dateStr} ${timeStr}`;
-      const level = item.level || 'INFO';
-      const component = item.component || 'UNKNOWN';
-
-      if (item.type === 'COMMAND') {
-        const statusIcon = item.status === 'success' ? '✅' : item.status === 'error' ? '❌' : '⏳';
-        const msg = item.message || `Command: ${item.command}`;
-        return `${level.charAt(0)} (${datetime}) ${component}: ${item.command} → ${statusIcon} ${msg}`;
-      } else if (item.type === 'OTA') {
-        // OTA Update event
-        return `I (${datetime}) ${component}: ${item.message}`;
-      } else if (item.type === 'REBOOT') {
-        // Reboot event (crash, power loss, manual restart)
-        return `${level.charAt(0)} (${datetime}) ${component}: ${item.message}`;
-      } else if (item.type === 'SYSTEM') {
-        return `${level.charAt(0)} (${datetime}) ${component}: ${item.message}`;
-      } else {
-        // SENSOR, BATTERY, PUMP - все имеют item.message
-        return `${level.charAt(0)} (${datetime}) ${component}: ${item.message}`;
-      }
-    }).join('\n');
-
-    document.getElementById('logsContent').textContent = logLines || 'No activity logs available (last 7 days)';
-
-  } catch(e) {
-    document.getElementById('logsContent').textContent = `Error loading Activity logs: ${e.message}`;
-  }
-}
-
-// View Device RAM logs (ESP32 circular buffer - 100 events)
-async function viewDeviceLogs(deviceId) {
-  try {
-    document.getElementById('logsContent').textContent = 'Loading Device RAM logs...';
-
-    const data = await API.get(`/device/${deviceId}/logs`);
-
-    // Format logs with uptime
-    const uptimeSec = (data.uptime_ms / 1000).toFixed(2);
-    const header = `Device Uptime: ${uptimeSec}s | RAM Buffer: ${data.count} events\n${'='.repeat(80)}\n`;
-
-    const logLines = data.logs.map(log => {
-      return log.formatted; // Already formatted by Lambda as "[  123.456] EVENT_TEXT"
-    }).join('\n');
-
-    document.getElementById('logsContent').textContent = header + (logLines || 'No device logs available');
-
-  } catch(e) {
-    if (e.message.includes('408')) {
-      document.getElementById('logsContent').textContent = '⚠️ Device is offline or sleeping.\n\nDevice RAM logs are only available when device is online and awake.';
-    } else {
-      document.getElementById('logsContent').textContent = `Error loading Device logs: ${e.message}`;
-    }
-  }
-}
-
-// View persistent CRITICAL logs (NVS - survives reboot: faults, power, cooldown, toggles, boot)
-async function viewCriticalLogs(deviceId) {
-  try {
-    document.getElementById('logsContent').textContent = 'Loading Critical (persistent NVS) logs...';
-    const data = await API.get(`/device/${deviceId}/critical-logs`);
-    const header = `Critical NVS log (persistent, survives reboot): ${data.count} events\n${'='.repeat(80)}\n`;
-    const logLines = (data.logs || []).map(log => {
-      // Honest time (same rule as the board's Trends page): c = clock quality from the device
-      // (r real, s restored after power loss, z after sleep, n none, l older record; missing =
-      // older firmware), u = seconds since that boot.
-      const ts = log.timestamp;
-      let when;
-      if (log.c === 'n' || !(ts >= 1704067200)) {
-        when = `time unknown, ${log.u || 0} s after power-on`;
-      } else {
-        when = new Date(ts * 1000).toISOString().replace('T', ' ').substring(0, 19);
-        if (log.c === 's') when = `≈ ${when} (clock behind after power loss)`;
-        else if (log.c === 'z') when = `≈ ${when} (clock after sleep)`;
-      }
-      return `(${when}) ${log.event}`;
-    }).join('\n');
-    document.getElementById('logsContent').textContent = header + (logLines || 'No critical logs');
-  } catch(e) {
-    if (e.message.includes('408')) {
-      document.getElementById('logsContent').textContent = '⚠️ Device offline or sleeping.\n\nCritical logs are pulled live — device must be online.';
-    } else {
-      document.getElementById('logsContent').textContent = `Error loading Critical logs: ${e.message}`;
-    }
-  }
-}
+// The three sources — one copy in logs_view.js (shared with Trends "🗒 Logs", sub-plan 5, 03.12)
+async function viewActivityLogs(deviceId) { await logsShow(document.getElementById('logsContent'), 'activity', deviceId); }
+async function viewDeviceLogs(deviceId) { await logsShow(document.getElementById('logsContent'), 'device', deviceId); }
+async function viewCriticalLogs(deviceId) { await logsShow(document.getElementById('logsContent'), 'critical', deviceId); }
 
 // Copy all logs to clipboard
 async function copyLogs() {
@@ -2725,8 +2634,8 @@ window.addEventListener('beforeunload',()=>{Object.values(pumpTimers).forEach(cl
         <h3 id="logsModalTitle">📝 Device Logs</h3>
         <div style="display:flex;gap:8px">
           <button id="logsTabActivity" onclick="switchLogsTab('activity')" class="btn-secondary" style="padding:6px 12px;font-size:14px">Activity (7d)</button>
-          <button id="logsTabDevice" onclick="switchLogsTab('device')" class="btn-secondary" style="padding:6px 12px;font-size:14px">Device RAM</button>
-          <button id="logsTabCritical" onclick="switchLogsTab('critical')" class="btn-secondary" style="padding:6px 12px;font-size:14px">Critical</button>
+          <button data-k="logs" id="logsTabDevice" onclick="switchLogsTab('device')" class="btn-secondary" style="padding:6px 12px;font-size:14px">Device RAM</button>
+          <button data-k="logs" id="logsTabCritical" onclick="switchLogsTab('critical')" class="btn-secondary" style="padding:6px 12px;font-size:14px">Critical</button>
         </div>
       </div>
       <button onclick="closeLogsModal()" style="background:none;border:none;font-size:24px;cursor:pointer;padding:0">×</button>
