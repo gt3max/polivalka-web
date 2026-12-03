@@ -546,6 +546,9 @@ function hideSensorDisconnectedWarning() {
 async function sitePump1Mode(m){
   const r = await API.commandAndWait('pump_mode', {pump: 1, mode: m});
   if (r.status === 'success') return true;
+  // Not answered within 5 s: the command stays queued and the board runs it when it arrives — not a refusal
+  // (review 03.12, #8); the page keeps the choice, the cloud copy confirms it later
+  if (r.status === 'pending') { showToast(r.message || 'Sent, device has not answered yet', 'warning'); return true; }
   if (r.status === 'error' && /unknown command/i.test(r.message || '')) {
     if (m === 'sensor' && sensor1Disconnected) { showSensorDisconnectedWarning(); return false; }
     await API.post('/mode', {mode: m === 'off' ? 'manual' : m});
@@ -581,10 +584,12 @@ async function pump1ModeSwitch(m, checked){
   // Block toggle and mode sync from stale cloud data while the command runs (auto-expires)
   sensorCommandPendingUntil = timerCommandPendingUntil = lastModeChangeTime = Date.now();
   sensorCommandPendingUntil += COMMAND_PROTECTION_MS; timerCommandPendingUntil += COMMAND_PROTECTION_MS;
-  const release = () => { sensorCommandPendingUntil = timerCommandPendingUntil = lastModeChangeTime = 0; };
+  const prevMode = P1MODE;
+  // The target at once: the protection is released only when the cloud copy shows it (review 03.12, #7)
+  P1MODE = checked ? m : 'manual';
+  const release = () => { sensorCommandPendingUntil = timerCommandPendingUntil = lastModeChangeTime = 0; P1MODE = prevMode; };
   try {
     if (!(await sitePump1Mode(checked ? m : 'off'))) { release(); setModeToggle(m, !checked); return; }
-    P1MODE = checked ? m : 'manual';
     const other = m === 'timer' ? 'sensor' : 'timer';
     setModeToggle(other, false);
     document.getElementById(other === 'timer' ? 'timer-arming-cancel-section' : 'arming-cancel-section').style.display = 'none';
