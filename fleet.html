@@ -464,6 +464,12 @@ function pumpUrl(deviceId, pump, stop) {
   if (pump === 2) return stop ? `/device/${deviceId}/pump2/stop` : `/device/${deviceId}/pump2?sec=${maxWateringTime}`;
   return stop ? `/device/${deviceId}/pump/stop` : `/device/${deviceId}/pump?sec=${maxWateringTime}`;
 }
+// Pump 2's Timer is its own mode (owner 02.12, variant A): a badge next to Pump 1's mode while it is on.
+// pump2_timer comes with the device list (cloud 1.2.0+); absent → no badge
+function p2TimerBadge(d, style) {
+  if (d.pump2_timer !== true) return '';
+  return ` <span data-k="pump2" class="mode-badge mode-timer"${style ? ` style="${style}"` : ''}>⏰ ${escapeHtml(DP.j5Name({pump2: {type: d.pump2_type || 'Pump'}}))} (J5)</span>`;
+}
 function pumpLabel(deviceId, pump) {
   if (pump !== 2) return 'Pump 1';
   const d = allDevices.find(x => x.device_id === deviceId) || {};
@@ -1052,7 +1058,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         ${dpRow('j7', m, 'Moisture J7')}
         ${dpRow('j6', m, 'Moisture J6')}
         <span data-k="power" data-kview="row" style="color:${DP.colour('power', 'row', m)}">${escapeHtml(DP.text('power', 'row', m))}</span>
-        ${modeBadgeCompact}
+        ${modeBadgeCompact}${p2TimerBadge(device, 'font-size:11px;padding:2px 6px')}
         ${automationControl}
         <span class="device-status" style="background:${stateBg};color:${stateColor}">${stateText}</span>
         ${DP.text('pump2', 'row', m) ? `<span class="device-status" data-k="pump2" data-kview="row" style="background:#f57c00;color:#fff" title="Running">${escapeHtml(DP.text('pump2', 'row', m))}</span>` : ''}
@@ -1231,7 +1237,7 @@ function createDeviceCard(device) {
     </div>
 
     <div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      ${modeBadge}
+      ${modeBadge}${p2TimerBadge(device)}
       <span style="color:${cardControllerEnabled ? '#0a0' : '#999'};font-weight:600">${cardAutoText}</span>
       <span style="background:#f5f5f5;color:${cardStateColor};padding:2px 6px;border-radius:6px;font-size:11px">${cardStateText}</span>
       ${wateringBadge}
