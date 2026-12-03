@@ -8,7 +8,8 @@
 // Path of one source: on a device page (DEVICE_ID set) the adapter adds /device/{id} itself; on Fleet it does not.
 // Literal segments only — the server's client contract gate reads them.
 function logsPath(kind, deviceId) {
-  const onDevice = (typeof IS_CLOUD !== 'undefined' && IS_CLOUD && typeof DEVICE_ID !== 'undefined' && DEVICE_ID);
+  const onDevice = (typeof IS_CLOUD !== 'undefined' && IS_CLOUD && typeof DEVICE_ID !== 'undefined' && DEVICE_ID
+                    && DEVICE_ID === deviceId);   // the page's own board; Fleet with a typed ?device= asks the row's board
   if (kind === 'activity') return onDevice ? '/activity' : `/device/${deviceId}/activity`;
   if (kind === 'device') return onDevice ? '/logs' : `/device/${deviceId}/logs`;
   return onDevice ? '/critical-logs' : `/device/${deviceId}/critical-logs`;
