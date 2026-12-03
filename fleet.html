@@ -844,7 +844,7 @@ function renderDevices(devices) {
     // Restore expanded state if device was expanded before
     if (expandedDevices.has(device.device_id)) {
       const rowElement = card.querySelector('.device-row');
-      const detailsElement = card.querySelector(`#details-${device.device_id}`);
+      const detailsElement = card.querySelector(`#details-${CSS.escape(device.device_id)}`);
       if (rowElement && detailsElement) {
         rowElement.classList.add('expanded');
         detailsElement.classList.add('expanded');
@@ -1709,7 +1709,7 @@ async function toggleAutomation(deviceId, enable) {
   // Toggle automation (controller enabled/disabled)
   try {
     // Show loading state
-    const toggles = document.querySelectorAll(`[data-device-id="${deviceId}"] .automation-control`);
+    const toggles = document.querySelectorAll(`[data-device-id="${CSS.escape(deviceId)}"] .automation-control`);
     toggles.forEach(toggle => {
       toggle.style.opacity = '0.5';
       toggle.style.pointerEvents = 'none';
@@ -1749,7 +1749,7 @@ async function toggleAutomation(deviceId, enable) {
     showToast(`Failed to ${enable ? 'enable' : 'disable'} automation: ${error.message}`, 'error');
   } finally {
     // Restore toggle state
-    const toggles = document.querySelectorAll(`[data-device-id="${deviceId}"] .automation-control`);
+    const toggles = document.querySelectorAll(`[data-device-id="${CSS.escape(deviceId)}"] .automation-control`);
     toggles.forEach(toggle => {
       toggle.style.opacity = '1';
       toggle.style.pointerEvents = 'auto';
@@ -1760,7 +1760,7 @@ async function toggleAutomation(deviceId, enable) {
 function updatePumpButton(deviceId, isRunning, elapsed = 0, total = maxWateringTime, pump = 1) {
   // Find and update this output's Start button for this device (both cards)
   const name = pumpLabel(deviceId, pump);
-  const buttons = document.querySelectorAll(`[data-device-id="${deviceId}"] .btn-water-toggle[data-pump="${pump}"]`);
+  const buttons = document.querySelectorAll(`[data-device-id="${CSS.escape(deviceId)}"] .btn-water-toggle[data-pump="${CSS.escape(String(pump))}"]`);
   buttons.forEach(btn => {
     if (isRunning) {
       btn.classList.add('active');
