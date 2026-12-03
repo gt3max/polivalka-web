@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Online</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="api-adapter.js"></script>
-<script src="device_parts.js"></script>
-<script src="common.js"></script>
+<script src="api-adapter.js?v=76319a08"></script>
+<script src="device_parts.js?v=b2be69c7"></script>
+<script src="common.js?v=d84c66da"></script>
 <style>
     body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
     .header{position:sticky;top:0;z-index:1000;background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -178,8 +178,8 @@ async function updateOnlineInfo(){
       const officeScenario = s.aws_connected ? '2.2.1 OFFICE + AWS' : '2.2.2 OFFICE (AWS Disabled)';
       modeInfoBox.innerHTML = '⚠️ <b>[' + officeScenario + '] WiFi Connected (Client Isolation)</b><br><br>';
       modeInfoBox.innerHTML += '<b>Current status:</b><br>';
-      modeInfoBox.innerHTML += '• <b>Network:</b> ' + (s.sta_ssid || '—') + '<br>';
-      modeInfoBox.innerHTML += '• <b>Device IP:</b> ' + (s.sta_ip || '—') + '<br>';
+      modeInfoBox.innerHTML += '• <b>Network:</b> ' + escapeHtml(s.sta_ssid || '—') + '<br>';
+      modeInfoBox.innerHTML += '• <b>Device IP:</b> ' + escapeHtml(s.sta_ip || '—') + '<br>';
       modeInfoBox.innerHTML += '• <b>Local access (.local):</b> Blocked by router ❌<br>';
       modeInfoBox.innerHTML += '• <b>Cloud (AWS):</b> ' + (s.aws_connected ? 'Connected ✅' : 'Reconnecting...') + '<br>';
       modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
@@ -188,8 +188,8 @@ async function updateOnlineInfo(){
       modeInfoBox.innerHTML += '<b>How to access device:</b><br>';
       modeInfoBox.innerHTML += '<b>1️⃣ Local access (via AP):</b><br>';
       modeInfoBox.innerHTML += '   • You are here: <b>192.168.4.1</b> ✅<br>';
-      modeInfoBox.innerHTML += '   • Connect to AP: <b>' + (s.ap_ssid || 'Polivalka-XXXXXX') + '</b><br>';
-      modeInfoBox.innerHTML += '   • Password: <b>' + (s.ap_password || 'on the device card') + '</b><br><br>';
+      modeInfoBox.innerHTML += '   • Connect to AP: <b>' + escapeHtml(s.ap_ssid || 'Polivalka-XXXXXX') + '</b><br>';
+      modeInfoBox.innerHTML += '   • Password: <b>' + escapeHtml(s.ap_password || 'on the device card') + '</b><br><br>';
 
       modeInfoBox.innerHTML += '<small style="color:#666">💡 This is normal for corporate WiFi networks<br>';
       modeInfoBox.innerHTML += 'AP will stay active permanently in this mode</small>';
@@ -208,9 +208,9 @@ async function updateOnlineInfo(){
       const homeScenario = s.aws_connected ? '2.1.1 HOME + AWS' : '2.1.2 HOME (AWS Disabled)';
       modeInfoBox.innerHTML = '✅ <b>[' + homeScenario + '] WiFi Router Connected (No Restrictions)</b><br><br>';
       modeInfoBox.innerHTML += '<b>Current status:</b><br>';
-      modeInfoBox.innerHTML += '• <b>Network:</b> ' + (s.sta_ssid || '—') + '<br>';
-      modeInfoBox.innerHTML += '• <b>Device IP:</b> ' + (s.sta_ip || '—') + '<br>';
-      modeInfoBox.innerHTML += '• <b>mDNS:</b> ' + (s.mdns_hostname || 'polivalka-XXXXXX') + '.local<br>';
+      modeInfoBox.innerHTML += '• <b>Network:</b> ' + escapeHtml(s.sta_ssid || '—') + '<br>';
+      modeInfoBox.innerHTML += '• <b>Device IP:</b> ' + escapeHtml(s.sta_ip || '—') + '<br>';
+      modeInfoBox.innerHTML += '• <b>mDNS:</b> ' + escapeHtml(s.mdns_hostname || 'polivalka-XXXXXX') + '.local<br>';
       modeInfoBox.innerHTML += '• <b>Local access:</b> Available via WiFi router ✅<br>';
       modeInfoBox.innerHTML += '• <b>Cloud (AWS):</b> ' + (s.aws_connected ? 'Connected ✅' : 'Disconnected ❌') + '<br>';
       modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
@@ -220,12 +220,12 @@ async function updateOnlineInfo(){
       modeInfoBox.innerHTML += '<b>How to access device:</b><br>';
       modeInfoBox.innerHTML += '<b>1️⃣ Local access (via .local):</b><br>';
       const mdnsHostname = (s.mdns_hostname || 'polivalka-XXXXXX') + '.local';
-      modeInfoBox.innerHTML += '   • Switch phone to WiFi: <b>' + (s.sta_ssid || '—') + '</b><br>';
-      modeInfoBox.innerHTML += '   • Open: <code style="background:#fff;padding:2px 6px;border-radius:4px">' + (s.sta_ip || '—') + '</code> OR<br>';
+      modeInfoBox.innerHTML += '   • Switch phone to WiFi: <b>' + escapeHtml(s.sta_ssid || '—') + '</b><br>';
+      modeInfoBox.innerHTML += '   • Open: <code style="background:#fff;padding:2px 6px;border-radius:4px">' + escapeHtml(s.sta_ip || '—') + '</code> OR<br>';
       modeInfoBox.innerHTML += '   • Open: <code style="background:#fff;padding:2px 6px;border-radius:4px">' + mdnsHostname + '</code><br><br>';
 
       modeInfoBox.innerHTML += '<small style="color:#666">💡 If AP disappears before you switch:<br>';
-      modeInfoBox.innerHTML += '→ Connect to <b>' + (s.ap_ssid || 'Polivalka-XXXXXX') + '</b> (password: <b>' + (s.ap_password || 'on the device card') + '</b>)<br>';
+      modeInfoBox.innerHTML += '→ Connect to <b>' + escapeHtml(s.ap_ssid || 'Polivalka-XXXXXX') + '</b> (password: <b>' + escapeHtml(s.ap_password || 'on the device card') + '</b>)<br>';
       modeInfoBox.innerHTML += '→ Open 192.168.4.1 in browser</small>';
     }
     // 2.1/2.2 UNKNOWN: Detection in progress (first 60 sec), user on AP
@@ -233,8 +233,8 @@ async function updateOnlineInfo(){
       modeInfoBox.style.background = '#e3f2fd';
       modeInfoBox.style.color = '#1565c0';
       modeInfoBox.innerHTML = '🔍 <b>[2.1/2.2 ?] Detecting Network Type...</b><br><br>';
-      modeInfoBox.innerHTML += '<b>Connected to:</b> ' + (s.sta_ssid || '—') + '<br>';
-      modeInfoBox.innerHTML += '<b>Device IP:</b> ' + (s.sta_ip || '—') + '<br>';
+      modeInfoBox.innerHTML += '<b>Connected to:</b> ' + escapeHtml(s.sta_ssid || '—') + '<br>';
+      modeInfoBox.innerHTML += '<b>Device IP:</b> ' + escapeHtml(s.sta_ip || '—') + '<br>';
       modeInfoBox.innerHTML += '<b>Cloud (AWS):</b> ' + (s.aws_connected ? 'Connected ✅' : 'Connecting...' ) + '<br><br>';
       modeInfoBox.innerHTML += '⏱️ <b>Checking if this is Home or Office WiFi...</b><br>';
       modeInfoBox.innerHTML += '• Testing network connectivity (~60 seconds)<br>';
@@ -261,7 +261,7 @@ async function updateOnlineInfo(){
       modeInfoBox.innerHTML += '• <b>Cloud (AWS):</b> Connected ✅<br>';
       modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
 
-      modeInfoBox.innerHTML += '<b>Local access:</b> Connect to AP <b>' + (s.ap_ssid || 'Polivalka-XXXXXX') + '</b> → 192.168.4.1<br><br>';
+      modeInfoBox.innerHTML += '<b>Local access:</b> Connect to AP <b>' + escapeHtml(s.ap_ssid || 'Polivalka-XXXXXX') + '</b> → 192.168.4.1<br><br>';
       modeInfoBox.innerHTML += '<small style="color:#f57c00">💡 APSTA mode will stay active permanently</small>';
     }
     // 2.2.2 OFFICE (AWS Disabled): User on WiFi (not AP), client isolation + AWS failed
@@ -275,7 +275,7 @@ async function updateOnlineInfo(){
       modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
 
       modeInfoBox.innerHTML += '<b>Use AP for local access:</b><br>';
-      modeInfoBox.innerHTML += 'Connect to <b>' + (s.ap_ssid || 'Polivalka-XXXXXX') + '</b> → 192.168.4.1<br><br>';
+      modeInfoBox.innerHTML += 'Connect to <b>' + escapeHtml(s.ap_ssid || 'Polivalka-XXXXXX') + '</b> → 192.168.4.1<br><br>';
 
       modeInfoBox.innerHTML += '<small style="color:#f57c00">💡 APSTA mode will stay active. Cloud will work when AWS reconnects.</small>';
     }
@@ -286,8 +286,8 @@ async function updateOnlineInfo(){
       const homeOnWiFiScenario = s.aws_connected ? '2.1.1 HOME + AWS' : '2.1.2 HOME (AWS Disabled)';
       modeInfoBox.innerHTML = '✅ <b>[' + homeOnWiFiScenario + ' - on WiFi] Router Connected</b><br><br>';
       modeInfoBox.innerHTML += '<b>Device is accessible:</b><br>';
-      modeInfoBox.innerHTML += '• <b>Via WiFi:</b> ' + (s.sta_ip || '—') + ' ✅<br>';
-      modeInfoBox.innerHTML += '• <b>Via mDNS:</b> ' + (s.mdns_hostname || 'polivalka-XXXXXX') + '.local ✅<br>';
+      modeInfoBox.innerHTML += '• <b>Via WiFi:</b> ' + escapeHtml(s.sta_ip || '—') + ' ✅<br>';
+      modeInfoBox.innerHTML += '• <b>Via mDNS:</b> ' + escapeHtml(s.mdns_hostname || 'polivalka-XXXXXX') + '.local ✅<br>';
       modeInfoBox.innerHTML += '• <b>Via AP:</b> 192.168.4.1 (will disable in ~10 min) ⏱️<br><br>';
       modeInfoBox.innerHTML += '<small style="color:#2e7d32">💡 AP will auto-disable to save battery. Use IP or mDNS address above.</small>';
     }
@@ -296,8 +296,8 @@ async function updateOnlineInfo(){
       modeInfoBox.style.background = '#e3f2fd';
       modeInfoBox.style.color = '#1565c0';
       modeInfoBox.innerHTML = '🔍 <b>[2.1/2.2 ? - on WiFi] Detecting Network Type...</b><br><br>';
-      modeInfoBox.innerHTML += '<b>Connected to:</b> ' + (s.sta_ssid || '—') + '<br>';
-      modeInfoBox.innerHTML += '<b>Accessible at:</b> ' + (s.sta_ip || '—') + '<br>';
+      modeInfoBox.innerHTML += '<b>Connected to:</b> ' + escapeHtml(s.sta_ssid || '—') + '<br>';
+      modeInfoBox.innerHTML += '<b>Accessible at:</b> ' + escapeHtml(s.sta_ip || '—') + '<br>';
       modeInfoBox.innerHTML += '<b>Cloud (AWS):</b> ' + (s.aws_connected ? 'Connected ✅' : 'Connecting...' ) + '<br><br>';
       modeInfoBox.innerHTML += '⏱️ <b>Checking if this is Home or Office WiFi...</b><br>';
       modeInfoBox.innerHTML += '• Testing network connectivity (~10 minutes)<br>';
@@ -309,7 +309,7 @@ async function updateOnlineInfo(){
       modeInfoBox.style.background = '#d4edda';
       modeInfoBox.style.color = '#155724';
       modeInfoBox.innerHTML = '✅ <b>[2.1 HOME - STA only] Online</b><br><br>';
-      modeInfoBox.innerHTML += 'Accessible only via Home WiFi: ' + (s.sta_ip || '—');
+      modeInfoBox.innerHTML += 'Accessible only via Home WiFi: ' + escapeHtml(s.sta_ip || '—');
     }
     // OFFLINE: AP-only mode (no WiFi)
     else if (s.ap_enabled) {
@@ -455,7 +455,7 @@ async function connectWiFi() {
   var password = document.getElementById('wifi_password').value;
 
   document.getElementById('wifi_errors').innerHTML = '';
-  document.getElementById('wifi_status').innerHTML = '⏳ Connecting to ' + ssid + '...';
+  document.getElementById('wifi_status').innerHTML = '⏳ Connecting to ' + escapeHtml(ssid) + '...';
   document.getElementById('wifi_status').style.background = '#e3f2fd';
   document.getElementById('connect_btn').disabled = true;
 
@@ -543,18 +543,18 @@ async function getWiFiStatus() {
 
         var successMsg = '✅ <b>Connected to Home WiFi!</b><br><br>';
         successMsg += 'Your Polivalka is now connected to:<br>';
-        successMsg += '<b style="font-size: 16px;">' + result.sta_ssid + '</b><br>';
-        successMsg += '<small style="color: #666;">IP: ' + result.sta_ip + '</small><br><br>';
+        successMsg += '<b style="font-size: 16px;">' + escapeHtml(result.sta_ssid) + '</b><br>';
+        successMsg += '<small style="color: #666;">IP: ' + escapeHtml(result.sta_ip) + '</small><br><br>';
         successMsg += '<div style="background: #fff3cd; padding: 12px; border-radius: 6px; margin: 12px 0;">';
         successMsg += '📱 <b>WHAT TO DO NEXT:</b><br><br>';
         successMsg += '1. <b>Open WiFi settings</b> on your phone<br>';
-        successMsg += '2. <b>Disconnect</b> from "<b>' + result.ap_ssid + '</b>"<br>';
-        successMsg += '3. <b>Connect</b> to "<b>' + result.sta_ssid + '</b>"<br>';
+        successMsg += '2. <b>Disconnect</b> from "<b>' + escapeHtml(result.ap_ssid) + '</b>"<br>';
+        successMsg += '3. <b>Connect</b> to "<b>' + escapeHtml(result.sta_ssid) + '</b>"<br>';
         successMsg += '4. <b>Return here</b> and tap the green button below<br>';
         successMsg += '</div>';
-        successMsg += '<button onclick="openDeviceWithCountdown(\'' + deviceUrl + '\', \'' + result.ap_ssid + '\')" style="padding: 14px 28px; font-size: 17px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">📱 Open Device Page</button><br><br>';
-        successMsg += '<small style="color: #666;">✅ Button will open: <b>' + deviceUrlDisplay + '</b></small><br><br>';
-        successMsg += '<small style="color: #4CAF50;">✅ The network "<b>' + result.ap_ssid + '</b>" will remain active (APSTA mode)</small>';
+        successMsg += '<button onclick="openDeviceWithCountdown(' + jsArg(deviceUrl) + ', ' + jsArg(result.ap_ssid) + ')" style="padding: 14px 28px; font-size: 17px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">📱 Open Device Page</button><br><br>';
+        successMsg += '<small style="color: #666;">✅ Button will open: <b>' + escapeHtml(deviceUrlDisplay) + '</b></small><br><br>';
+        successMsg += '<small style="color: #4CAF50;">✅ The network "<b>' + escapeHtml(result.ap_ssid) + '</b>" will remain active (APSTA mode)</small>';
 
         document.getElementById('wifi_status').innerHTML = successMsg;
         document.getElementById('wifi_status').style.background = '#e8f5e9';
@@ -751,7 +751,7 @@ async function enableAPMode() {
         <div style="font-size:13px;line-height:1.6">
           <b>How to connect:</b><br>
           1. Open WiFi settings on your phone<br>
-          2. Connect to: <b>${DEVICE_ID}</b><br>
+          2. Connect to: <b>${escapeHtml(DEVICE_ID)}</b><br>
           3. Password: <b>${apPassword}</b><br>
           4. Open: <b>192.168.4.1</b><br><br>
           <small style="color:#666">AP will auto-disable after ${minutes} minutes to save battery.</small>
@@ -923,7 +923,7 @@ if (IS_CLOUD) {
           <h3>📱 Local Access</h3>
           <p class="muted">To configure WiFi or access device locally:</p>
           <ol style="margin:12px 0;padding-left:20px;line-height:1.8">
-            <li>Connect your phone/laptop to device AP: <b>${DEVICE_ID}</b></li>
+            <li>Connect your phone/laptop to device AP: <b>${escapeHtml(DEVICE_ID)}</b></li>
             <li>Password: <b>${apPassword}</b></li>
             <li>Open <b>192.168.4.1</b> in browser</li>
             <li>Go to <b>Online</b> page to configure WiFi</li>
@@ -971,8 +971,8 @@ if (IS_CLOUD) {
           </div>
           <p class="muted">To register this device:</p>
           <ol style="margin:12px 0;padding-left:20px;line-height:1.8">
-            <li>Connect to device AP: <b>${DEVICE_ID || 'Polivalka-XXXXXX'}</b></li>
-            <li>Password: <b>ms${DEVICE_ID ? DEVICE_ID.replace('Polivalka-', '') : 'XXXXXX'}</b></li>
+            <li>Connect to device AP: <b>${escapeHtml(DEVICE_ID || 'Polivalka-XXXXXX')}</b></li>
+            <li>Password: <b>${ON_CARD}</b></li>
             <li>Open <b>192.168.4.1</b> → Online page</li>
             <li>Connect device to home WiFi</li>
           </ol>

@@ -10,9 +10,9 @@
     window.location.href = '/login';
   }
 </script>
-<script src="api-adapter.js"></script>
-<script src="device_parts.js"></script>
-<script src="common.js"></script>
+<script src="api-adapter.js?v=76319a08"></script>
+<script src="device_parts.js?v=b2be69c7"></script>
+<script src="common.js?v=d84c66da"></script>
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -715,7 +715,7 @@ function renderPlantLibrary(plants) {
     const deletedBadge = plant.deleted ? '<span style="background:#f44336;color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;margin-left:4px">Deleted</span>' : '';
     const archivedBadge = !plant.deleted && plant.archived ? '<span style="background:#ff9800;color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;margin-left:4px">Archived</span>' : '';
     const activeBadge = plant.active ? '<span style="background:#4caf50;color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;margin-left:4px">Active</span>' : '';
-    const ownerBadge = plant.owner ? `<span style="background:#2196f3;color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;margin-left:4px">${plant.owner}</span>` : '';
+    const ownerBadge = plant.owner ? `<span style="background:#2196f3;color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;margin-left:4px">${escapeHtml(plant.owner)}</span>` : '';
     const deviceLabel = plant.device_id.replace('Polivalka-', '');
 
     // Show device + time period
@@ -732,29 +732,29 @@ function renderPlantLibrary(plants) {
     const canAssign = !isDeleted && !!currentDeviceId;
     return `
       <div class="library-item" style="display:flex;gap:12px;padding:10px;border:1px solid ${isDeleted ? '#ffcdd2' : '#ddd'};border-radius:8px;align-items:center;${canAssign ? 'cursor:pointer;' : (isDeleted ? 'opacity:0.6;' : '')}transition:all 0.2s"
-           ${canAssign ? `onclick="assignPlantFromLibrary('${plant.plant_id}')"` : ''}
+           ${canAssign ? `onclick="assignPlantFromLibrary(${jsArg(plant.plant_id)})"` : ''}
            ${canAssign ? 'onmouseover="this.style.borderColor=\'#2c5f2d\';this.style.background=\'#f9fff9\'"' : ''}
            ${canAssign ? 'onmouseout="this.style.borderColor=\'#ddd\';this.style.background=\'#fff\'"' : ''}>
-        <img src="${plant.image_url || ''}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;background:#f0f0f0"
-             data-wiki-names='${JSON.stringify([plant.scientific, plant.family].filter(Boolean).map(n => encodeURIComponent(n.replace(/ /g, "_"))))}'
+        <img src="${escapeHtml(plant.image_url || '')}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;background:#f0f0f0"
+             data-wiki-names="${escapeHtml(JSON.stringify([plant.scientific, plant.family].filter(Boolean).map(n => encodeURIComponent(n.replace(/ /g, "_")))))}"
              onerror="wikiImgFallback(this)">
         <div style="flex:1;min-width:0">
           <div style="font-weight:600;font-size:14px;line-height:1.4">
-            ${plant.common_name || plant.scientific} ${deletedBadge}${archivedBadge}${activeBadge}
+            ${escapeHtml(plant.common_name || plant.scientific)} ${deletedBadge}${archivedBadge}${activeBadge}
           </div>
-          <div style="font-size:12px;color:#666">📟 ${deviceLabel} ${ownerBadge}${timeInfo}</div>
+          <div style="font-size:12px;color:#666">📟 ${escapeHtml(deviceLabel)} ${ownerBadge}${timeInfo}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
-          ${!isDeleted && plant.archived && plant.started_at && plant.ended_at && plant.device_id ? `<a href="/trends?device=${encodeURIComponent(plant.device_id)}&start=${plant.started_at}&end=${plant.ended_at}&plant_name=${encodeURIComponent(plant.common_name || plant.scientific || '')}"
+          ${!isDeleted && plant.archived && plant.started_at && plant.ended_at && plant.device_id ? `<a href="/trends?device=${encodeURIComponent(plant.device_id)}&start=${escapeHtml(plant.started_at)}&end=${escapeHtml(plant.ended_at)}&plant_name=${encodeURIComponent(plant.common_name || plant.scientific || '')}"
                   onclick="event.stopPropagation()"
                   style="background:none;border:none;cursor:pointer;font-size:16px;padding:4px;opacity:0.5;transition:opacity 0.2s;text-decoration:none"
                   onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'"
                   title="View archived trends">📊</a>` : ''}
-          ${isDeleted ? `<button onclick="event.stopPropagation();unarchivePlant('${plant.plant_id}','${plant.device_id}')"
+          ${isDeleted ? `<button onclick="event.stopPropagation();unarchivePlant(${jsArg(plant.plant_id)},${jsArg(plant.device_id)})"
                   style="background:none;border:none;cursor:pointer;font-size:16px;padding:4px;opacity:0.5;transition:opacity 0.2s"
                   onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'"
                   title="Restore plant">♻️</button>` :
-            `<button onclick="event.stopPropagation();deleteLibraryPlant('${plant.plant_id}','${plant.device_id}','${(plant.common_name || plant.scientific || '').replace(/'/g, "\\'")}')"
+            `<button onclick="event.stopPropagation();deleteLibraryPlant(${jsArg(plant.plant_id)},${jsArg(plant.device_id)},${jsArg(plant.common_name || plant.scientific || '')})"
                   style="background:none;border:none;cursor:pointer;font-size:16px;padding:4px;opacity:0.5;transition:opacity 0.2s"
                   onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'"
                   title="Remove from library">🗑️</button>`}
@@ -1158,24 +1158,24 @@ function renderResults(results) {
     const wikiNames = [result.scientific, result.genus, result.family].filter(Boolean).map(n => encodeURIComponent(n.replace(/ /g, '_')));
     if (result.images && result.images.length > 0) {
       imagesHtml = '<div class="result-images">' +
-        result.images.map(url => `<img src="${url}" alt="" data-wiki-names='${JSON.stringify(wikiNames)}' onerror="wikiImgFallback(this)">`).join('') +
+        result.images.map(url => `<img src="${escapeHtml(url)}" alt="" data-wiki-names="${escapeHtml(JSON.stringify(wikiNames))}" onerror="wikiImgFallback(this)">`).join('') +
         '</div>';
     }
 
     // Show care preset badge
     const care = result.care || {};
-    const presetBadge = care.preset ? `<span style="background:#e8f5e9;color:#2c5f2d;padding:2px 8px;border-radius:10px;font-size:11px;margin-left:8px">${care.preset}</span>` : '';
+    const presetBadge = care.preset ? `<span style="background:#e8f5e9;color:#2c5f2d;padding:2px 8px;border-radius:10px;font-size:11px;margin-left:8px">${escapeHtml(care.preset)}</span>` : '';
     const verifiedBadge = result.serpapi_verification?.verified ? '<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:10px;font-size:10px;margin-left:4px">✓ Verified</span>' : '';
-    const familyInfo = result.family ? `<div style="font-size:11px;color:#888;margin-top:2px">Family: ${result.family}</div>` : '';
+    const familyInfo = result.family ? `<div style="font-size:11px;color:#888;margin-top:2px">Family: ${escapeHtml(result.family)}</div>` : '';
 
     div.innerHTML = `
       <div class="result-header">
         <input type="radio" name="result" class="result-radio" ${index === 0 ? 'checked' : ''}>
         <div class="result-info">
-          <div class="result-name">${result.scientific}${presetBadge}${verifiedBadge}</div>
-          <div class="result-common">${result.commonNames.slice(0, 2).join(', ') || 'No common name'}</div>
+          <div class="result-name">${escapeHtml(result.scientific)}${presetBadge}${verifiedBadge}</div>
+          <div class="result-common">${escapeHtml(result.commonNames.slice(0, 2).join(', ') || 'No common name')}</div>
           ${familyInfo}
-          <div class="result-score">${result.score}% match${care.watering ? ' • ' + care.watering : ''}</div>
+          <div class="result-score">${escapeHtml(result.score)}% match${care.watering ? ' • ' + escapeHtml(care.watering) : ''}</div>
         </div>
       </div>
       ${imagesHtml}

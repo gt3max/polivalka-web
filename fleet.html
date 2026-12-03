@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="api-adapter.js"></script>
-<script src="device_parts.js"></script>
-<script src="common.js"></script>
+<script src="api-adapter.js?v=76319a08"></script>
+<script src="device_parts.js?v=b2be69c7"></script>
+<script src="common.js?v=d84c66da"></script>
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -997,7 +997,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       <span class="automation-control" style="display:inline-flex;align-items:center;gap:6px">
         <span style="color:${lblCol};font-weight:600">${lbl}</span>
         <label class="toggle-switch" onclick="event.stopPropagation()" title="Auto-watering ${on ? 'on' : 'off'}">
-          <input type="checkbox" ${on ? 'checked' : ''} onchange="fleetSensorToggle('${device.device_id}', this.checked)">
+          <input type="checkbox" ${on ? 'checked' : ''} onchange="fleetSensorToggle(${jsArg(device.device_id)}, this.checked)">
           <span class="toggle-slider"></span>
         </label>
       </span>`;
@@ -1043,10 +1043,10 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
 
   div.innerHTML = `
     <!-- Compact row (click to expand) -->
-    <div class="device-row ${hasWarnings ? 'has-warnings' : ''} ${blocked ? 'blocked' : ''}" data-kgroup="fleet-row" data-dev="${escapeHtml(device.device_id)}" onclick="toggleDeviceExpand(this, '${device.device_id}')">
+    <div class="device-row ${hasWarnings ? 'has-warnings' : ''} ${blocked ? 'blocked' : ''}" data-kgroup="fleet-row" data-dev="${escapeHtml(device.device_id)}" onclick="toggleDeviceExpand(this, ${jsArg(device.device_id)})">
       <span class="expand-icon">▶</span>
       ${hasWarnings ? '<span class="warning-badge">⚠️</span>' : ''}
-      <span class="device-name">🌱 ${device.device_id}${isAdmin() && device.owner && device.owner !== 'admin' ? ' <span style="color:#1565c0;font-size:11px;font-weight:600">Assigned</span>' : ''}</span>
+      <span class="device-name">🌱 ${escapeHtml(device.device_id)}${isAdmin() && device.owner && device.owner !== 'admin' ? ' <span style="color:#1565c0;font-size:11px;font-weight:600">Assigned</span>' : ''}</span>
       <div class="device-quick-info">
         ${ownName ? `<span style="font-weight:600" data-k="name">${escapeHtml(ownName)}</span>` : ''}
         ${dpRow('j7', m, 'Moisture J7')}
@@ -1059,13 +1059,13 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         ${DP.text('j8', 'row', m) ? `<span class="device-status" data-k="j8" data-kview="row" style="background:${m.j8.state === 'uncal' ? '#fff3e0' : '#ffebee'};color:${DP.colour('j8', 'row', m)};font-weight:600" title="${lvlTitle}">${DP.text('j8', 'row', m)}</span>` : ''}
         <span class="device-status ${isOnline ? 'online' : 'offline'}" data-k="conn">${isOnline ? '● Online' : '○ Offline'}</span>
         <span class="muted" style="font-size:10px;opacity:0.7" title="Last data received from device">${timeAgo(device.last_update)}</span>
-        <span class="ota-badge" id="ota-badge-${device.device_id}"></span>
+        <span class="ota-badge" id="ota-badge-${escapeHtml(device.device_id)}"></span>
       </div>
     </div>
     ${blocked ? `<div class="blocked-banner" onclick="event.stopPropagation()">⚠️ Action required: auto-watering BLOCKED — turn it off, then on, to resume.</div>` : ''}
 
     <!-- Expanded details (hidden by default) -->
-    <div class="device-details" id="details-${device.device_id}" data-kgroup="fleet-details">
+    <div class="device-details" id="details-${escapeHtml(device.device_id)}" data-kgroup="fleet-details">
       <div class="detail-row">
         <span class="detail-item">📍 <span data-k="location">${escapeHtml(device.location || '—')}</span> / <span data-k="room">${escapeHtml(device.room || '—')}</span> / <span data-k="name">${escapeHtml(shownName)}</span></span>
         <span class="detail-item">State: ${stateText}</span>
@@ -1099,14 +1099,14 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       ` : ''}
 
       <div class="device-actions">
-        <button onclick="event.stopPropagation(); refreshSensor('${device.device_id}')" class="btn-secondary">🔄 Refresh</button>
-        <button onclick="event.stopPropagation(); startPump('${device.device_id}', event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
-        <button onclick="event.stopPropagation(); startPump('${device.device_id}', event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${pumpLabel(device.device_id, 2)} Start</button>
-        <button onclick="event.stopPropagation(); stopPump('${device.device_id}', event)" class="btn-danger">⛔ Stop</button>
-        <button onclick="event.stopPropagation(); viewDevice('${device.device_id}')">🏠 Device</button>
-        <button onclick="event.stopPropagation(); viewTrends('${device.device_id}')">📊 Trends</button>
-        <button onclick="event.stopPropagation(); deviceUpdate('${device.device_id}')">📦 OTA Update</button>
-        <button onclick="event.stopPropagation(); viewLogs('${device.device_id}')">📝 Logs</button>
+        <button onclick="event.stopPropagation(); refreshSensor(${jsArg(device.device_id)})" class="btn-secondary">🔄 Refresh</button>
+        <button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
+        <button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${pumpLabel(device.device_id, 2)} Start</button>
+        <button onclick="event.stopPropagation(); stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
+        <button onclick="event.stopPropagation(); viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
+        <button onclick="event.stopPropagation(); viewTrends(${jsArg(device.device_id)})">📊 Trends</button>
+        <button onclick="event.stopPropagation(); deviceUpdate(${jsArg(device.device_id)})">📦 OTA Update</button>
+        <button onclick="event.stopPropagation(); viewLogs(${jsArg(device.device_id)})">📝 Logs</button>
       </div>
     </div>
   `;
@@ -1221,11 +1221,11 @@ function createDeviceCard(device) {
   div.innerHTML = `
     <div class="device-header">
       <div>
-        <div class="device-name">🌱 ${device.device_id}</div>
+        <div class="device-name">🌱 ${escapeHtml(device.device_id)}</div>
         <div class="device-location">📍 <span data-k="location">${escapeHtml(device.location || '—')}</span> / <span data-k="room">${escapeHtml(device.room || '—')}</span> / <span data-k="name">${escapeHtml(cardName)}</span></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
-        <span class="ota-badge" id="ota-card-${device.device_id}"></span>
+        <span class="ota-badge" id="ota-card-${escapeHtml(device.device_id)}"></span>
         <div class="device-status ${isOnline ? 'online' : 'offline'}">${isOnline ? '● Online' : '○ Offline'}</div>
       </div>
     </div>
@@ -1262,14 +1262,14 @@ function createDeviceCard(device) {
     ` : ''}
 
     <div class="device-actions">
-      <button onclick="refreshSensor('${device.device_id}')" class="btn-primary">🔄 Refresh</button>
-      <button onclick="startPump('${device.device_id}', event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
-      <button onclick="startPump('${device.device_id}', event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${pumpLabel(device.device_id, 2)} Start</button>
-      <button onclick="stopPump('${device.device_id}', event)" class="btn-danger">⛔ Stop</button>
-      <button onclick="viewDevice('${device.device_id}')">🏠 Device</button>
-      <button onclick="viewTrends('${device.device_id}')">📊 Trends</button>
-      <button onclick="deviceUpdate('${device.device_id}')">📦 OTA Update</button>
-      <button onclick="viewLogs('${device.device_id}')">📝 Logs</button>
+      <button onclick="refreshSensor(${jsArg(device.device_id)})" class="btn-primary">🔄 Refresh</button>
+      <button onclick="startPump(${jsArg(device.device_id)}, event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
+      <button onclick="startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${pumpLabel(device.device_id, 2)} Start</button>
+      <button onclick="stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
+      <button onclick="viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
+      <button onclick="viewTrends(${jsArg(device.device_id)})">📊 Trends</button>
+      <button onclick="deviceUpdate(${jsArg(device.device_id)})">📦 OTA Update</button>
+      <button onclick="viewLogs(${jsArg(device.device_id)})">📝 Logs</button>
     </div>
   `;
 

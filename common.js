@@ -322,6 +322,12 @@ function escapeHtml(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 }
 
+// A value passed to an onclick handler: a JSON string, HTML-escaped for the attribute (review 03.12: '…' + id + '…'
+// broke out of the JS string — the browser decodes &#39; before the script runs).
+function jsArg(v) {
+  return escapeHtml(JSON.stringify(v == null ? '' : String(v)));
+}
+
 function updateHeaderFromStatus(status) {
   // Time
   const timeEl = document.getElementById('header-time');

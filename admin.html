@@ -1,13 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Admin</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="api-adapter.js"></script>
+<script src="api-adapter.js?v=76319a08"></script>
 <!-- 🔴 Одна дверь для всех запросов панели: обновляет токен до запроса и
      один раз повторяет при 401. Без неё панель умирала через час — сорок
      обращений здесь идут мимо обёртки `API.fetch`, где живёт обновление.
      Подключать ДО common.js и до любых загрузчиков. -->
 <script src="admin-auth-gate.js"></script>
-<script src="device_parts.js"></script>
-<script src="common.js"></script>
+<script src="device_parts.js?v=b2be69c7"></script>
+<script src="common.js?v=d84c66da"></script>
 <!-- Значок ⓘ на каждой карточке: что показывает, откуда берётся и когда
      тревожно. Тексты лежат в одном месте, разметка карточек не тронута. -->
 <script src="admin-info.js"></script>
