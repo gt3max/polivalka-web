@@ -471,7 +471,7 @@ async function connectWiFi() {
     if (result.success) {
       startStatusPolling();
     } else {
-      document.getElementById('wifi_status').innerHTML = '❌ Error: ' + (result.error || 'Failed to connect');
+      document.getElementById('wifi_status').innerHTML = '❌ Error: ' + escapeHtml(result.error || 'Failed to connect');
       document.getElementById('wifi_status').style.background = '#ffebee';
       document.getElementById('connect_btn').disabled = false;
     }
@@ -651,7 +651,7 @@ async function disconnectWiFi() {
         document.getElementById('cloud-status').style.color = '#999';
       }
     } else {
-      document.getElementById('wifi_status').innerHTML = '❌ Error: ' + (result.error || 'Failed to disconnect');
+      document.getElementById('wifi_status').innerHTML = '❌ Error: ' + escapeHtml(result.error || 'Failed to disconnect');
       document.getElementById('wifi_status').style.background = '#ffebee';
       disconnectBtn.disabled = false;
       disconnectBtn.textContent = 'Disconnect';
