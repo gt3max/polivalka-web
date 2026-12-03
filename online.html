@@ -894,15 +894,15 @@ if (IS_CLOUD) {
           <div style="margin:12px 0">
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">Device Name:</span>
-              <span class="mono" style="font-weight:600" data-k="name">${deviceName}</span>
+              <span class="mono" style="font-weight:600" data-k="name">${escapeHtml(deviceName)}</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">Location:</span>
-              <span class="mono" data-k="location">${location}</span>
+              <span class="mono" data-k="location">${escapeHtml(location)}</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">Room:</span>
-              <span class="mono" data-k="room">${room}</span>
+              <span class="mono" data-k="room">${escapeHtml(room)}</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">Connection:</span>

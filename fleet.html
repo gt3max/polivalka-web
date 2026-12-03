@@ -74,11 +74,11 @@
   .device-details.expanded{display:block}
   .device-details .detail-row{display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap}
   .device-details .detail-item{font-size:13px;color:#666}
-  .device-details .detail-grid{display:grid;grid-template-columns:auto auto auto;column-gap:16px;row-gap:6px;margin:8px 0;width:max-content;max-width:100%}
-  .device-details .detail-grid .pair{display:grid;grid-column:span 2;grid-template-columns:subgrid;column-gap:16px;border-radius:8px;padding:2px 6px}
-  .device-details .detail-grid .pair.on{background:#e8f5e9}
-  .device-details .detail-grid .cell{font-size:13px;color:#666;padding:2px 0}
-  @media (max-width:760px){.device-details .detail-grid{grid-template-columns:1fr;width:auto}.device-details .detail-grid .pair{grid-template-columns:1fr}}
+  .detail-grid{display:grid;grid-template-columns:auto auto auto;column-gap:16px;row-gap:6px;margin:8px 0;width:max-content;max-width:100%}
+  .detail-grid .pair{display:grid;grid-column:span 2;grid-template-columns:subgrid;column-gap:16px;border-radius:8px;padding:2px 6px}
+  .detail-grid .pair.on{background:#e8f5e9}
+  .detail-grid .cell{font-size:13px;color:#666;padding:2px 0}
+  @media (max-width:760px){.detail-grid{grid-template-columns:1fr;width:auto}.detail-grid .pair{grid-template-columns:1fr}}
   .device-details .device-warnings{margin:8px 0;padding:8px;background:#fff3cd;border-radius:6px;font-size:12px}
   .device-details .device-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   .device-details .device-actions button{font-size:12px;padding:6px 10px;flex:1;min-width:90px}
@@ -1043,12 +1043,12 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
 
   div.innerHTML = `
     <!-- Compact row (click to expand) -->
-    <div class="device-row ${hasWarnings ? 'has-warnings' : ''} ${blocked ? 'blocked' : ''}" data-kgroup="fleet-row" onclick="toggleDeviceExpand(this, '${device.device_id}')">
+    <div class="device-row ${hasWarnings ? 'has-warnings' : ''} ${blocked ? 'blocked' : ''}" data-kgroup="fleet-row" data-dev="${escapeHtml(device.device_id)}" onclick="toggleDeviceExpand(this, '${device.device_id}')">
       <span class="expand-icon">▶</span>
       ${hasWarnings ? '<span class="warning-badge">⚠️</span>' : ''}
       <span class="device-name">🌱 ${device.device_id}${isAdmin() && device.owner && device.owner !== 'admin' ? ' <span style="color:#1565c0;font-size:11px;font-weight:600">Assigned</span>' : ''}</span>
       <div class="device-quick-info">
-        ${ownName ? `<span style="font-weight:600" data-k="name">${ownName}</span>` : ''}
+        ${ownName ? `<span style="font-weight:600" data-k="name">${escapeHtml(ownName)}</span>` : ''}
         ${dpRow('j7', m, 'Moisture J7')}
         ${dpRow('j6', m, 'Moisture J6')}
         <span data-k="power" data-kview="row" style="color:${DP.colour('power', 'row', m)}">${DP.text('power', 'row', m)}</span>
@@ -1067,7 +1067,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
     <!-- Expanded details (hidden by default) -->
     <div class="device-details" id="details-${device.device_id}" data-kgroup="fleet-details">
       <div class="detail-row">
-        <span class="detail-item">📍 <span data-k="location">${device.location || '—'}</span> / <span data-k="room">${device.room || '—'}</span> / <span data-k="name">${shownName}</span></span>
+        <span class="detail-item">📍 <span data-k="location">${escapeHtml(device.location || '—')}</span> / <span data-k="room">${escapeHtml(device.room || '—')}</span> / <span data-k="name">${escapeHtml(shownName)}</span></span>
         <span class="detail-item">State: ${stateText}</span>
         <span class="detail-item" data-k="mode">Mode: ${modeName}</span>
       </div>
@@ -1086,15 +1086,15 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       </div>
 
       <div class="detail-row" style="margin-top:8px">
-        <span class="detail-item">Last watering: <span data-k="last_watering">${device.last_watering_text || '—'}</span></span>
-        <span class="detail-item">🔧 Firmware: <span data-k="firmware">${device.firmware_version || '—'}</span></span>
+        <span class="detail-item">Last watering: <span data-k="last_watering">${escapeHtml(device.last_watering_text || '—')}</span></span>
+        <span class="detail-item">🔧 Firmware: <span data-k="firmware">${escapeHtml(device.firmware_version || '—')}</span></span>
         <span class="detail-item">🔄 Restarts: <span data-k="restarts">${formatRestarts(device)}</span></span>
-        ${isAdmin() && device.owner && device.owner !== 'admin' ? `<span class="detail-item" style="color:#1565c0">📧 Assigned to: ${device.owner}</span>` : ''}
+        ${isAdmin() && device.owner && device.owner !== 'admin' ? `<span class="detail-item" style="color:#1565c0">📧 Assigned to: ${escapeHtml(device.owner)}</span>` : ''}
       </div>
 
       ${hasWarnings ? `
         <div class="device-warnings">
-          ⚠️ ${device.warnings.map(canonBoardText).join('<br>⚠️ ')}
+          ⚠️ ${device.warnings.map(w => escapeHtml(canonBoardText(w))).join('<br>⚠️ ')}
         </div>
       ` : ''}
 
@@ -1222,7 +1222,7 @@ function createDeviceCard(device) {
     <div class="device-header">
       <div>
         <div class="device-name">🌱 ${device.device_id}</div>
-        <div class="device-location">📍 <span data-k="location">${device.location || '—'}</span> / <span data-k="room">${device.room || '—'}</span> / <span data-k="name">${cardName}</span></div>
+        <div class="device-location">📍 <span data-k="location">${escapeHtml(device.location || '—')}</span> / <span data-k="room">${escapeHtml(device.room || '—')}</span> / <span data-k="name">${escapeHtml(cardName)}</span></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
         <span class="ota-badge" id="ota-card-${device.device_id}"></span>
@@ -1251,13 +1251,13 @@ function createDeviceCard(device) {
     </div>
 
     <div class="muted" style="font-size:12px;margin:8px 0">
-      Last watering: <span data-k="last_watering">${device.last_watering_text || '—'}</span> | Last update: ${lastUpdateAgo}<br>
-      🔧 <span data-k="firmware">${device.firmware_version || '—'}</span> | 🔄 Restarts: <span data-k="restarts">${formatRestarts(device)}</span>
+      Last watering: <span data-k="last_watering">${escapeHtml(device.last_watering_text || '—')}</span> | Last update: ${lastUpdateAgo}<br>
+      🔧 <span data-k="firmware">${escapeHtml(device.firmware_version || '—')}</span> | 🔄 Restarts: <span data-k="restarts">${formatRestarts(device)}</span>
     </div>
 
     ${hasWarnings ? `
       <div class="device-warnings">
-        ⚠️ ${device.warnings.map(canonBoardText).join('<br>⚠️ ')}
+        ⚠️ ${device.warnings.map(w => escapeHtml(canonBoardText(w))).join('<br>⚠️ ')}
       </div>
     ` : ''}
 

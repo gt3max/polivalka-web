@@ -317,6 +317,11 @@ function deviceDisplayName(name) {
   return (!n || n === 'Polivalka' || n.toLowerCase().startsWith('polivalka-')) ? 'Device' : n;
 }
 
+// A board value (name, place, room, version, warnings) is TEXT: never let it run as HTML (review 03.12).
+function escapeHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+}
+
 function updateHeaderFromStatus(status) {
   // Time
   const timeEl = document.getElementById('header-time');
