@@ -215,7 +215,7 @@ if(s.calibrated){pumpBadge.textContent='✓ Calibrated';pumpBadge.style.backgrou
 else{pumpBadge.textContent='⚠️ Presets';pumpBadge.style.background='#fff3e0';pumpBadge.style.color='#f57c00';}
 const speed=s.speed!==undefined?s.speed:100;
 const speedWarn=document.getElementById('speed-warning');
-if(speedWarn){if(speed!==100){speedWarn.style.display='block';speedWarn.innerHTML='ℹ️ Pump speed is '+speed+'%. Calibration will apply to this speed. <a href="/home">Change speed</a>';}
+if(speedWarn){if(speed!==100){speedWarn.style.display='block';speedWarn.innerHTML='ℹ️ Pump speed is '+escapeHtml(speed)+'%. Calibration will apply to this speed. <a href="/home">Change speed</a>';}
 else{speedWarn.style.display='none';}}}catch(e){}}
 let activePumpTimer=null;
 let activePumpBtn=null;

@@ -717,7 +717,7 @@ function renderHealthStats(data) {
   if (warnings.length > 0) {
     const uniqueWarnings = [...new Set(warnings.map(d => d.warning_msg))];
     warningsEl.innerHTML = uniqueWarnings.map(w =>
-      `<div style="padding:8px;background:#fff3cd;border-radius:8px;border:1px solid #ffc107;margin-bottom:8px;font-size:13px;color:#856404">⚠️ ${w}</div>`
+      `<div style="padding:8px;background:#fff3cd;border-radius:8px;border:1px solid #ffc107;margin-bottom:8px;font-size:13px;color:#856404">⚠️ ${escapeHtml(w)}</div>`
     ).join('');
   } else {
     warningsEl.innerHTML = '';
@@ -744,9 +744,9 @@ function renderHealthStats(data) {
     };
     powerEl.innerHTML = bootEvents.map(e => {
       const icon = icons[e.boot_type] || '⚪';
-      const label = labels[e.boot_type] || e.boot_type;
+      const label = escapeHtml(labels[e.boot_type] || e.boot_type);
       const time = new Date(e.timestamp * 1000).toLocaleString();
-      const reason = e.reset_reason ? ` <span class="muted">(${e.reset_reason})</span>` : '';
+      const reason = e.reset_reason ? ` <span class="muted">(${escapeHtml(e.reset_reason)})</span>` : '';
       const isBad = e.boot_type === 'BROWNOUT_BOOT' || e.boot_type === 'CRASH_BOOT';
       return `<div style="padding:6px 10px;margin-bottom:4px;border-radius:6px;font-size:13px;${isBad ? 'background:#ffebee;color:#c62828' : 'background:#f5f5f5;color:#333'}">${icon} <span class="mono" style="font-size:12px">${time}</span> — ${label}${reason}</div>`;
     }).join('');
@@ -1538,7 +1538,7 @@ function renderActivityList(events) {
                       e.type === 'SENSOR' ? 'event-sensor' :
                       e.type === 'BATTERY' ? 'event-battery' : 'event-system';
     html += `<div class="event-row ${typeClass}">
-      <div>${e.message || e.type}</div>
+      <div>${escapeHtml(e.message || e.type)}</div>
       <div class="muted">${time}</div>
     </div>`;
   }
@@ -2436,19 +2436,19 @@ function renderHistoryList(data) {
       if (w.health.brownouts) parts.push(`🔴 Brownouts: ${w.health.brownouts}`);
       if (w.health.crashes) parts.push(`💥 Crashes: ${w.health.crashes}`);
       if (parts.length > 0) {
-        healthLine = `<div style="display:flex;gap:16px;margin-top:4px;font-size:13px;color:#888">${parts.map(p => `<span>${p}</span>`).join('')}</div>`;
+        healthLine = `<div style="display:flex;gap:16px;margin-top:4px;font-size:13px;color:#888">${parts.map(p => `<span>${escapeHtml(p)}</span>`).join('')}</div>`;
       }
     }
 
     html += `<div class="event-row event-system" style="flex-direction:column;align-items:stretch">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong>Week ${w.week}</strong>
-        <span class="muted">${w.start_date} — ${w.end_date}</span>
+        <strong>Week ${escapeHtml(w.week)}</strong>
+        <span class="muted">${escapeHtml(w.start_date)} — ${escapeHtml(w.end_date)}</span>
       </div>
       <div style="display:flex;gap:16px;margin-top:8px;font-size:13px;color:#666">
         <span>💧 Moisture: ${moisture}</span>
         <span>🔋 Battery: ${battery}</span>
-        <span>🚿 ${waterings} waterings (${volume}ml)</span>
+        <span>🚿 ${escapeHtml(waterings)} waterings (${escapeHtml(volume)}ml)</span>
         <span>📡 Online: ${online}</span>
       </div>
       ${healthLine}
@@ -2507,7 +2507,7 @@ if (IS_CLOUD && DEVICE_ID) {
     const banner = document.createElement('div');
     banner.id = 'archive-banner';
     banner.style.cssText = 'background:#fff3e0;border:1px solid #ff9800;border-radius:8px;padding:10px 14px;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap';
-    banner.innerHTML = `<span style="font-size:14px">📦 <b>${plantLabel}</b> · ${startStr} — ${endStr} · 📟 ${DEVICE_ID.replace('Polivalka-','')}</span><a href="/identify" style="font-size:13px;color:#e65100;text-decoration:none">← Back to Plants</a>`;
+    banner.innerHTML = `<span style="font-size:14px">📦 <b>${escapeHtml(plantLabel)}</b> · ${startStr} — ${endStr} · 📟 ${escapeHtml(DEVICE_ID.replace('Polivalka-',''))}</span><a href="/identify" style="font-size:13px;color:#e65100;text-decoration:none">← Back to Plants</a>`;
     const container = document.querySelector('.container');
     container.insertBefore(banner, container.firstChild);
 
@@ -2563,7 +2563,7 @@ if (IS_CLOUD && DEVICE_ID) {
     <div class="card">
       <h3>📊 Trends</h3>
       <p class="muted">Historical trends are only available in Cloud mode.</p>
-      <p>Connect your device to WiFi and access via <a href="https://plantapp.pro/trends?device=${location.hostname.includes('polivalka') ? location.hostname.split('.')[0].replace('polivalka-','').toUpperCase() : 'YOUR_DEVICE'}">Cloud Dashboard</a></p>
+      <p>Connect your device to WiFi and access via <a href="https://plantapp.pro/trends?device=${location.hostname.includes('polivalka') ? escapeHtml(encodeURIComponent(location.hostname.split('.')[0].replace('polivalka-','').toUpperCase())) : 'YOUR_DEVICE'}">Cloud Dashboard</a></p>
     </div>
   `;
 }

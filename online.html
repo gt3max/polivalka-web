@@ -222,7 +222,7 @@ async function updateOnlineInfo(){
       const mdnsHostname = (s.mdns_hostname || 'polivalka-XXXXXX') + '.local';
       modeInfoBox.innerHTML += '   • Switch phone to WiFi: <b>' + escapeHtml(s.sta_ssid || '—') + '</b><br>';
       modeInfoBox.innerHTML += '   • Open: <code style="background:#fff;padding:2px 6px;border-radius:4px">' + escapeHtml(s.sta_ip || '—') + '</code> OR<br>';
-      modeInfoBox.innerHTML += '   • Open: <code style="background:#fff;padding:2px 6px;border-radius:4px">' + mdnsHostname + '</code><br><br>';
+      modeInfoBox.innerHTML += '   • Open: <code style="background:#fff;padding:2px 6px;border-radius:4px">' + escapeHtml(mdnsHostname) + '</code><br><br>';
 
       modeInfoBox.innerHTML += '<small style="color:#666">💡 If AP disappears before you switch:<br>';
       modeInfoBox.innerHTML += '→ Connect to <b>' + escapeHtml(s.ap_ssid || 'Polivalka-XXXXXX') + '</b> (password: <b>' + escapeHtml(s.ap_password || 'on the device card') + '</b>)<br>';
@@ -335,7 +335,7 @@ async function updateOnlineInfo(){
       const statusText = isActive
         ? '<small style="color:#666">Remote access from anywhere via AWS IoT</small>'
         : '<small style="color:#999">⏱️ Waiting for internet connection...</small>';
-      const cloudBtn = '<div style="margin-top:16px;padding-top:16px;border-top:2px solid #ddd"><b>🌐 Cloud Access:</b><br><a href="https://plantapp.pro/home?device=' + deviceId + '" target="_blank" style="' + btnStyle + '">Open Cloud Dashboard</a><br>' + statusText + '</div>';
+      const cloudBtn = '<div style="margin-top:16px;padding-top:16px;border-top:2px solid #ddd"><b>🌐 Cloud Access:</b><br><a href="https://plantapp.pro/home?device=' + escapeHtml(encodeURIComponent(deviceId)) + '" target="_blank" style="' + btnStyle + '">Open Cloud Dashboard</a><br>' + statusText + '</div>';
       modeInfoBox.innerHTML += cloudBtn;
     }
 
@@ -384,7 +384,7 @@ async function updateWiFiHistory(){
       html += '<div><span class="mono" style="font-size:13px;color:#666">' + dateStr + ' ' + timeStr + '</span></div>';
       html += '<div><span style="font-weight:600;color:' + statusColor + '">' + statusIcon + ' ' + statusText + '</span>' + timeSyncBadge + '</div>';
       html += '</div>';
-      html += '<div style="margin-top:4px;font-weight:600">' + attempt.ssid + '</div>';
+      html += '<div style="margin-top:4px;font-weight:600">' + escapeHtml(attempt.ssid) + '</div>';
       html += '</div>';
     });
 
@@ -515,8 +515,8 @@ async function getWiFiStatus() {
         // ОФИС: Client Isolation BUT AWS connected - YELLOW (useful mode)
         var warningMsg = '⚠️ <b>Client Isolation Detected</b><br><br>';
         warningMsg += 'Your Polivalka is connected to:<br>';
-        warningMsg += '<b style="font-size: 16px;">' + result.sta_ssid + '</b><br>';
-        warningMsg += '<small style="color: #666;">IP: ' + result.sta_ip + '</small><br><br>';
+        warningMsg += '<b style="font-size: 16px;">' + escapeHtml(result.sta_ssid) + '</b><br>';
+        warningMsg += '<small style="color: #666;">IP: ' + escapeHtml(result.sta_ip) + '</small><br><br>';
         warningMsg += '<div style="background: #fff3cd; padding: 12px; border-radius: 6px; margin: 12px 0; border-left: 4px solid #f57c00;">';
         warningMsg += '⚠️ <b>Local Access Blocked</b><br><br>';
         warningMsg += 'This network blocks device-to-device communication (common in office/guest WiFi).<br><br>';
@@ -618,8 +618,8 @@ async function disconnectWiFi() {
       disconnectMsg += '📱 <b>WHAT TO DO NEXT:</b><br><br>';
       disconnectMsg += '1. <b>Open WiFi settings</b> on your phone<br>';
       disconnectMsg += '2. <b>Find and connect</b> to:<br>';
-      disconnectMsg += '<b style="font-size: 16px;">' + cachedApSsid + '</b><br>';
-      disconnectMsg += 'Password: <b>' + cachedApPassword + '</b><br><br>';
+      disconnectMsg += '<b style="font-size: 16px;">' + escapeHtml(cachedApSsid) + '</b><br>';
+      disconnectMsg += 'Password: <b>' + escapeHtml(cachedApPassword) + '</b><br><br>';
       disconnectMsg += '3. <b>Return here</b> and tap the green button below<br>';
       disconnectMsg += '</div>';
       disconnectMsg += '<button onclick="window.location.href=\'http://192.168.4.1/online\'" style="padding: 14px 28px; font-size: 17px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">📱 Open Device Page</button><br><br>';
@@ -701,7 +701,7 @@ function openDeviceWithCountdown(deviceUrl, apSsid) {
     fallbackMsg += '<div style="background: #fff3cd; padding: 12px; border-radius: 6px; margin: 12px 0;">';
     fallbackMsg += '📱 <b>What to do:</b><br><br>';
     fallbackMsg += '1. Go to WiFi settings<br>';
-    fallbackMsg += '2. Connect to <b>' + apSsid + '</b><br>';
+    fallbackMsg += '2. Connect to <b>' + escapeHtml(apSsid) + '</b><br>';
     fallbackMsg += '3. Open <b>192.168.4.1</b> in browser<br><br>';
     fallbackMsg += '<small>You may disconnect from home WiFi on Online page<br>(AP remains active in APSTA mode)</small>';
     fallbackMsg += '</div>';
@@ -772,7 +772,7 @@ async function enableAPMode() {
   } catch (e) {
     statusDiv.innerHTML = `
       <div style="color:#c62828;font-weight:600">❌ Failed to enable AP+STA mode</div>
-      <div style="font-size:13px;margin-top:4px">${e.message}</div>
+      <div style="font-size:13px;margin-top:4px">${escapeHtml(e.message)}</div>
       <div style="font-size:12px;color:#666;margin-top:8px">Make sure device is online and connected to AWS.</div>
     `;
     statusDiv.style.background = '#ffebee';
@@ -910,7 +910,7 @@ if (IS_CLOUD) {
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">WiFi Signal:</span>
-              <span class="mono" style="color:${rssiColor}">${rssiText}</span>
+              <span class="mono" style="color:${rssiColor}">${escapeHtml(rssiText)}</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 0">
               <span class="muted">Last Seen:</span>

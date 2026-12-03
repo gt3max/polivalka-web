@@ -363,15 +363,15 @@ function formatRestarts(device) {
   if (clean !== null && clean !== undefined && unexpected !== null && unexpected !== undefined) {
     const total = clean + unexpected;
     if (unexpected > 0) {
-      return `${total} <span style="color:#ff9800">(${unexpected} unexpected)</span>`;
+      return `${escapeHtml(total)} <span style="color:#ff9800">(${escapeHtml(unexpected)} unexpected)</span>`;
     }
-    return String(total);
+    return escapeHtml(total);
   }
 
   // Fallback: reboot_count from telemetry (legacy)
   const reboot = device.reboot_count;
   if (reboot !== null && reboot !== undefined) {
-    return String(reboot);
+    return escapeHtml(reboot);
   }
 
   return '—';
@@ -435,10 +435,10 @@ function fleetModel(d, isOnline) {
 }
 function dpRow(part, m, title) {
   const t = DP.text(part, 'row', m);
-  return t ? `<span data-k="${part}" data-kview="row" style="color:${DP.colour(part, 'row', m)}" title="${title}">${t}</span>` : '';
+  return t ? `<span data-k="${part}" data-kview="row" style="color:${DP.colour(part, 'row', m)}" title="${escapeHtml(title)}">${escapeHtml(t)}</span>` : '';
 }
 function dpCell(part, m, title) {
-  return `<span class="cell" data-k="${part}" data-kview="detail" style="color:${DP.colour(part, 'detail', m)}"${title ? ` title="${title}"` : ''}>${DP.text(part, 'detail', m)}</span>`;
+  return `<span class="cell" data-k="${part}" data-kview="detail" style="color:${DP.colour(part, 'detail', m)}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(DP.text(part, 'detail', m))}</span>`;
 }
 let currentView = 'list'; // 'cards' or 'list' (default: list for mobile-first)
 
@@ -970,7 +970,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
     'off': '✋ Manual (legacy)'  // Should not happen (Lambda transforms off→manual), but graceful fallback
   };
   const modeName = modeMap[device.mode] || '❓ Unknown';
-  const modeBadgeCompact = modeName ? `<span data-k="mode" class="mode-badge mode-${device.mode}" style="font-size:11px;padding:2px 6px">${modeName}</span>` : '';
+  const modeBadgeCompact = modeName ? `<span data-k="mode" class="mode-badge mode-${escapeHtml(device.mode)}" style="font-size:11px;padding:2px 6px">${modeName}</span>` : '';
 
   // Automation control - use controller_enabled, not just mode!
   // mode = selected mode (sensor/timer/manual)
@@ -1051,12 +1051,12 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         ${ownName ? `<span style="font-weight:600" data-k="name">${escapeHtml(ownName)}</span>` : ''}
         ${dpRow('j7', m, 'Moisture J7')}
         ${dpRow('j6', m, 'Moisture J6')}
-        <span data-k="power" data-kview="row" style="color:${DP.colour('power', 'row', m)}">${DP.text('power', 'row', m)}</span>
+        <span data-k="power" data-kview="row" style="color:${DP.colour('power', 'row', m)}">${escapeHtml(DP.text('power', 'row', m))}</span>
         ${modeBadgeCompact}
         ${automationControl}
         <span class="device-status" style="background:${stateBg};color:${stateColor}">${stateText}</span>
-        ${DP.text('pump2', 'row', m) ? `<span class="device-status" data-k="pump2" data-kview="row" style="background:#f57c00;color:#fff" title="Running">${DP.text('pump2', 'row', m)}</span>` : ''}
-        ${DP.text('j8', 'row', m) ? `<span class="device-status" data-k="j8" data-kview="row" style="background:${m.j8.state === 'uncal' ? '#fff3e0' : '#ffebee'};color:${DP.colour('j8', 'row', m)};font-weight:600" title="${lvlTitle}">${DP.text('j8', 'row', m)}</span>` : ''}
+        ${DP.text('pump2', 'row', m) ? `<span class="device-status" data-k="pump2" data-kview="row" style="background:#f57c00;color:#fff" title="Running">${escapeHtml(DP.text('pump2', 'row', m))}</span>` : ''}
+        ${DP.text('j8', 'row', m) ? `<span class="device-status" data-k="j8" data-kview="row" style="background:${m.j8.state === 'uncal' ? '#fff3e0' : '#ffebee'};color:${DP.colour('j8', 'row', m)};font-weight:600" title="${escapeHtml(lvlTitle)}">${escapeHtml(DP.text('j8', 'row', m))}</span>` : ''}
         <span class="device-status ${isOnline ? 'online' : 'offline'}" data-k="conn">${isOnline ? '● Online' : '○ Offline'}</span>
         <span class="muted" style="font-size:10px;opacity:0.7" title="Last data received from device">${timeAgo(device.last_update)}</span>
         <span class="ota-badge" id="ota-badge-${escapeHtml(device.device_id)}"></span>
@@ -1101,7 +1101,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       <div class="device-actions">
         <button onclick="event.stopPropagation(); refreshSensor(${jsArg(device.device_id)})" class="btn-secondary">🔄 Refresh</button>
         <button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
-        <button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${pumpLabel(device.device_id, 2)} Start</button>
+        <button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${escapeHtml(pumpLabel(device.device_id, 2))} Start</button>
         <button onclick="event.stopPropagation(); stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
         <button onclick="event.stopPropagation(); viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
         <button onclick="event.stopPropagation(); viewTrends(${jsArg(device.device_id)})">📊 Trends</button>
@@ -1188,7 +1188,7 @@ function createDeviceCard(device) {
     'off': ''
   };
   const modeNameList = modeMapList[device.mode] || '';
-  const modeBadge = modeNameList ? `<span class="mode-badge mode-${device.mode}">${modeNameList}</span>` : '';
+  const modeBadge = modeNameList ? `<span class="mode-badge mode-${escapeHtml(device.mode)}">${modeNameList}</span>` : '';
 
   // Watering status
   const isWatering = device.state === 'PULSE' || device.state === 'WATERING';
@@ -1264,7 +1264,7 @@ function createDeviceCard(device) {
     <div class="device-actions">
       <button onclick="refreshSensor(${jsArg(device.device_id)})" class="btn-primary">🔄 Refresh</button>
       <button onclick="startPump(${jsArg(device.device_id)}, event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
-      <button onclick="startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${pumpLabel(device.device_id, 2)} Start</button>
+      <button onclick="startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${escapeHtml(pumpLabel(device.device_id, 2))} Start</button>
       <button onclick="stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
       <button onclick="viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
       <button onclick="viewTrends(${jsArg(device.device_id)})">📊 Trends</button>
@@ -2442,8 +2442,8 @@ function renderConsole() {
 
   consoleBody.innerHTML = consoleLines.map(line =>
     `<div class="console-line ${line.type}">
-      <span class="console-timestamp">${line.timestamp}</span>
-      <span>${line.message}</span>
+      <span class="console-timestamp">${escapeHtml(line.timestamp)}</span>
+      <span>${escapeHtml(line.message)}</span>
     </div>`
   ).join('');
 
@@ -2621,7 +2621,7 @@ async function claimDevice() {
           const claimResult = await claimRes.json();
 
           if (claimRes.ok && claimResult.success) {
-            successEl.innerHTML = `⏳ <strong>Request submitted!</strong><br>Admin will review your request to claim device ${deviceId}.`;
+            successEl.innerHTML = `⏳ <strong>Request submitted!</strong><br>Admin will review your request to claim device ${escapeHtml(deviceId)}.`;
             successEl.style.display = 'block';
             setTimeout(() => { closeClaimModal(); }, 3000);
           } else if (claimRes.status === 409) {

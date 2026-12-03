@@ -227,8 +227,8 @@ let LVL=null;
 function lvlNorm(x){if(!x)return null;if('configured' in x)return x.configured?x:null;return {configured:true,liq:x.liquid,p1:x.p1?1:0,p2:x.p2?1:0,sig:(x.sig===0||x.sig===1)?x.sig:-1,as_of:x.as_of||0,cal:x.cal};}
 // cal 0 = connected - not calibrated (firmware 1.1.12+): protection grey; cal absent = older firmware, old meaning
 function lvlRender(x){const l=lvlNorm(x);LVL=l;const on=!!l&&l.cal!==0;[1,2].forEach(n=>{const c=document.getElementById('lvl-p'+n),r=document.getElementById('lvl-row'+n);if(c){c.disabled=!on;c.checked=on&&!!l['p'+n];}if(r)r.style.opacity=on?1:.45;});lvlCard(l);}
-function lvlText(l){const s=(l.sig===0||l.sig===1)?String(l.sig):'—';const q=l.liq===1?'<b style="color:#2e7d32">water</b>':(l.liq===0?'<b style="color:#c62828">no water</b>':'—');return 'Signal: '+s+'<br>Level: '+q+(s==='—'&&l.liq>=0?' (last read)':'');}
-function lvlCard(l){const v=document.getElementById('lvl-vals'),a=document.getElementById('lvl-asof');if(!v)return;if(!l){v.innerHTML='Signal: —<br>Level: —<br><span style="color:#e65100;font-size:12px">⚠️ Switch not connected</span>';if(a)a.textContent='';return;}if(l.cal===0){v.innerHTML='Signal: '+((l.sig===0||l.sig===1)?l.sig:'—')+'<br>Level: <b style="color:#e65100">connected — not calibrated</b><br><span style="color:#e65100;font-size:12px">⚠️ Calibrate it (Calibration) to use dry-run protection</span>';if(a)a.textContent='';return;}v.innerHTML=lvlText(l);if(a){if(l.as_of){const d=new Date(l.as_of*1000);a.textContent='as of '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}else a.textContent='';}}
+function lvlText(l){const s=(l.sig===0||l.sig===1)?String(l.sig):'—';const q=l.liq===1?'<b style="color:#2e7d32">water</b>':(l.liq===0?'<b style="color:#c62828">no water</b>':'—');return 'Signal: '+escapeHtml(s)+'<br>Level: '+q+(s==='—'&&l.liq>=0?' (last read)':'');}
+function lvlCard(l){const v=document.getElementById('lvl-vals'),a=document.getElementById('lvl-asof');if(!v)return;if(!l){v.innerHTML='Signal: —<br>Level: —<br><span style="color:#e65100;font-size:12px">⚠️ Switch not connected</span>';if(a)a.textContent='';return;}if(l.cal===0){v.innerHTML='Signal: '+((l.sig===0||l.sig===1)?Number(l.sig):'—')+'<br>Level: <b style="color:#e65100">connected — not calibrated</b><br><span style="color:#e65100;font-size:12px">⚠️ Calibrate it (Calibration) to use dry-run protection</span>';if(a)a.textContent='';return;}v.innerHTML=lvlText(l);if(a){if(l.as_of){const d=new Date(l.as_of*1000);a.textContent='as of '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}else a.textContent='';}}
 // "🔬 Read": one command to the board (fresh read); the cloud stores the answer, so the next /status poll agrees
 async function lvlRead(){const b=document.getElementById('lvl-read');if(b)b.disabled=true;try{let x;if(IS_CLOUD){const r=await API.commandAndWait('level_status',{read:1});if(r.status!=='success'){showToast(r.message||'Device did not answer','warning');return;}x=r.result;}else{x=(await fetch('/api/level/status?read=1',{cache:'no-store'}).then(q=>q.json())).lvl;}if(x&&x.configured)x.as_of=Math.floor(Date.now()/1000);lvlRender(x);}catch(e){showToast('Read failed: '+e.message,'error');}finally{if(b)b.disabled=false;}}
 async function lvlProtect(p,on){try{const r=await API.commandAndWait('level_protect',{pump:p,on:on?1:0});if(r.status!=='success'){showToast(r.message||'Device did not answer','warning');lvlRender(LVL);return;}lvlRender(r.result);if(!on&&LVL&&LVL.liq===0)showToast('Pump may run dry and be damaged','warning');}catch(e){showToast('Error: '+e.message,'error');}}
@@ -255,7 +255,7 @@ async function updateStatus(){
         ? s.percent_float.toFixed(1)
         : (s.percent !== null && s.percent !== undefined ? s.percent : '—');
       document.getElementById('sensor-vals').innerHTML =
-        `ADC: ${s.adc !== null && s.adc !== undefined ? s.adc : '—'}<br>Moisture: ${moisturePct} %`;
+        `ADC: ${s.adc !== null && s.adc !== undefined ? escapeHtml(s.adc) : '—'}<br>Moisture: ${escapeHtml(moisturePct)} %`;
     }
     // Hide auto-watering warning when sensor is connected
     if (!sensor1Disconnected) {
@@ -271,7 +271,7 @@ async function updateStatus(){
       // Disconnection: API flag first, fallback to ADC=-1 (server-side detection)
       sensor2Disconnected = s.sensor_health ? !s.sensor_health.j7_connected : !(typeof s.sensor2_adc === 'number' && s.sensor2_adc >= 100 && s.sensor2_adc <= 4000);   // board's rule, same as J7 (j7_connected = J6, web_server.c)
       const sensor2Warning = sensor2Disconnected ? '<br><span style="color:#e65100;font-size:12px">⚠️ Sensor not connected</span>' : '';
-      document.getElementById('sensor2-vals').innerHTML = `ADC: ${s.sensor2_adc}<br>Moisture: ${pct2} %${sensor2Warning}`;
+      document.getElementById('sensor2-vals').innerHTML = `ADC: ${escapeHtml(s.sensor2_adc)}<br>Moisture: ${escapeHtml(pct2)} %${sensor2Warning}`;
     } else {
       // No sensor2 data - show as disconnected/unavailable
       sensor2Disconnected = true;
@@ -965,7 +965,7 @@ async function updateSensorControllerStatus() {
           stateText = '⏸️ Disabled';
           stateColor = '#999';
         }
-        stateEl.innerHTML = stateText;
+        stateEl.innerHTML = escapeHtml(stateText);
         stateEl.style.color = stateColor;
       }
 

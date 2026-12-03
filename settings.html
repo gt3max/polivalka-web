@@ -205,7 +205,7 @@ async function updateTime(){
 // Own English time/date pickers (owner's 1.0.217 check #8): native type="time"/"date" show the phone
 // language (Reset button, month names). The element keeps .value as "HH:MM" / "YYYY-MM-DD", so code around it is unchanged.
 function pad2(n){return String(n).padStart(2,'0');}
-function selOpts(a,b,lab){let h='';for(let i=a;i<=b;i++)h+='<option value="'+i+'">'+(lab?lab[i-a]:pad2(i))+'</option>';return h;}
+function selOpts(a,b,lab){let h='';for(let i=a;i<=b;i++)h+='<option value="'+Number(i)+'">'+(lab?lab[i-a]:pad2(i))+'</option>';return h;}
 function makeHM(id){
   const e=document.getElementById(id);
   e.innerHTML='<select style="font-size:16px;padding:6px">'+selOpts(0,23)+'</select> : <select style="font-size:16px;padding:6px">'+selOpts(0,59)+'</select>';
@@ -336,7 +336,7 @@ async function loadTimezone(){
       const opt = selectEl.options[selectEl.selectedIndex];
       const guessName = opt ? opt.text : '';
       statusEl.innerHTML = '⚠️ <b>Timezone not set</b> — this device may run on the wrong hour (e.g. water at night). ' +
-        (guess ? 'Detected <b>' + guessName + '</b> — press <b>Save Timezone</b> to confirm.'
+        (guess ? 'Detected <b>' + escapeHtml(guessName) + '</b> — press <b>Save Timezone</b> to confirm.'
                : 'Please pick your timezone and Save.');
       statusEl.style.color = '#e65100';
     } else {

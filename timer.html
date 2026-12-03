@@ -104,18 +104,18 @@ async function loadSchedules(){
           <div class="schedule-header">
             <div style="display:flex;align-items:center;gap:10px">
               <label class="toggle-switch no-transition">
-                <input type="checkbox" ${s.enabled?'checked':''} onchange="toggleSchedule(${s.id}, this.checked, ${out})">
+                <input type="checkbox" ${s.enabled?'checked':''} onchange="toggleSchedule(${Number(s.id)}, this.checked, ${Number(out)})">
                 <span class="toggle-slider"></span>
               </label>
-              <span class="schedule-time">${s.time}</span>
-              <span class="muted">• ${durationText}${P2.cap ? ' · ' + OUT_NAME[out] : ''}</span>
+              <span class="schedule-time">${escapeHtml(s.time)}</span>
+              <span class="muted">• ${escapeHtml(durationText)}${P2.cap ? ' · ' + OUT_NAME[out] : ''}</span>
             </div>
             <div class="row">
-              <button onclick="editSchedule(${s.id}, ${out})">Edit</button>
-              <button class="danger" onclick="deleteSchedule(${s.id}, ${out})">Delete</button>
+              <button onclick="editSchedule(${Number(s.id)}, ${Number(out)})">Edit</button>
+              <button class="danger" onclick="deleteSchedule(${Number(s.id)}, ${Number(out)})">Delete</button>
             </div>
           </div>
-          <div class="schedule-days muted">${daysText}</div>
+          <div class="schedule-days muted">${escapeHtml(daysText)}</div>
         </div>
       `;
     }).join('');
@@ -268,7 +268,7 @@ function updateDurationLimit() {
 // Own English time/date pickers (owner's 1.0.217 check #8): native type="time"/"date" show the phone
 // language (Reset button, month names). The element keeps .value as "HH:MM" / "YYYY-MM-DD", so code around it is unchanged.
 function pad2(n){return String(n).padStart(2,'0');}
-function selOpts(a,b,lab){let h='';for(let i=a;i<=b;i++)h+='<option value="'+i+'">'+(lab?lab[i-a]:pad2(i))+'</option>';return h;}
+function selOpts(a,b,lab){let h='';for(let i=a;i<=b;i++)h+='<option value="'+Number(i)+'">'+(lab?lab[i-a]:pad2(i))+'</option>';return h;}
 function makeHM(id){
   const e=document.getElementById(id);
   e.innerHTML='<select style="font-size:16px;padding:6px">'+selOpts(0,23)+'</select> : <select style="font-size:16px;padding:6px">'+selOpts(0,59)+'</select>';
