@@ -554,7 +554,7 @@ async function sitePump1Mode(m){
     await API.post('/mode', {mode: m === 'off' ? 'manual' : m});
     if (m === 'off') return true;
     await sleep(2000);
-    const e = await API.post('/' + m + '/controller/enable');
+    const e = await API.post(m === 'sensor' ? '/sensor/controller/enable' : '/timer/controller/enable');   // literal paths: the server contract gate reads them
     if (e && e.success === false) { showToast(e.message || 'Mode not changed', 'warning'); return false; }
     return true;
   }
