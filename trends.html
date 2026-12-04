@@ -4,7 +4,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
 <script src="api-adapter.js?v=68c43f51"></script>
-<script src="device_parts.js?v=3b65ea13"></script>
+<script src="device_parts.js?v=01c0f28b"></script>
 <script src="common.js?v=d84c66da"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <style>
@@ -1437,7 +1437,7 @@ function renderPump2Chart(events) {
       duration = duration ?? (secMatch ? parseInt(secMatch[1]) : 0);
       volume = volume ?? (volMatch ? parseInt(volMatch[1]) : 0);
     }
-    return { timestamp: e.timestamp, duration: duration || 0, volume: volume || 0, deviceType: e.device_type || j5DisplayName(J5T) };
+    return { timestamp: e.timestamp, duration: duration || 0, volume: volume || 0, deviceType: j5DisplayName(e.device_type || J5T) };
   });
 
   chartData.sort((a, b) => a.timestamp - b.timestamp);
@@ -2390,7 +2390,7 @@ function buildLtPump2Series(weeks) {
   for (const w of weeks) {
     if (w.raw && w.raw.pump2) {
       for (const p of (w.raw.pump2 || [])) {
-        pump2.push({ timestamp: p.ts, volume: p.ml || 0, duration: p.sec || 0, deviceType: p.type || j5DisplayName(J5T) });
+        pump2.push({ timestamp: p.ts, volume: p.ml || 0, duration: p.sec || 0, deviceType: j5DisplayName(p.type || J5T) });
       }
     }
   }
@@ -2400,7 +2400,7 @@ function buildLtPump2Series(weeks) {
       let vol = e.volume_ml, sec = e.duration_sec;
       if (vol == null) { const m = (e.message || '').match(/(\d+)\s*ml/i); vol = m ? parseInt(m[1]) : 0; }
       if (sec == null) { const m = (e.message || '').match(/(\d+)\s*s[,)]/i); sec = m ? parseInt(m[1]) : 0; }
-      return { timestamp: e.timestamp, volume: vol || 0, duration: sec || 0, deviceType: e.device_type || j5DisplayName(J5T) };
+      return { timestamp: e.timestamp, volume: vol || 0, duration: sec || 0, deviceType: j5DisplayName(e.device_type || J5T) };
     });
   pump2.push(...fromActivity);
   const seen = new Set();

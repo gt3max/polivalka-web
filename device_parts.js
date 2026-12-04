@@ -19,7 +19,7 @@
   'use strict';
   var PROBE_MIN = 100, PROBE_MAX = 4000;                   // board sensor.c SENSOR_DISCONNECT_LOW/HIGH
   var RED = '#c62828', GREEN = '#2e7d32', GREY = '#666';
-  var ICON = { j7: '💧', j6: '💧', j8: '🫙', pump: '🚰', actuator: '🔌' };
+  var ICON = { j7: '💧', j6: '💧', j8: '🫙', pump: '🚰' };   // J5's icon: j5DisplayIcon
   var NOT_CONNECTED = '— (not connected)';
 
   function num(x) { return typeof x === 'number' && isFinite(x); }
@@ -31,10 +31,11 @@
   function j5Type(d) { return (d.pump2 && d.pump2.type) || 'Pump'; }
   // J5's name — ONE copy for the site, byte-equal to the board's components/website/ui_guard.js (checked by
   // Polivalka scripts/device_contracts_check.py); j5ShowName fills every .p2-name of a page (tail 2c).
-  function j5DisplayName(t) { return !t || t === 'Pump' ? 'Pump 2' : String(t); }
+  function j5DisplayName(t) { return !t || t === 'Pump' ? 'Pump 2' : t === 'Other' ? 'Output 2' : String(t); }
   function j5ShowName(t) { document.querySelectorAll('.p2-name').forEach(function (e) { e.textContent = j5DisplayName(t); }); return j5DisplayName(t); }
+  function j5DisplayIcon(t) { return !t || t === 'Pump' ? '🚰' : '🔌'; }
   function j5Name(d) { return j5DisplayName(j5Type(d)); }
-  function j5Icon(d) { return j5Type(d) === 'Pump' ? ICON.pump : ICON.actuator; }
+  function j5Icon(d) { return j5DisplayIcon(j5Type(d)); }
   function title(part, d) {
     switch (part) {
       case 'j7': return ICON.j7 + ' Capacitive Sensor (J7)';
@@ -143,4 +144,5 @@
   root.DP = DP;
   root.j5DisplayName = j5DisplayName;   // pages call these two directly, as on the board
   root.j5ShowName = j5ShowName;
+  root.j5DisplayIcon = j5DisplayIcon;
 })(typeof window !== 'undefined' ? window : globalThis);
