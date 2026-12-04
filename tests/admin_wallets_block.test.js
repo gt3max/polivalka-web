@@ -24,7 +24,7 @@ function кусок(нач) {
 }
 const код = ['const _AWS_STATE_COLOR', 'const _WALLET_CUR', 'function _wMoney', 'function _walletAmount', 'const _WALLET_KIND',
   'let _WL_OPEN', 'function wlToggle', 'function _wlLine', 'function _wlGroup', 'function _moneyLine', 'let _CAPS',
-  'function _capValue', 'function _capsBlock', 'function _walletSpent', 'function _walletMore', 'const _WALLET_RANK',
+  'function _capValue', 'function _capsBlock', 'function _wlModel', 'function _walletSpent', 'function _walletMore', 'const _WALLET_RANK',
   'function renderWallets']
   .map(кусок).join('\n');
 const els = {};
@@ -68,7 +68,7 @@ const загрузка = html.slice(html.indexOf('async function loadWallets'), 
 check('открытие — без refresh, Reload — с ним', загрузка.includes("(fresh===true?'?refresh=1':'')")
   && html.includes('loadWallets(true);loadAwsSpend()') && html.includes('  loadWallets();'));
 check('Plant.id — деньги в заголовке, кредиты только в раскрытии',
-  голова(стр('Plant.id')).includes('≈ €53.72') && !голова(стр('Plant.id')).includes('credits') && раскрытие(стр('Plant.id')).includes('Credits left'));
+  голова(стр('Plant.id')).includes('€53.72') && !голова(стр('Plant.id')).includes('credits') && раскрытие(стр('Plant.id')).includes('888 credits'));
 check('кто платит — только в раскрытии', !голова(стр('Apple')).includes('pays') && раскрытие(стр('Apple')).includes('Paid by') && раскрытие(стр('Apple')).includes('Maria'));
 check('непрочитанное — «not readable», серым', голова(стр('SerpAPI')).includes('not readable') && всё.includes('#888'));
 // 04.12.2026 (владелец: «кошелёк не из условностей — это бабло»): в строке — деньги на счёте и сколько Доктор может

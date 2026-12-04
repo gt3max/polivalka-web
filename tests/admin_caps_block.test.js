@@ -21,10 +21,11 @@ function кусок(нач) {
 }
 
 (async function () {
-  const код = ['function _moneyLine', 'function _wlLine', 'let _CAPS', 'function _capValue', 'function _capsBlock', 'function capEdit', 'function capCancel', 'async function capSave']
+  const код = ['function _moneyLine', 'function _wlLine', 'let _CAPS', 'function _capValue', 'function _capsBlock', 'function capEdit', 'function _capError', 'function capCancel', 'async function capSave']
     .map(кусок).join('\n');
   const els = {};
-  const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', value: '' }) };
+  const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', value: '',
+    insertAdjacentHTML(где, html) { this.innerHTML += html; } }) };
   const esc = s => String(s).replace(/</g, '&lt;');
   const запросы = [];
   let ответ = { status: 200, body: { name: 'doctor_day_usd', effective: 2, was: 1, ver: 3 } };
@@ -42,7 +43,8 @@ function кусок(нач) {
 
   const or = мир._capsBlock('openrouter');
   check('потолки — в своём кошельке', or.includes('AI Doctor — per day') && !or.includes('Identification — calls'));
-  check('деньги — $, множитель — ×', or.includes('$1.00') && or.includes('×2'));
+  //: 04.12.2026 (владелец): в окошке — только число; единица — в подписи потолка
+  check('в окошке только число', or.includes('wl-capval">1.00<') && or.includes('wl-capval">2<') && !or.includes('$1.00') && !or.includes('×2<'));
   check('последняя смена видна, почта экранирована', or.includes('a&lt;b@x') && !or.includes('a<b@x'));
   check('у plantid свои строки', мир._capsBlock('plantid').includes('30'));
   check('нет данных — пусто, без падения', (мир.set(null), мир._capsBlock('openrouter')) === '');
@@ -57,20 +59,22 @@ function кусок(нач) {
   const тело = JSON.parse(запросы[0].opts.body);
   check('POST /admin/caps с именем, числом и версией', запросы[0].url === 'https://api/admin/caps'
     && запросы[0].opts.method === 'POST' && тело.name === 'doctor_day_usd' && тело.value === 2 && тело.ver === 2);
-  check('на экране — действующее значение от сервера', els['cap-doctor_day_usd'].innerHTML.includes('$2.00')
+  check('на экране — действующее значение от сервера', els['cap-doctor_day_usd'].innerHTML.includes('>2.00<')
     && мир.get().caps[0].value === 2 && мир.get().ver === 3);
 
   ответ = { status: 200, body: { name: 'doctor_day_usd', effective: 1.5, was: 2, ver: 4 } };
   els['cap-in-doctor_day_usd'] = { value: '3' };
   await мир.capSave('doctor_day_usd');
   check('сервер применил другое — показано красным, в памяти — значение сервера',
-    els['cap-doctor_day_usd'].innerHTML.includes('$1.50') && els['cap-doctor_day_usd'].innerHTML.includes('danger')
+    els['cap-doctor_day_usd'].innerHTML.includes('1.50') && els['cap-doctor_day_usd'].innerHTML.includes('danger')
     && мир.get().caps[0].value === 1.5);
 
   ответ = { status: 400, body: { error: 'allowed 0.5–50' } };
   els['cap-in-doctor_day_usd'] = { value: '99' };
   await мир.capSave('doctor_day_usd');
   check('граница — словами', els['cap-doctor_day_usd'].innerHTML.includes('allowed 0.5–50'));
+  check('после отказа поле ввода и Save остаются (исправить без Reload)', els['cap-doctor_day_usd'].innerHTML.includes('<input')
+    && els['cap-doctor_day_usd'].innerHTML.includes('Save'));
 
   ответ = { status: 409, body: { error: 'the value changed — reload' } };
   els['cap-in-doctor_day_usd'] = { value: '3' };

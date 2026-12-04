@@ -25,7 +25,7 @@ function кусок(нач) {
 }
 const код = ['const _AWS_STATE_COLOR', 'const _WALLET_CUR', 'function _wMoney', 'function _walletAmount', 'const _WALLET_KIND',
   'let _WL_OPEN', 'let _WL_LAST', 'function wlToggle', 'function _wlLine', 'function _wlGroup', 'let _CAPS', 'function _capValue',
-  'function _capsBlock', 'function _walletSpent', 'function _walletMore', 'const _WALLET_RANK', 'function renderWallets']
+  'function _capsBlock', 'function _wlModel', 'function _walletSpent', 'function _walletMore', 'const _WALLET_RANK', 'function renderWallets']
   .map(кусок).join('\n');
 const els = {};
 const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', textContent: '' }),
@@ -33,7 +33,7 @@ const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', 
 const esc = s => String(s).replace(/</g, '&lt;');
 const _tursoAgo = () => '1m ago';
 const мир = new Function('document', 'esc', '_tursoAgo',
-  код + '\nreturn {renderWallets, wlToggle, setCaps: v => { _CAPS = v; }};')(document, esc, _tursoAgo);
+  код + '\nreturn {renderWallets, wlToggle, setCaps: v => { _CAPS = v; }, model: _wlModel};')(document, esc, _tursoAgo);
 
 const ДАННЫЕ = { updated_at: '2026-12-04T12:00:00Z', wallets: [
   { id: 'openrouter', label: 'OpenRouter', what: 'AI models', kind: 'prepaid', unit: 'usd', balance: 3.89, state: 'ok',
@@ -75,13 +75,15 @@ check('короткая подпись рядом с именем', голова
 const ор = раскрытие(стр('openrouter'));
 const п = ['On the account now', 'Spent this month', 'Spent last month', 'Limits', 'Key limit', 'History'].map(x => ор.indexOf(x));
 check('порядок: на счёте → этот месяц → прошлый → Limits → Key limit → History', п.every(x => x >= 0) && п.every((x, i) => !i || x > п[i - 1]), JSON.stringify(п));
-check('разбивка: раздел · назначение и модели', ор.includes('AI Doctor · Doctor') && ор.includes('gemini-3.1-flash-lite') && ор.includes('$0.28'));
+check('разбивка: раздел · назначение и модели (имена моделей — как в макете)', ор.includes('AI Doctor · eyes') && ор.includes('Gemini 3.1 Flash Lite') && ор.includes('$0.28'));
 check('до меток и «not in journal» — своими строками', ор.includes('before labels') && ор.includes('not in journal'));
 for (const лишнее of ['Type', 'Enough for', 'What limits', '90-day', 'Base daily cap', 'Monthly cap', 'today', 'this week', '(less of'])
   check('нет «' + лишнее + '»', !ор.includes(лишнее));
 check('Key limit — использовано / предел', ор.includes('$11.11 / $15.00'));
 check('History: пополнения с зачисленной суммой и кто платит', ор.includes('2026-10-25') && ор.includes('$18.84') && ор.includes('$15.00') && ор.includes('Maxim'));
-check('Limits и History — свои группы, свёрнутые, не turso-row', (ор.match(/class="wl-grp"/g) || []).length >= 2 && !ор.includes('wl-grp wl-open') && !ор.includes('turso-row'));
+//: 04.12.2026 (владелец): свёртка одна — строка кошелька; Limits и History открыты сразу
+check('Limits и History — открыты, без своих свёрток', (ор.match(/class="wl-sec"/g) || []).length >= 2 && !ор.includes('wl-grp')
+  && !ор.includes("wlToggle('openrouter:limits')") && !ор.includes("wlToggle('openrouter:history')") && !ор.includes('turso-row'));
 check('Edit в Limits заметен', ор.includes('✎ Edit'));
 
 // постоянная цена и подписка
@@ -98,16 +100,40 @@ check('нет «Spent per month» (без месяца)', !всё.includes('Spen
 check('Limits есть и до загрузки потолков', раскрытие(стр2('openrouter')).includes('Limits'));
 мир.setCaps({ ver: 1, log: [], caps: [{ name: 'doctor_day_usd', label: 'AI Doctor — per day', unit: 'usd', wallet: 'openrouter', value: 1, min: 0.5, max: 50 }] });
 мир.renderWallets(ДАННЫЕ);
-check('снимок старого вида обновляется сам (без spent → refresh)', /_WL_AUTOFRESH=true; loadWallets\(true\)/.test(html) && html.includes("!('spent' in w)"));
+check('старый снимок пересобирает сервер — на странице самообновления нет', !html.includes('_WL_AUTOFRESH'));
 check('после загрузки потолков кошелёк перерисовывается', /if\(!document\.querySelector\('\[data-caps-for\] input'\)&&_WL_LAST\) renderWallets\(_WL_LAST\)/.test(html));
 check('тип прижат к сумме справа (одна колонка)', /\.wl-type\{[^}]*text-align:right/.test(html) && /\.wl-cols\{[^}]*margin-left:auto/.test(html));
 
 мир.renderWallets({ updated_at: '2026-12-04T12:00:00Z', wallets: [{ id: 'plantid', label: 'Plant.id', what: 'plant photos', kind: 'prepaid',
   unit: 'credits', balance: 888, state: 'ok', money: { currency: 'EUR', balance: 53.72 },
   spent: { this_month: { total: 0.06, before_labels: 0, by: [{ section: 'identifier', section_label: 'Plant identification',
-    purpose: 'voice', purpose_label: 'Paid voice (hard photos)', usd: 0.06, calls: 1, models: [] }] } } }] });
+    purpose: 'voice', purpose_label: 'Paid voice (hard photos)', section_short: 'Identification', purpose_short: 'paid voice',
+    usd: 0.06, calls: 1, models: [] }], credits: 1 } } }] });
 const пид = раскрытие(стр2('plantid'));
-check('Plant.id: траты раздела — без скобок, «1 call»', пид.includes('Paid voice · 1 call<') && !пид.includes('(hard photos)'));
+check('Plant.id: траты в кредитах, раздел коротко, «1 credit»', пид.includes('Spent this month · 1 credit<') && пид.includes('Identification · paid voice · 1 credit<') && !пид.includes('(hard photos)'));
+мир.renderWallets(ДАННЫЕ);
+
+// 04.12.2026 — случаи живых данных из разбора Fable `2026-12-04_wallet_stage3_redo_review.md`
+check('имя модели: GPT-4o, без «:free»', мир.model('openai/gpt-4o') === 'GPT-4o' && мир.model('meta-llama/llama-3.3-70b-instruct:free') === 'Llama 3.3 70b Instruct');
+const один = (w) => { мир.renderWallets({ updated_at: '2026-12-04T12:00:00Z', wallets: [w] }); return раскрытие(стр2(w.id)); };
+const мелочь = один({ id: 'openrouter', label: 'OpenRouter', kind: 'prepaid', unit: 'usd', balance: 1, state: 'ok', details: { on_account: 1 },
+  spent: { this_month: { total: 0.004, before_labels: 0.003, not_in_journal: 0.001, by: [{ section: 'doctor', section_short: 'AI Doctor',
+    purpose: 'eyes', purpose_short: 'eyes', usd: 0.004, models: [{ model: 'x/tiny', usd: 0.004 }] }] } } });
+check('копейки меньше цента — без строк «$0.00»', !мелочь.includes('before labels') && !мелочь.includes('not in journal') && !мелочь.includes('Tiny'));
+check('Plant.id не прочитан — траты в евро пополнения', один({ id: 'plantid', label: 'Plant.id', kind: 'prepaid', unit: 'credits', balance: null,
+  state: 'unknown', top_ups: [{ date: '2026-04-06', amount: 60.5, currency: 'EUR', credits: 1000 }],
+  spent: { this_month: { total: 0.12, credits: 2, by: [] } } }).includes('€0.12'));
+check('Gemini — траты в валюте журнала (доллары)', один({ id: 'gemini', label: 'Gemini', kind: 'prepaid', unit: 'eur', balance: 5, estimate: true,
+  state: 'ok', spent: { currency: 'USD', this_month: { total: 0.25, by: [] } } }).includes('$0.25'));
+check('подписка: «in 1 day», просрочка — «overdue»',
+  один({ id: 'a', kind: 'yearly', label: 'A', renews_on: '2026-12-05', days_to_renewal: 1, state: 'ok' }).includes('(in 1 day)')
+  && один({ id: 'b', kind: 'yearly', label: 'B', renews_on: '2026-12-01', days_to_renewal: -3, state: 'bad' }).includes('(overdue 3 days)'));
+мир.setCaps({ error: true });
+check('потолки не прочитаны — «not readable», не вечное loading', раскрытие((мир.renderWallets(ДАННЫЕ), стр2('openrouter'))).includes('not readable'));
+мир.setCaps({ ver: 2, caps: [{ name: 'doctor_day_usd', label: 'AI Doctor — per day', unit: 'usd', wallet: 'openrouter', value: 2, min: 0.5, max: 50 }],
+  log: [{ name: 'doctor_day_usd', from: 1, to: 2, by: 'owner', at: '2026-12-04T13:00:00' }] });
+check('last change — кто, когда, было → стало', раскрытие((мир.renderWallets(ДАННЫЕ), стр2('openrouter'))).includes('last change: owner · 2026-12-04T13:00 · 1 → 2'));
+мир.setCaps({ ver: 1, log: [], caps: [{ name: 'doctor_day_usd', label: 'AI Doctor — per day', unit: 'usd', wallet: 'openrouter', value: 1, min: 0.5, max: 50 }] });
 мир.renderWallets(ДАННЫЕ);
 
 // свёрнуто и память раскрытого
