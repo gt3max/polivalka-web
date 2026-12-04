@@ -21,7 +21,7 @@ function кусок(нач) {
 }
 
 (async function () {
-  const код = ['function _moneyLine', 'let _CAPS', 'function _capValue', 'function _capsBlock', 'function capEdit', 'async function capSave']
+  const код = ['function _moneyLine', 'function _wlLine', 'let _CAPS', 'function _capValue', 'function _capsBlock', 'function capEdit', 'function capCancel', 'async function capSave']
     .map(кусок).join('\n');
   const els = {};
   const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', value: '' }) };

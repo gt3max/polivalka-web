@@ -22,7 +22,7 @@ function кусок(нач) {
   return хвост.slice(0, м.index + 3);
 }
 const код = ['const _AWS_STATE_COLOR', 'const _AWS_GROUP_LABEL', 'function _awsMoney', 'function _awsNum',
-             'function _moneyLine', 'function renderAwsSpend'].map(кусок).join('\n');
+             'function _moneyLine', 'function _wlLine', 'function renderAwsSpend'].map(кусок).join('\n');
 const тело = кусок('function renderAwsSpend');
 
 const els = {};
@@ -59,7 +59,10 @@ console.log('Крупно — потрачено, мелко — прогноз:
 // 29.11.2026 (владелец): сумма — справа, в одном столбике с кошельками; слева — что это и прогноз
 check('потрачено — справа, в столбике кошельков', els['aws-spend-amount'].textContent === '$0.33'
   && !/\$0\.33/.test(els['aws-spend-summary'].innerHTML));
-check('прогноз и прошлый месяц мелко', /muted[^>]*>monthly bill · this month · forecast \$0\.37 · last month \$1\.05/.test(els['aws-spend-summary'].innerHTML));
+// 04.12.2026 (этап 3 кошелька): прогноз и прошлый месяц — в раскрытии строками, в заголовке — имя и подпись
+check('прогноз и прошлый месяц — в раскрытии', els['aws-spend-bar'].innerHTML.includes('Forecast for the month')
+  && els['aws-spend-bar'].innerHTML.includes('$0.37') && els['aws-spend-bar'].innerHTML.includes('$1.05')
+  && !/forecast/.test(els['aws-spend-summary'].innerHTML));
 
 console.log('На что ушло и история:');
 check('группы с подписями', всё.includes('Polivalka devices') && всё.includes('PlantApp') && всё.includes('Shared (PlantApp + Polivalka)'));
