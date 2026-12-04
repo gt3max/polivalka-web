@@ -58,8 +58,8 @@ const стр = id => строки.find(т => т.includes(id));
 check('AWS не дублируется в списке кошельков', строки.length === 6, 'строк: ' + строки.length);
 check('цвет — с сервера (оранжевый у warn)', всё.includes('#ff9800'));
 const правая = т => (т.match(/class="wallet-amount[^"]*"[^>]*>([\s\S]*?)class="chev"/) || [, ''])[1];
-check('сумма — в правом столбике строки, как у AWS', правая(голова(стр('OpenRouter'))).includes('$3.00')
-  && !голова(стр('OpenRouter')).split('wallet-amount')[0].includes('$3.00'));
+check('сумма — в правом столбике строки, как у AWS', правая(голова(стр('OpenRouter'))).includes('$16.58')
+  && !голова(стр('OpenRouter')).split('wallet-amount')[0].includes('$16.58'));
 check('«≈ N mo» в заголовке строки нет', !голова(стр('OpenRouter')).includes('1.5 mo'));
 check('OpenRouter: на счёте, предел ключа, что ограничивает', раскрытие(стр('OpenRouter')).includes('On account')
   && раскрытие(стр('OpenRouter')).includes('$10.50 / $15.00') && раскрытие(стр('OpenRouter')).includes('the key limit'));
@@ -86,8 +86,8 @@ check('Workspace: фунты и цена в месяц (04.12.2026)', голов
 check('Workspace: пояснение оценки — про цену в месяц', раскрытие(стр('Google Workspace')).includes('minus the monthly price'));
 // 04.12.2026 (владелец: «кошелёк не из условностей — это бабло»): в строке — деньги на счёте и сколько Доктор может
 // потратить по пределу ключа; потолки Доктора — в раскрытии сверху.
-check('OpenRouter: в строке деньги на счёте и доступное Доктору', правая(голова(стр('OpenRouter'))).includes('$16.58 on account')
-  && правая(голова(стр('OpenRouter'))).includes('Doctor can spend $3.00'));
+check('OpenRouter: в строке — только деньги на счёте (владелец 04.12)', правая(голова(стр('OpenRouter'))).includes('$16.58')
+  && !голова(стр('OpenRouter')).includes('Doctor can spend') && !голова(стр('OpenRouter')).includes('on account'));
 const ор = раскрытие(стр('OpenRouter'));
 check('OpenRouter: потолки Доктора в раскрытии', ор.includes('Base daily cap') && ор.includes('$1.00')
   && ор.includes('Monthly cap') && ор.includes('$15.00'));
@@ -111,7 +111,7 @@ render({ updated_at: '2026-12-04T12:00:00Z', wallets: [
 ]});
 const всё2 = els['wallets-rows'].innerHTML;
 const голова2 = голова(всё2.split('class="turso-row"')[1]);
-check('предел ключа не ограничивает — одна сумма на счёте', голова2.includes('$15.98 on account') && !голова2.includes('Doctor can spend'));
+check('предел ключа не ограничивает — одна сумма на счёте', голова2.includes('$15.98') && !голова2.includes('Doctor can spend'));
 check('счёт не прочитан — «not readable»', всё2.split('class="turso-row"')[2].includes('not readable'));
 
 // снимка нет и старый снимок — отдельные отрисовки в конце (они перезаписывают заголовок карточки)

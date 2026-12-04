@@ -1963,8 +1963,8 @@ function _walletAmount(w){
   // мешает предел ключа — рядом, сколько Доктор ещё может потратить.
   const d=w.details||{};
   if(d.on_account!==null&&d.on_account!==undefined){
-    const счёт=_wMoney(d.on_account,'USD')+' on account';
-    return d.limit_by==='key' ? счёт+' · Doctor can spend '+_wMoney(b,'USD') : счёт;
+    //: 04.12.2026 (владелец): в строке — только деньги на счёте, без подписей; остальное — в раскрытии
+    return _wMoney(d.on_account,'USD');
   }
   if(w.money) return '≈ '+_wMoney(w.money.balance,w.money.currency);
   if(w.unit==='usd') return _wMoney(b,'USD');
@@ -2007,8 +2007,7 @@ function _walletMore(w){
   if(has(d.daily_cap)) R.push(['Base daily cap <span class="muted">(Doctor, all people; premium ×2)</span>', _wMoney(d.daily_cap,'USD')]);
   if(has(d.monthly_cap)) R.push(['Monthly cap <span class="muted">(Doctor, all people)</span>', _wMoney(d.monthly_cap,'USD')]);
   if(w.kind==='prepaid'){
-    if(has(w.balance)) R.push(has(d.on_account) ? ['Doctor can spend <span class="muted">(less of account and key limit)</span>', _wMoney(w.balance,'USD')]
-      : ['Balance'+(w.estimate||w.money?' (estimate)':''), _walletAmount(w).replace(/^≈ /,'')]);
+    if(has(w.balance)&&!has(d.on_account)) R.push(['Balance'+(w.estimate||w.money?' (estimate)':''), _walletAmount(w).replace(/^≈ /,'')]);
     if(has(w.months_left)) R.push(['Enough for', Number(w.months_left).toFixed(1)+' months']);
     //: 04.12.2026: предоплата с постоянной ценой в месяц (Google Workspace) — цена, а не наш журнал трат
     if(w.price&&w.price.per==='month') R.push(['Price per month', _wMoney(w.price.amount,w.price.currency)]);
