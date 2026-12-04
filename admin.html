@@ -1902,7 +1902,7 @@ async function loadWallets(fresh){
     if(btn){ btn.disabled=false; btn.textContent='↻ Reload'; }
   }
 }
-const _WALLET_CUR={USD:'$',EUR:'€'};
+const _WALLET_CUR={USD:'$',EUR:'€',GBP:'£'};
 function _wMoney(v,cur){ return (_WALLET_CUR[cur]||'')+Number(v).toFixed(2)+(_WALLET_CUR[cur]?'':' '+cur); }
 // Сумма в строке — всегда деньги: кредиты сервер переводит по цене пополнения (`money`), кредиты — в раскрытии.
 function _walletAmount(w){
@@ -1912,6 +1912,7 @@ function _walletAmount(w){
   if(w.money) return '≈ '+_wMoney(w.money.balance,w.money.currency);
   if(w.unit==='usd') return _wMoney(b,'USD');
   if(w.unit==='eur') return (w.estimate?'≈ ':'')+_wMoney(b,'EUR');
+  if(w.unit==='gbp') return (w.estimate?'≈ ':'')+_wMoney(b,'GBP');
   if(w.unit==='searches') return Math.round(b)+' searches left';
   return String(b);
 }
@@ -1939,13 +1940,15 @@ function _moneyLine(l,v,st){
 }
 // Раскрытие кошелька: пояснение одной строкой, дальше суммы столбцом справа, как у AWS.
 function _walletMore(w){
-  const d=w.details||{}, cur=w.money?w.money.currency:(w.unit==='eur'?'EUR':'USD'), R=[];
+  const d=w.details||{}, cur=w.money?w.money.currency:({eur:'EUR',gbp:'GBP'}[w.unit]||'USD'), R=[];
   const has=v=>v!==null&&v!==undefined;
   if(_WALLET_KIND[w.kind]) R.push(['Type', _WALLET_KIND[w.kind][1]]);
   if(w.kind==='prepaid'){
     if(has(w.balance)) R.push(['Balance'+(w.estimate||w.money?' (estimate)':''), _walletAmount(w).replace(/^≈ /,'')]);
     if(has(w.months_left)) R.push(['Enough for', Number(w.months_left).toFixed(1)+' months']);
-    if(has(w.monthly_spend)) R.push(['Spend per month <span class="muted">(90-day average, our journal)</span>',
+    //: 04.12.2026: предоплата с постоянной ценой в месяц (Google Workspace) — цена, а не наш журнал трат
+    if(w.price&&w.price.per==='month') R.push(['Price per month', _wMoney(w.price.amount,w.price.currency)]);
+    else if(has(w.monthly_spend)) R.push(['Spend per month <span class="muted">(90-day average, our journal)</span>',
       w.money?_wMoney(w.money.monthly_spend,cur)+' <span class="muted">('+Number(w.monthly_spend).toFixed(0)+' credits)</span>':_wMoney(w.monthly_spend,cur)]);
   }
   if(w.unit==='credits'&&has(w.balance)){
@@ -1971,7 +1974,7 @@ function _walletMore(w){
   if(w.payer&&w.payer!=='-') R.push(['Paid by', esc(w.payer)]);
   return (w.what?'<div class="muted" style="font-size:12px;margin:0 0 4px 14px">'+esc(w.what)+'</div>':'')
     +R.map(([l,v])=>_moneyLine(l,v)).join('')
-    +(w.estimate?'<div class="muted" style="font-size:12px;margin:4px 0 0 14px">estimate: top-up minus our spend journal — exact balance only in the provider console</div>':'');
+    +(w.estimate?'<div class="muted" style="font-size:12px;margin:4px 0 0 14px">estimate: top-up minus '+(w.price&&w.price.per==='month'?'the monthly price':'our spend journal')+' — exact balance only in the provider console</div>':'');
 }
 const _WALLET_RANK={bad:3,warn:2,unknown:1,ok:0};
 function renderWallets(d){

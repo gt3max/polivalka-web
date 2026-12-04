@@ -43,6 +43,9 @@ render({ updated_at: '2026-11-29T12:00:00Z', wallets: [
   { id: 'serpapi', label: 'SerpAPI', kind: 'free_quota', unit: 'searches', balance: null, state: 'unknown', reason: 'not readable' },
   { id: 'gemini', label: 'Google Cloud — Gemini', kind: 'prepaid', unit: 'eur', balance: 4.6, estimate: true, monthly_spend: 0,
     state: 'ok', reason: 'no spending in the last 3 months' },
+  { id: 'google_workspace', label: 'Google Workspace', kind: 'prepaid', unit: 'gbp', balance: 85.73, estimate: true,
+    monthly_spend: 7, price: { amount: 7, currency: 'GBP', per: 'month' }, state: 'ok', months_left: 12.2,
+    last_top_up: { date: '2026-12-04', amount: 99.99, currency: 'GBP' }, payer: 'Maxim' },
   { id: 'apple_developer', label: 'Apple Developer Program', kind: 'yearly', payer: 'Maria', renews_on: null,
     price: { amount: 99, currency: 'USD' }, state: 'unknown', reason: 'renewal date unknown' },
 ]});
@@ -52,7 +55,7 @@ const голова = т => т.slice(0, т.indexOf('class="more"'));
 const раскрытие = т => т.slice(т.indexOf('class="more"'));
 const стр = id => строки.find(т => т.includes(id));
 
-check('AWS не дублируется в списке кошельков', строки.length === 5, 'строк: ' + строки.length);
+check('AWS не дублируется в списке кошельков', строки.length === 6, 'строк: ' + строки.length);
 check('цвет — с сервера (оранжевый у warn)', всё.includes('#ff9800'));
 const правая = т => (т.match(/class="wallet-amount[^"]*"[^>]*>([\s\S]*?)class="chev"/) || [, ''])[1];
 check('сумма — в правом столбике строки, как у AWS', правая(голова(стр('OpenRouter'))).includes('$3.00')
@@ -77,8 +80,12 @@ check('тип виден в строке: предоплата и подписк
 check('в раскрытии — чем тип отличается', раскрытие(стр('OpenRouter')).includes('stays until spent') && раскрытие(стр('Apple')).includes('expires on the date'));
 check('годовой без даты', голова(стр('Apple')).includes('date unknown') && голова(стр('Apple')).includes('$99.00 / year'));
 check('последнее пополнение', раскрытие(стр('OpenRouter')).includes('Last top-up 2026-10-25'));
+check('Workspace: фунты и цена в месяц (04.12.2026)', голова(стр('Google Workspace')).includes('≈ £85.73')
+  && раскрытие(стр('Google Workspace')).includes('Price per month') && раскрытие(стр('Google Workspace')).includes('£7.00')
+  && раскрытие(стр('Google Workspace')).includes('£99.99') && !раскрытие(стр('Google Workspace')).includes('our journal'));
+check('Workspace: пояснение оценки — про цену в месяц', раскрытие(стр('Google Workspace')).includes('minus the monthly price'));
 const сводка = els['wallets-summary'].innerHTML;
-check('заголовок свёрнутой карточки: точки и худший кошелёк словами', (сводка.match(/●/g) || []).length === 5 && сводка.includes('OpenRouter: enough for 1.5 months'));
+check('заголовок свёрнутой карточки: точки и худший кошелёк словами', (сводка.match(/●/g) || []).length === 6 && сводка.includes('OpenRouter: enough for 1.5 months'));
 const карточка = html.slice(html.indexOf('<div class="card" id="wallets-card">'), html.indexOf('<!-- Modules'));
 check('карточка свёрнута по умолчанию: одна строка-заголовок, всё внутри неё',
   /<div class="turso-row" id="wallets-row"/.test(карточка) && !/id="wallets-row"[^>]*class="[^"]*open/.test(карточка) && карточка.indexOf('id="aws-spend-row"') > карточка.indexOf('class="more"'));
