@@ -11,3 +11,6 @@ lambda/*.zip
 documentation/*.jpg
 documentation/*.png
 documentation/Screenshot*
+
+# IDE settings — not site files (tail 4)
+.idea/
