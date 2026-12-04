@@ -16,9 +16,9 @@
 **Страницы (HTML):**
 - Витрина/вход: `index.html`, `home.html`, `login.html`, `settings.html`, `404.html`, `privacy.html`, `terms.html`
 - Устройства/флот: `fleet.html`, `admin.html`, `online.html`, `ota.html`
-- Управление устройством: `timer.html`, `sensor.html`, `calibration.html`, `device-controller.js`
-- Смежное с аппом: `identify.html`, `trends.html`, `test.html`
-**Логика (JS):** `api-adapter.js` (адаптер к бэкенду, cloud-vs-local режим), `common.js`, `device-controller.js`
+- Управление устройством: `timer.html`, `sensor.html`, `calibration.html`
+- Смежное с аппом: `identify.html`, `trends.html`
+**Логика (JS):** `api-adapter.js` (адаптер к бэкенду, cloud-vs-local режим), `common.js`, `device_parts.js` (правила частей платы для страниц сайта: имена, иконки, питание)
 **Данные:** `data/weekly/*.json` (недельные агрегаты устройств — пишет `polivalka-weekly-aggregator` Lambda)
 **Ассеты:** `*.svg` (favicon, monstera-паттерны)
 **Доки:** `documentation/` — `README.md`, `PRODUCT_EVALUATION_*.md`, `SENSOR_MODE_AUDIT.md`, `PLANT_PROFILE_*.md`.
