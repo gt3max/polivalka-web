@@ -24,7 +24,7 @@ function кусок(нач) {
   return хвост.slice(0, м.index + 3);
 }
 const код = ['const _AWS_STATE_COLOR', 'const _WALLET_CUR', 'function _wMoney', 'function _walletAmount', 'const _WALLET_KIND',
-  'let _WL_OPEN', 'function wlToggle', 'function _wlLine', 'function _wlGroup', 'let _CAPS', 'function _capValue',
+  'let _WL_OPEN', 'let _WL_LAST', 'function wlToggle', 'function _wlLine', 'function _wlGroup', 'let _CAPS', 'function _capValue',
   'function _capsBlock', 'function _walletSpent', 'function _walletMore', 'const _WALLET_RANK', 'function renderWallets']
   .map(кусок).join('\n');
 const els = {};
@@ -61,6 +61,7 @@ const всё = els['wallets-rows'].innerHTML;
 const строки = всё.split('data-wallet="').slice(1);
 const стр = id => строки.find(т => т.startsWith(id + '"')) || '';
 const голова = т => т.slice(0, т.indexOf('wl-more'));
+const стр2 = id => els['wallets-rows'].innerHTML.split('data-wallet="').slice(1).find(т => т.startsWith(id + '"')) || '';
 const раскрытие = т => { const р = т.slice(т.indexOf('wl-more')); const к = р.lastIndexOf('<div class="turso-row'); return к > 0 ? р.slice(0, к) : р; };
 
 // строка
@@ -86,6 +87,28 @@ check('Edit в Limits заметен', ор.includes('✎ Edit'));
 // постоянная цена и подписка
 check('Workspace: на счёте и цена в месяц', раскрытие(стр('google_workspace')).includes('On the account now') && раскрытие(стр('google_workspace')).includes('£7.00'));
 check('домен: продление и кто платит', раскрытие(стр('domain')).includes('Renews') && раскрытие(стр('domain')).includes('2027-11-24') && раскрытие(стр('domain')).includes('Maria'));
+
+// 04.12.2026 (переделка после проверки владельца)
+мир.renderWallets({ updated_at: '2026-12-04T12:00:00Z', wallets: [{ id: 'gemini', label: 'Google Cloud — Gemini', kind: 'prepaid',
+  unit: 'eur', balance: 5, estimate: true, monthly_spend: 0.3, state: 'ok' }] });
+check('нет «Spent per month» (без месяца)', !всё.includes('Spent per month') && !els['wallets-rows'].innerHTML.includes('Spent per month'));
+мир.renderWallets(ДАННЫЕ);
+мир.setCaps(null);
+мир.renderWallets(ДАННЫЕ);
+check('Limits есть и до загрузки потолков', раскрытие(стр2('openrouter')).includes('Limits'));
+мир.setCaps({ ver: 1, log: [], caps: [{ name: 'doctor_day_usd', label: 'AI Doctor — per day', unit: 'usd', wallet: 'openrouter', value: 1, min: 0.5, max: 50 }] });
+мир.renderWallets(ДАННЫЕ);
+check('снимок старого вида обновляется сам (без spent → refresh)', /_WL_AUTOFRESH=true; loadWallets\(true\)/.test(html) && html.includes("!('spent' in w)"));
+check('после загрузки потолков кошелёк перерисовывается', /if\(!document\.querySelector\('\[data-caps-for\] input'\)&&_WL_LAST\) renderWallets\(_WL_LAST\)/.test(html));
+check('тип прижат к сумме справа (одна колонка)', /\.wl-type\{[^}]*text-align:right/.test(html) && /\.wl-cols\{[^}]*margin-left:auto/.test(html));
+
+мир.renderWallets({ updated_at: '2026-12-04T12:00:00Z', wallets: [{ id: 'plantid', label: 'Plant.id', what: 'plant photos', kind: 'prepaid',
+  unit: 'credits', balance: 888, state: 'ok', money: { currency: 'EUR', balance: 53.72 },
+  spent: { this_month: { total: 0.06, before_labels: 0, by: [{ section: 'identifier', section_label: 'Plant identification',
+    purpose: 'voice', purpose_label: 'Paid voice (hard photos)', usd: 0.06, calls: 1, models: [] }] } } }] });
+const пид = раскрытие(стр2('plantid'));
+check('Plant.id: траты раздела — без скобок, «1 call»', пид.includes('Paid voice · 1 call<') && !пид.includes('(hard photos)'));
+мир.renderWallets(ДАННЫЕ);
 
 // свёрнуто и память раскрытого
 check('всё свёрнуто по умолчанию', !всё.includes('turso-row open') && !всё.includes('wl-open'));

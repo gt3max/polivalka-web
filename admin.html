@@ -104,10 +104,10 @@ details[open]>.aws-sum::before{content:'▾'}
 #wallets-row .turso-row:not(.open) .chev, #turso-row .turso-row:not(.open) .chev, #catalog-growth-row .turso-row:not(.open) .chev { transform: none; }
 /* 💳 Wallets по макету (04.12.2026, этап 3): свои классы, один размер шрифта, ровные столбики */
 .wl-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.wl-name{font-size:13px;color:#e8e8f0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-name{font-size:13px;color:#e8e8f0;min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wl-what{font-size:13px}
-.wl-cols{display:flex;align-items:center;flex:0 0 auto}
-.wl-type{width:110px;text-align:left;color:#999;font-size:13px}
+.wl-cols{display:flex;align-items:center;flex:0 0 auto;margin-left:auto}
+.wl-type{width:110px;text-align:right;color:#999;font-size:13px;margin-right:14px}
 .wl-amt{width:150px;text-align:right;font-size:13px}
 .wl-line{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-family:ui-monospace,monospace;padding:2px 0 2px 14px}
 .wl-line .wl-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -1915,7 +1915,12 @@ async function loadWallets(fresh){
   try{
     const res=await fetch(`${API.cloudBase}/admin/wallets`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
-    renderWallets(await res.json());
+    const данные=await res.json();
+    renderWallets(данные);
+    //: 04.12.2026: снимок старого вида (снят до выкладки этапа 3 — без `spent`) — один раз обновить у поставщиков сам
+    if(fresh!==true&&!_WL_AUTOFRESH&&((данные&&данные.wallets)||[]).some(w=>w.kind==='prepaid'&&!('spent' in w))){
+      _WL_AUTOFRESH=true; loadWallets(true); return;
+    }
     loadCaps();
   }catch(e){
     if(el) el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>';
@@ -1933,8 +1938,8 @@ async function loadCaps(){
     const res=await fetch(`${API.cloudBase}/admin/caps`,{headers:API.getAuthHeaders()});
     if(!res.ok) return;
     _CAPS=await res.json();
-    //: правка в работе (поле ввода открыто) — не перерисовывать, иначе Reload сотрёт начатое
-    document.querySelectorAll('[data-caps-for]').forEach(x=>{ if(!x.querySelector('input')) x.innerHTML=_capsBlock(x.getAttribute('data-caps-for')); });
+    //: потолки пришли — перерисовать кошельки (раскрытое помнит `_WL_OPEN`); правка в работе — не трогать
+    if(!document.querySelector('[data-caps-for] input')&&_WL_LAST) renderWallets(_WL_LAST);
   }catch(e){ /* потолки не прочитаны — строки просто не показываются */ }
 }
 function _capValue(c,v){
@@ -2010,6 +2015,7 @@ function _walletAmount(w){
 // те действуют на вложенные и на блоки устройств). Разбор Fable `2026-12-04_wallet_stage3_review.md`.
 const _WALLET_KIND={prepaid:'prepaid',yearly:'subscription',monthly_bill:'monthly bill',free_quota:'free plan'};
 let _WL_OPEN=new Set();
+let _WL_LAST=null, _WL_AUTOFRESH=false;
 function wlToggle(key){
   if(_WL_OPEN.has(key)) _WL_OPEN.delete(key); else _WL_OPEN.add(key);
   const el=document.querySelector?document.querySelector('[data-wl="'+key+'"]'):null;
@@ -2034,7 +2040,7 @@ function _walletSpent(w,cur){
   if(м){
     R.push(_wlLine('Spent this month','<span class="wl-red">'+_wMoney(м.total,cur)+'</span>'));
     for(const r of (м.by||[])){
-      R.push(_wlLine(esc(r.section_label)+' · '+esc(String(r.purpose_label).split(' — ')[0]),'<span class="wl-red">'+_wMoney(r.usd,cur)+'</span>','wl-sub'));
+      R.push(_wlLine(esc(r.section_label)+' · '+esc(String(r.purpose_label).split(' — ')[0].split(' (')[0])+(r.calls!==undefined?' · '+r.calls+(r.calls===1?' call':' calls'):''),'<span class="wl-red">'+_wMoney(r.usd,cur)+'</span>','wl-sub'));
       for(const m of (r.models||[])) R.push(_wlLine(esc(m.model),'<span class="wl-red">'+_wMoney(m.usd,cur)+'</span>','wl-sub2'));
     }
     if(м.before_labels>0) R.push(_wlLine('before labels','<span class="wl-red">'+_wMoney(м.before_labels,cur)+'</span>','wl-sub'));
@@ -2053,30 +2059,31 @@ function _walletMore(w){
     if(w.unit==='credits'&&has(w.balance)) R.push(_wlLine('Credits left',String(Math.round(w.balance)),'wl-sub'));
     if(w.spent) R.push(_walletSpent(w,cur));
     else if(w.price&&w.price.per==='month') R.push(_wlLine('Costs per month','<span class="wl-red">'+_wMoney(w.price.amount,w.price.currency)+'</span>'));
-    else if(has(w.monthly_spend)) R.push(_wlLine('Spent per month','<span class="wl-red">'+(w.money?_wMoney(w.money.monthly_spend,cur):_wMoney(w.monthly_spend,cur))+'</span>'));
   }
   if(w.kind==='yearly'){
     R.push(_wlLine('Renews', w.renews_on?esc(w.renews_on)+(has(w.days_to_renewal)?' · in '+w.days_to_renewal+' days':''):'<span class="muted">date unknown</span>'));
     if(w.price) R.push(_wlLine('Price','<span class="wl-green">'+_wMoney(w.price.amount,w.price.currency)+' / year</span>'));
   }
   if(w.kind==='free_quota') R.push(_wlLine('Left this month', has(w.balance)?String(Math.round(w.balance)):'<span class="muted">not readable</span>'));
+  //: Limits — у кошельков с потолками в реестре; до загрузки потолков — «loading…», потом перерисовка
   const лимиты=_capsBlock(w.id);
-  if(лимиты) R.push(_wlGroup(w.id+':limits','Limits','<div data-caps-for="'+id+'">'+лимиты+'</div>'));
+  if(лимиты||(w.id==='openrouter'||w.id==='plantid')) R.push(_wlGroup(w.id+':limits','Limits','<div data-caps-for="'+id+'">'+(лимиты||_wlLine('<span class="muted">loading…</span>',''))+'</div>'));
   if(has(d.key_limit)) R.push(_wlLine('Key limit','<span class="muted">'+_wMoney(d.key_usage||0,'USD')+' / '+_wMoney(d.key_limit,'USD')+'</span>','wl-grey'));
   const H=[];
-  if(has(d.total_credits)) H.push(_wlLine('Paid in total','<span class="wl-green">'+_wMoney(d.total_credits,'USD')+'</span>'));
-  if(has(d.total_usage)) H.push(_wlLine('Spent in total','<span class="wl-red">'+_wMoney(d.total_usage,'USD')+'</span>'));
+  if(has(d.total_credits)) H.push(_wlLine('Paid in total','<span class="wl-green">'+_wMoney(d.total_credits,'USD')+'</span>','wl-sub'));
+  if(has(d.total_usage)) H.push(_wlLine('Spent in total','<span class="wl-red">'+_wMoney(d.total_usage,'USD')+'</span>','wl-sub'));
   for(const t of (w.top_ups||(w.last_top_up?[w.last_top_up]:[])).slice().reverse()){
     const карта=_wMoney(t.amount,t.currency);
     H.push(_wlLine(esc(t.date)+(t.credited!==undefined?' · card '+карта:''),'<span class="wl-green">'+(t.credited!==undefined?_wMoney(t.credited,t.currency):карта)
-      +(t.credits?' · '+t.credits+' credits':'')+'</span>'));
+      +(t.credits?' · '+t.credits+' credits':'')+'</span>','wl-sub'));
   }
-  if(w.payer&&w.payer!=='-') H.push(_wlLine('Paid by',esc(w.payer)));
+  if(w.payer&&w.payer!=='-') H.push(_wlLine('Paid by',esc(w.payer),'wl-sub'));
   if(H.length) R.push(_wlGroup(w.id+':history','History',H.join('')));
   return R.join('');
 }
 const _WALLET_RANK={bad:3,warn:2,unknown:1,ok:0};
 function renderWallets(d){
+  _WL_LAST=d;
   const el=document.getElementById('wallets-rows');
   if(!el) return;
   const rows=((d&&d.wallets)||[]).filter(w=>w.id!=='aws');   // AWS — своя строка выше
