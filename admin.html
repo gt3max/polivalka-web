@@ -1894,6 +1894,7 @@ async function loadWallets(fresh){
     const res=await fetch(`${API.cloudBase}/admin/wallets`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
     renderWallets(await res.json());
+    loadCaps();
   }catch(e){
     if(el) el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>';
     const sum=document.getElementById('wallets-summary');
@@ -1901,6 +1902,55 @@ async function loadWallets(fresh){
   }finally{
     if(btn){ btn.disabled=false; btn.textContent='↻ Reload'; }
   }
+}
+// 04.12.2026 (кошелёк этап 2): потолки трат разделов — из /admin/caps (не из снимка: снимок до Reload старый, отсюда
+// ложный «значение изменилось»). ✎ шлёт POST; на экране — значение, которое сервер ДЕЙСТВИТЕЛЬНО применяет.
+let _CAPS=null;
+async function loadCaps(){
+  try{
+    const res=await fetch(`${API.cloudBase}/admin/caps`,{headers:API.getAuthHeaders()});
+    if(!res.ok) return;
+    _CAPS=await res.json();
+    document.querySelectorAll('[data-caps-for]').forEach(x=>{ x.innerHTML=_capsBlock(x.getAttribute('data-caps-for')); });
+  }catch(e){ /* потолки не прочитаны — строки просто не показываются */ }
+}
+function _capValue(c,v){
+  if(c.unit==='usd') return '$'+Number(v).toFixed(2);
+  if(c.unit==='x') return '×'+Number(v);
+  return String(Math.round(Number(v)));
+}
+function _capsBlock(walletId){
+  if(!_CAPS||!Array.isArray(_CAPS.caps)) return '';
+  const свои=_CAPS.caps.filter(c=>c.wallet===walletId);
+  if(!свои.length) return '';
+  const имена=new Set(свои.map(c=>c.name));
+  const смена=(_CAPS.log||[]).filter(x=>имена.has(x.name)).slice(-1)[0];
+  return '<div class="mono" style="font-size:13px;margin:6px 0 2px 14px;color:#ccc">Limits</div>'
+    +свои.map(c=>_moneyLine(esc(c.label),'<span id="cap-'+c.name+'">'+_capValue(c,c.value)
+      +' <a href="#" style="color:#8ab4ff;text-decoration:none" onclick="capEdit(\''+c.name+'\');return false;">✎</a></span>')).join('')
+    +(смена?'<div class="muted" style="font-size:12px;margin:2px 0 0 14px">last change: '+esc(смена.by)+' · '+esc(String(смена.at||'').slice(0,16))+' · '+esc(String(смена.from))+' → '+esc(String(смена.to))+'</div>':'');
+}
+function capEdit(name){
+  const c=((_CAPS&&_CAPS.caps)||[]).find(x=>x.name===name); if(!c) return;
+  document.getElementById('cap-'+name).innerHTML='<input id="cap-in-'+name+'" value="'+Number(c.value)+'" style="width:80px"> '
+    +'<button onclick="capSave(\''+name+'\')">Save</button> <span class="muted" style="font-size:12px">'+esc(String(c.min))+'–'+esc(String(c.max))+'</span>';
+}
+async function capSave(name){
+  const c=((_CAPS&&_CAPS.caps)||[]).find(x=>x.name===name); if(!c) return;
+  const ячейка=document.getElementById('cap-'+name);
+  const значение=Number(document.getElementById('cap-in-'+name).value);
+  try{
+    const res=await fetch(`${API.cloudBase}/admin/caps`,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},API.getAuthHeaders()),
+      body:JSON.stringify({name:name,value:значение,ver:_CAPS.ver})});
+    const d=await res.json();
+    if(res.status===200){
+      c.value=d.effective; _CAPS.ver=d.ver;
+      const не_то=Number(d.effective)!==значение;
+      ячейка.innerHTML=(не_то?'<span class="danger">':'')+_capValue(c,d.effective)+(не_то?' (server applies this)</span>':' <span class="ok" style="font-size:12px">saved</span>');
+    }else{
+      ячейка.innerHTML='<span class="danger">'+esc(d.error||('HTTP '+res.status))+'</span>';
+    }
+  }catch(e){ ячейка.innerHTML='<span class="danger">not saved — try again</span>'; }
 }
 const _WALLET_CUR={USD:'$',EUR:'€',GBP:'£'};
 function _wMoney(v,cur){ return (_WALLET_CUR[cur]||'')+Number(v).toFixed(2)+(_WALLET_CUR[cur]?'':' '+cur); }
@@ -1985,6 +2035,7 @@ function _walletMore(w){
   if(w.payer&&w.payer!=='-') R.push(['Paid by', esc(w.payer)]);
   return (w.what?'<div class="muted" style="font-size:12px;margin:0 0 4px 14px">'+esc(w.what)+'</div>':'')
     +R.map(([l,v])=>_moneyLine(l,v)).join('')
+    +'<div data-caps-for="'+esc(w.id)+'">'+_capsBlock(w.id)+'</div>'
     +(w.estimate?'<div class="muted" style="font-size:12px;margin:4px 0 0 14px">estimate: top-up minus '+(w.price&&w.price.per==='month'?'the monthly price':'our spend journal')+' — exact balance only in the provider console</div>':'');
 }
 const _WALLET_RANK={bad:3,warn:2,unknown:1,ok:0};

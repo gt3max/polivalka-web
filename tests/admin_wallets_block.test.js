@@ -22,7 +22,7 @@ function кусок(нач) {
   return хвост.slice(0, м.index + 3);
 }
 const код = ['const _AWS_STATE_COLOR', 'const _WALLET_CUR', 'function _wMoney', 'function _walletAmount', 'const _WALLET_KIND', 'function _walletTail',
-  'function _moneyLine', 'function _walletMore', 'const _WALLET_RANK', 'function renderWallets']
+  'function _moneyLine', 'let _CAPS', 'function _capValue', 'function _capsBlock', 'function _walletMore', 'const _WALLET_RANK', 'function renderWallets']
   .map(кусок).join('\n');
 const els = {};
 const document = { getElementById: id => (els[id] = els[id] || { innerHTML: '', textContent: '' }) };
