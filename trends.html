@@ -4,7 +4,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
 <script src="api-adapter.js?v=68c43f51"></script>
-<script src="device_parts.js?v=b2be69c7"></script>
+<script src="device_parts.js?v=3b65ea13"></script>
 <script src="common.js?v=d84c66da"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <style>
@@ -125,11 +125,11 @@
       <div id="pump-nodata" class="muted" style="display:none;text-align:center;padding:40px">No pump activity in this period</div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0;color:#f57c00">⚡ Pump 2 (J5) Activity</h3>
+      <h3 style="margin-top:0;color:#f57c00">⚡ <span class="p2-name">Pump 2</span> (J5) Activity</h3>
       <div class="chart-container">
         <canvas id="pump2-chart"></canvas>
       </div>
-      <div id="pump2-nodata" class="muted" style="display:none;text-align:center;padding:40px">No Pump 2 activity in this period</div>
+      <div id="pump2-nodata" class="muted" style="display:none;text-align:center;padding:40px">No <span class="p2-name">Pump 2</span> activity in this period</div>
       <div id="pump2-summary" class="stats-grid" style="margin-top:16px">
         <div class="stat-box"><div class="stat-value" id="pump2-count">—</div><div class="stat-label">Events</div></div>
         <div class="stat-box"><div class="stat-value" id="pump2-total-ml">—</div><div class="stat-label">Total ml</div></div>
@@ -285,11 +285,11 @@
           <canvas id="lt-watering-chart"></canvas>
         </div>
         <div id="lt-watering-nodata" class="muted" style="display:none;text-align:center;padding:40px">No watering events in this period</div>
-        <h4 style="margin:16px 0 8px 0;color:#f57c00">⚡ Pump 2 (J5) Events</h4>
+        <h4 style="margin:16px 0 8px 0;color:#f57c00">⚡ <span class="p2-name">Pump 2</span> (J5) Events</h4>
         <div class="chart-container" style="height:250px">
           <canvas id="lt-pump2-chart"></canvas>
         </div>
-        <div id="lt-pump2-nodata" class="muted" style="display:none;text-align:center;padding:40px">No Pump 2 events in this period</div>
+        <div id="lt-pump2-nodata" class="muted" style="display:none;text-align:center;padding:40px">No <span class="p2-name">Pump 2</span> events in this period</div>
       </div>
     </div>
 
@@ -370,6 +370,10 @@ function insertGapsForTimeSeries(sortedData, valueExtractor) {
 }
 
 // mapStateToDisplay() - moved to common.js
+
+// J5's name by its type (tail 2c): stored in the cloud — no command to the board; rule = j5DisplayName (device_parts.js)
+let J5T = null;
+async function loadJ5Type() { try { J5T = (await API.get('/pump2/status')).type || null; } catch (e) {} j5ShowName(J5T); }
 
 // Header updates
 async function updateHeader() {
@@ -1433,7 +1437,7 @@ function renderPump2Chart(events) {
       duration = duration ?? (secMatch ? parseInt(secMatch[1]) : 0);
       volume = volume ?? (volMatch ? parseInt(volMatch[1]) : 0);
     }
-    return { timestamp: e.timestamp, duration: duration || 0, volume: volume || 0, deviceType: e.device_type || 'Pump 2' };
+    return { timestamp: e.timestamp, duration: duration || 0, volume: volume || 0, deviceType: e.device_type || j5DisplayName(J5T) };
   });
 
   chartData.sort((a, b) => a.timestamp - b.timestamp);
@@ -1452,7 +1456,7 @@ function renderPump2Chart(events) {
     type: 'scatter',
     data: {
       datasets: [{
-        label: 'Pump 2 activity',
+        label: j5DisplayName(J5T) + ' activity',
         data: points,
         backgroundColor: '#f57c00',
         borderColor: '#f57c00',
@@ -2386,7 +2390,7 @@ function buildLtPump2Series(weeks) {
   for (const w of weeks) {
     if (w.raw && w.raw.pump2) {
       for (const p of (w.raw.pump2 || [])) {
-        pump2.push({ timestamp: p.ts, volume: p.ml || 0, duration: p.sec || 0, deviceType: p.type || 'Pump 2' });
+        pump2.push({ timestamp: p.ts, volume: p.ml || 0, duration: p.sec || 0, deviceType: p.type || j5DisplayName(J5T) });
       }
     }
   }
@@ -2396,7 +2400,7 @@ function buildLtPump2Series(weeks) {
       let vol = e.volume_ml, sec = e.duration_sec;
       if (vol == null) { const m = (e.message || '').match(/(\d+)\s*ml/i); vol = m ? parseInt(m[1]) : 0; }
       if (sec == null) { const m = (e.message || '').match(/(\d+)\s*s[,)]/i); sec = m ? parseInt(m[1]) : 0; }
-      return { timestamp: e.timestamp, volume: vol || 0, duration: sec || 0, deviceType: e.device_type || 'Pump 2' };
+      return { timestamp: e.timestamp, volume: vol || 0, duration: sec || 0, deviceType: e.device_type || j5DisplayName(J5T) };
     });
   pump2.push(...fromActivity);
   const seen = new Set();
@@ -2416,7 +2420,7 @@ function renderLtPump2Chart(weeks) {
   const weekAnnotations = buildWeekAnnotations(weeks);
   ltPump2Chart = new Chart(canvas.getContext('2d'), {
     type: 'scatter',
-    data: { datasets: [{ label: 'Pump 2 activity', data: points, backgroundColor: '#f57c00', borderColor: '#f57c00', pointRadius: 5, pointHoverRadius: 7, showLine: false }] },
+    data: { datasets: [{ label: j5DisplayName(J5T) + ' activity', data: points, backgroundColor: '#f57c00', borderColor: '#f57c00', pointRadius: 5, pointHoverRadius: 7, showLine: false }] },
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: {
@@ -2580,7 +2584,7 @@ if (IS_CLOUD && DEVICE_ID) {
 
   // Load presets first (for chart axes), then data
   (async () => {
-    await updateHeader(); // calib data ready before charts render
+    await Promise.all([updateHeader(), loadJ5Type()]); // calib data and J5's name ready before charts render
     refreshAll();
     loadLongTermData(); // Load weekly summaries from GitHub
   })();

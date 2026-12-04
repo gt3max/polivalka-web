@@ -45,18 +45,24 @@
     input:checked+.toggle-slider:before{transform:translateX(20px)}
     .no-transition .toggle-slider,.no-transition .toggle-slider:before{transition:none!important}
   </style>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">💤 Standby</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">...</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer" class="active">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container"><div class="card"><h3>Timer Mode</h3><p class="muted">Water on a schedule. Up to 8 schedules for each output: Pump 1 (J4) runs them in Timer mode, Pump 2 (J5) when its Timer switch on the Device page is on.</p><div class="row"><button id="add-schedule-btn" class="primary" onclick="showModalWithCheck()">+ Add Schedule</button><span id="schedule-limit-info" class="muted" style="margin-left:8px"></span></div></div><div class="card"><h3>Active Schedules <span id="schedule-count" class="muted" style="font-weight:400;font-size:14px"></span></h3><div id="schedules-list"><div class="muted">No schedules configured. Click "+ Add Schedule" to create one.</div></div><div id="p1-off-note" class="muted" style="display:none;font-size:12px;margin-top:6px">Pump 1 (J4) Timer is off: its schedules wait until you switch Timer on (Device page, Timer card).</div><div id="p2-off-note" class="muted" style="display:none;font-size:12px;margin-top:6px">Pump 2 (J5) timer is off: its schedules wait until you switch it on (Device page, Timer card).</div></div></div><div id="modal" class="modal"><div class="modal-content"><h3 id="modal-title">Add Schedule</h3><div id="output-row" style="margin:12px 0;display:none"><label>Output</label><br><select id="edit-output" style="font-size:16px;padding:6px"><option value="1">Pump 1 (J4)</option><option value="2">Pump 2 (J5)</option></select></div><div style="margin:12px 0"><label>Time</label><br><span id="edit-time"></span></div><div style="margin:12px 0"><label>Days</label><br><div id="days-selector" style="margin-top:8px"><span class="day-btn" data-day="1">M</span><span class="day-btn" data-day="2">T</span><span class="day-btn" data-day="3">W</span><span class="day-btn" data-day="4">T</span><span class="day-btn" data-day="5">F</span><span class="day-btn" data-day="6">S</span><span class="day-btn" data-day="7">S</span></div><button onclick="selectAllDays()" style="margin-top:8px;font-size:12px">Every day</button><button onclick="selectWeekdays()" style="margin-top:8px;font-size:12px">Weekdays</button></div><div style="margin:12px 0"><label>Duration</label><br><input id="edit-duration" type="number" min="1" max="600" value="30" style="width:100px;text-align:left;font-size:16px"><select id="edit-unit" style="width:100px" onchange="updateDurationLimit()"><option value="sec">seconds</option><option value="min">minutes</option></select><div id="duration-hint" class="muted" style="font-size:11px;margin-top:4px">Max: 10 minutes (600 sec)</div></div><div style="margin:12px 0"><label><input id="edit-enabled" type="checkbox" checked>
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">💤 Standby</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">...</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer" class="active">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container"><div class="card"><h3>Timer Mode</h3><p class="muted">Water on a schedule. Up to 8 schedules for each output: Pump 1 (J4) runs them in Timer mode, <span class="p2-name">Pump 2</span> (J5) when its Timer switch on the Device page is on.</p><div class="row"><button id="add-schedule-btn" class="primary" onclick="showModalWithCheck()">+ Add Schedule</button><span id="schedule-limit-info" class="muted" style="margin-left:8px"></span></div></div><div class="card"><h3>Active Schedules <span id="schedule-count" class="muted" style="font-weight:400;font-size:14px"></span></h3><div id="schedules-list"><div class="muted">No schedules configured. Click "+ Add Schedule" to create one.</div></div><div id="p1-off-note" class="muted" style="display:none;font-size:12px;margin-top:6px">Pump 1 (J4) Timer is off: its schedules wait until you switch Timer on (Device page, Timer card).</div><div id="p2-off-note" class="muted" style="display:none;font-size:12px;margin-top:6px"><span class="p2-name">Pump 2</span> (J5) timer is off: its schedules wait until you switch it on (Device page, Timer card).</div></div></div><div id="modal" class="modal"><div class="modal-content"><h3 id="modal-title">Add Schedule</h3><div id="output-row" style="margin:12px 0;display:none"><label>Output</label><br><select id="edit-output" style="font-size:16px;padding:6px"><option value="1">Pump 1 (J4)</option><option value="2" id="out2-opt">Pump 2 (J5)</option></select></div><div style="margin:12px 0"><label>Time</label><br><span id="edit-time"></span></div><div style="margin:12px 0"><label>Days</label><br><div id="days-selector" style="margin-top:8px"><span class="day-btn" data-day="1">M</span><span class="day-btn" data-day="2">T</span><span class="day-btn" data-day="3">W</span><span class="day-btn" data-day="4">T</span><span class="day-btn" data-day="5">F</span><span class="day-btn" data-day="6">S</span><span class="day-btn" data-day="7">S</span></div><button onclick="selectAllDays()" style="margin-top:8px;font-size:12px">Every day</button><button onclick="selectWeekdays()" style="margin-top:8px;font-size:12px">Weekdays</button></div><div style="margin:12px 0"><label>Duration</label><br><input id="edit-duration" type="number" min="1" max="600" value="30" style="width:100px;text-align:left;font-size:16px"><select id="edit-unit" style="width:100px" onchange="updateDurationLimit()"><option value="sec">seconds</option><option value="min">minutes</option></select><div id="duration-hint" class="muted" style="font-size:11px;margin-top:4px">Max: 10 minutes (600 sec)</div></div><div style="margin:12px 0"><label><input id="edit-enabled" type="checkbox" checked>
 Enabled
 </label></div><div class="row" style="margin-top:16px"><button class="primary" onclick="saveSchedule()">Save</button><button onclick="closeModal()">Cancel</button></div></div></div>
 <script src="api-adapter.js?v=68c43f51"></script>
-<script src="device_parts.js?v=b2be69c7"></script>
+<script src="device_parts.js?v=3b65ea13"></script>
 <script src="common.js?v=d84c66da"></script>
 <script>
 (function(){var d=localStorage.getItem('hdr_did');if(d)document.getElementById('device-id-header').textContent=d;var l=localStorage.getItem('hdr_loc');if(l)document.getElementById('location-text').textContent=l;var r=localStorage.getItem('hdr_room');if(r)document.getElementById('room-text').textContent=r;var c=localStorage.getItem('hdr_cn');if(c)document.getElementById('custom-name-suffix').textContent=c;})();
 let editingId = null;
 let editingOut = 1;
 const outOf = s => (s.output === 2 ? 2 : 1);
-const OUT_NAME = {1: 'Pump 1 (J4)', 2: 'Pump 2 (J5)'};
+// J5's name by its type (tail 2c) — the rule is j5DisplayName, one copy per side (ui_guard.js / device_parts.js)
+let J5T = null, J5T_READ = false;
+const outName = o => o === 2 ? j5DisplayName(J5T) + ' (J5)' : 'Pump 1 (J4)';
+async function loadJ5Type(){ try { const s = await API.get('/pump2/status');   // stored in the cloud: no command to the board
+  J5T = s.type || null; } catch(e) {}
+  J5T_READ = true;
+  j5ShowName(J5T); const o = document.getElementById('out2-opt'); if (o) o.textContent = outName(2); }
 // Firmware 1.1.6+ pushes pump2_timer with its timer config; the cloud returns it with the schedules.
 // No field → older firmware (or not sent yet) → the Pump 2 option stays hidden. No command on page view.
 const P2 = {cap: false, on: null};
@@ -68,6 +74,7 @@ let P1N = 0, P1MODE_T = null, P1STATE_T = null;
 function p1Note(){ const off = P1MODE_T && (P1MODE_T !== 'timer' || P1STATE_T === 'DISABLED');
   document.getElementById('p1-off-note').style.display = (P1N > 0 && off) ? 'block' : 'none'; }
 async function loadSchedules(){
+  if (!J5T_READ) await loadJ5Type();
   try {
     const data = await API.get('/schedules');
     const list = document.getElementById('schedules-list');
@@ -80,7 +87,7 @@ async function loadSchedules(){
 
     // Update counter (8 per output)
     document.getElementById('schedule-count').textContent = P2.cap
-      ? `(Pump 1: ${n1}/${maxSchedules} · Pump 2: ${n2}/${maxSchedules})` : `(${n1}/${maxSchedules})`;
+      ? `(Pump 1: ${n1}/${maxSchedules} · ${j5DisplayName(J5T)}: ${n2}/${maxSchedules})` : `(${n1}/${maxSchedules})`;
     document.getElementById('p2-off-note').style.display = (n2 > 0 && P2.on === false) ? 'block' : 'none';
     P1N = n1; p1Note();
 
@@ -116,7 +123,7 @@ async function loadSchedules(){
                 <span class="toggle-slider"></span>
               </label>
               <span class="schedule-time">${escapeHtml(s.time)}</span>
-              <span class="muted">• ${escapeHtml(durationText)}${P2.cap ? ' · ' + OUT_NAME[out] : ''}</span>
+              <span class="muted">• ${escapeHtml(durationText)}${P2.cap ? ' · ' + escapeHtml(outName(out)) : ''}</span>
             </div>
             <div class="row">
               <button onclick="editSchedule(${Number(s.id)}, ${Number(out)})">Edit</button>
@@ -320,7 +327,7 @@ async function saveSchedule() {
       const usedIds = (data.schedules || []).filter(s => outOf(s) === output).map(s => s.id);
       id = [0,1,2,3,4,5,6,7].find(i => !usedIds.includes(i));
       if (id === undefined) {
-        alert('Maximum 8 schedules for ' + OUT_NAME[output]);
+        alert('Maximum 8 schedules for ' + outName(output));
         return;
       }
     }

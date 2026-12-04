@@ -29,7 +29,11 @@
 
   // ── names ──
   function j5Type(d) { return (d.pump2 && d.pump2.type) || 'Pump'; }
-  function j5Name(d) { var t = j5Type(d); return t === 'Pump' ? 'Pump 2' : t; }
+  // J5's name — ONE copy for the site, byte-equal to the board's components/website/ui_guard.js (checked by
+  // Polivalka scripts/device_contracts_check.py); j5ShowName fills every .p2-name of a page (tail 2c).
+  function j5DisplayName(t) { return !t || t === 'Pump' ? 'Pump 2' : String(t); }
+  function j5ShowName(t) { document.querySelectorAll('.p2-name').forEach(function (e) { e.textContent = j5DisplayName(t); }); return j5DisplayName(t); }
+  function j5Name(d) { return j5DisplayName(j5Type(d)); }
   function j5Icon(d) { return j5Type(d) === 'Pump' ? ICON.pump : ICON.actuator; }
   function title(part, d) {
     switch (part) {
@@ -137,4 +141,6 @@
              PROBE_MAX: PROBE_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = DP;
   root.DP = DP;
+  root.j5DisplayName = j5DisplayName;   // pages call these two directly, as on the board
+  root.j5ShowName = j5ShowName;
 })(typeof window !== 'undefined' ? window : globalThis);
