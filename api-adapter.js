@@ -54,8 +54,13 @@ const Auth = {
     return localStorage.getItem('user_email');
   },
 
-  // Clear all auth data (logout)
-  clear: function() {
+  // Clear all auth data (logout).
+  // 🔴 04.12.2026: the reason is written down — the next «why did the admin panel log me out» is read, not guessed.
+  clear: function(why) {
+    try {
+      localStorage.setItem('auth_cleared', JSON.stringify({
+        at: new Date().toISOString(), why: why || 'logout', page: window.location.pathname }));
+    } catch (e) { /* storage full or blocked — clearing still goes on */ }
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('user_email');
@@ -68,34 +73,80 @@ const Auth = {
     window.location.href = `/login?return=${encodeURIComponent(returnUrl)}`;
   },
 
-  // Refresh access token using refresh token
-  refresh: async function() {
+  // 🔴 04.12.2026 (plantapp documentation/Fable/2026-12-04_admin_login_wallet_review.md): the admin panel left open
+  // overnight showed 401 everywhere by morning. The server never refused (its log: no denials); the SITE erased the
+  // login: any non-2xx of /auth/refresh — and any 401 in API.fetch of a sibling tab (storage is shared) — cleared it.
+  // Now: only a definitive server refusal erases the login; a hiccup (network on wake, 5xx, 429, gateway 401 without
+  // `code`) keeps it and is retried by the next request. And the login slides (`rotate: true`) — it no longer dies
+  // after 30 days.
+  // Definitive refusals — `auth_handler._refresh_denied` codes.
+  FINAL_CODES: ['expired', 'bad_signature', 'wrong_type', 'no_user', 'revoked', 'reused'],
+  // {ok, final, why} of the last refresh: `final` — the login is gone, go to the login page.
+  lastRefresh: { ok: null, final: false, why: '' },
+  _flight: null,
+
+  // One refresh per tab at a time, and one across tabs (navigator.locks): two tabs sending the same old refresh token
+  // after the server rotated it would look like token reuse to the server and kill the session.
+  refresh: function() {
+    if (this._flight) return this._flight;
+    const before = this.getToken();
+    const run = () => this._refreshOnce(before);
+    const locks = (typeof navigator !== 'undefined' && navigator.locks) ? navigator.locks : null;
+    this._flight = Promise.resolve(locks ? locks.request('auth-refresh', run) : run())
+      .then(r => { this._flight = null; return r; }, e => { this._flight = null; throw e; });
+    return this._flight;
+  },
+
+  _refreshOnce: async function(before) {
+    // Another tab refreshed while we waited for the lock — use its token, no network.
+    if (this.getToken() && this.getToken() !== before && !this.isTokenExpired()) {
+      this.lastRefresh = { ok: true, final: false, why: 'another tab refreshed' };
+      return true;
+    }
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) {
+      this.lastRefresh = { ok: false, final: true, why: 'no refresh token' };
+      this._goLoginSoon();
       return false;
     }
-
+    let res;
     try {
-      const res = await fetch(`${API.cloudBase}/auth/refresh`, {
+      res = await fetch(`${API.cloudBase}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken })
+        body: JSON.stringify({ refresh_token: refreshToken, rotate: true })
       });
-
-      if (!res.ok) {
-        this.clear();
-        return false;
-      }
-
-      const data = await res.json();
-      localStorage.setItem('access_token', data.access_token);
-      localStorage.setItem('token_expires', Date.now() + (data.expires_in * 1000));
-      return true;
-
     } catch (err) {
-      console.error('[Auth] Refresh failed:', err);
+      this.lastRefresh = { ok: false, final: false, why: 'network' };
       return false;
     }
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (res.ok && data && data.access_token) {
+      localStorage.setItem('access_token', data.access_token);
+      localStorage.setItem('token_expires', Date.now() + (data.expires_in * 1000));
+      // The server sends a new refresh token about once a week; keep the old one otherwise (never write "undefined").
+      if (typeof data.refresh_token === 'string' && data.refresh_token) {
+        localStorage.setItem('refresh_token', data.refresh_token);
+      }
+      this.lastRefresh = { ok: true, final: false, why: 'refreshed' };
+      return true;
+    }
+    if (res.status === 401 && data && this.FINAL_CODES.includes(data.code)) {
+      this.clear('refresh ' + data.code);
+      this.lastRefresh = { ok: false, final: true, why: 'refresh ' + data.code };
+      this._goLoginSoon();
+      return false;
+    }
+    this.lastRefresh = { ok: false, final: false, why: 'refresh HTTP ' + res.status };
+    return false;
+  },
+
+  // To the login page once per tab, never from a public page (login.html sends a live token on to /fleet — a loop).
+  _goLoginSoon: function() {
+    if (this._leaving || !IS_CLOUD || publicPages.includes(currentPage)) return;
+    this._leaving = true;
+    this.redirectToLogin();
   },
 
   // Logout (call API and clear local)
@@ -111,7 +162,7 @@ const Auth = {
         // Ignore logout errors
       }
     }
-    this.clear();
+    this.clear('logout');
     window.location.href = '/login';
   }
 };
@@ -154,31 +205,25 @@ const API = {
   fetch: async function(path, options = {}) {
     // In Cloud mode, ensure we're logged in (except for auth endpoints)
     if (IS_CLOUD && !path.startsWith('/auth') && Auth.isTokenExpired()) {
-      // Try to refresh token
-      const refreshed = await Auth.refresh();
-      if (!refreshed) {
-        Auth.redirectToLogin();
-        throw new Error('Session expired. Please login again.');
-      }
+      // A hiccup keeps the login and goes on with the old token; only a definitive refusal leaves (refresh does it).
+      await Auth.refresh();
+      if (Auth.lastRefresh.final) throw new Error('Session expired. Please login again.');
     }
 
-    const url = this.getEndpoint(path);
-    const headers = {
-      ...this.getAuthHeaders(),
-      ...(options.headers || {})
-    };
-
-    const response = await fetch(url, {
+    const send = () => fetch(this.getEndpoint(path), {
       ...options,
-      headers,
+      headers: { ...this.getAuthHeaders(), ...(options.headers || {}) },
       cache: 'no-store'
     });
+    let response = await send();
 
-    // Handle 401 Unauthorized
-    if (response.status === 401 && IS_CLOUD) {
-      Auth.clear();
-      Auth.redirectToLogin();
-      throw new Error('Unauthorized. Please login again.');
+    // 401: refresh once and repeat; never erase the login here (04.12.2026 — a sibling tab's 401 erased it)
+    if (response.status === 401 && IS_CLOUD && !path.startsWith('/auth')) {
+      if (await Auth.refresh()) response = await send();
+      if (response.status === 401) {
+        throw new Error(Auth.lastRefresh.final ? 'Session expired. Please login again.'
+                                               : 'Server did not accept the request — try again.');
+      }
     }
 
     if (!response.ok) {
@@ -214,22 +259,20 @@ const API = {
   // Fetch global endpoint (no /device/{id} prefix, e.g. /plants/*)
   fetchGlobal: async function(path, options = {}) {
     if (IS_CLOUD && !path.startsWith('/auth') && Auth.isTokenExpired()) {
-      const refreshed = await Auth.refresh();
-      if (!refreshed) {
-        Auth.redirectToLogin();
-        throw new Error('Session expired. Please login again.');
-      }
+      await Auth.refresh();
+      if (Auth.lastRefresh.final) throw new Error('Session expired. Please login again.');
     }
     const url = IS_CLOUD ? `${this.cloudBase}${path}` : `/api${path}`;
-    const headers = {
-      ...this.getAuthHeaders(),
-      ...(options.headers || {})
-    };
-    const response = await fetch(url, { ...options, headers, cache: 'no-store' });
-    if (response.status === 401 && IS_CLOUD) {
-      Auth.clear();
-      Auth.redirectToLogin();
-      throw new Error('Unauthorized. Please login again.');
+    const send = () => fetch(url, { ...options, headers: { ...this.getAuthHeaders(), ...(options.headers || {}) },
+                                    cache: 'no-store' });
+    let response = await send();
+    // 401: refresh once and repeat; the login is erased only by a definitive refusal inside Auth.refresh (04.12.2026)
+    if (response.status === 401 && IS_CLOUD && !path.startsWith('/auth')) {
+      if (await Auth.refresh()) response = await send();
+      if (response.status === 401) {
+        throw new Error(Auth.lastRefresh.final ? 'Session expired. Please login again.'
+                                               : 'Server did not accept the request — try again.');
+      }
     }
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
@@ -278,12 +321,15 @@ if (IS_CLOUD && !publicPages.includes(currentPage)) {
     console.warn('[API Adapter] Not logged in, redirecting to login');
     Auth.redirectToLogin();
   } else if (Auth.isTokenExpired()) {
-    // Try to refresh token
+    // Refresh; a definitive refusal leads to the login page inside Auth.refresh, a hiccup is retried later (04.12.2026)
     Auth.refresh().then(success => {
-      if (!success) {
-        console.warn('[API Adapter] Token expired and refresh failed');
-        Auth.redirectToLogin();
-      }
+      if (!success) console.warn('[API Adapter] Token refresh did not go through: ' + Auth.lastRefresh.why);
+    });
+  }
+  // Another tab erased the login (definitive refusal or logout) — leave this one too, once.
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', e => {
+      if (e && e.key === 'refresh_token' && !e.newValue) Auth._goLoginSoon();
     });
   }
 }
