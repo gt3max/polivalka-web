@@ -2,7 +2,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=d84c66da"></script>
+<script src="common.js?v=f7036c02"></script>
 <style>
     body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
     .top{position:sticky;top:0;z-index:1000}
@@ -25,9 +25,9 @@
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
   </style>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">💤 Standby</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">...</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online" class="active">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container"><div class="card"><h3>🌐 Online Mode</h3><p class="muted">Connect your Polivalka to home WiFi for internet access and automatic time sync.</p><div style="margin-top:16px"><p><b>Current features:</b></p><ul class="muted"><li>✅ WiFi connection to home/office network</li><li>✅ Automatic time sync via NTP (SNTP)</li><li>✅ Dual connection: accessible on both AP and WiFi simultaneously</li><li>✅ No restart required when switching connections</li><li>🚧 Remote access from anywhere (future)</li><li>🚧 Cloud backup & analytics (future)</li></ul></div><div id="mode-info-box" style="margin-top:16px;padding:12px;background:#fff3cd;border-radius:6px;color:#856404">
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online" class="active">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container"><div class="card"><h3>🌐 Online Mode</h3><p class="muted">Connect your Polivalka to home WiFi for internet access and automatic time sync.</p><div style="margin-top:16px"><p><b>Current features:</b></p><ul class="muted"><li>✅ WiFi connection to home/office network</li><li>✅ Automatic time sync via NTP (SNTP)</li><li>✅ Dual connection: accessible on both AP and WiFi simultaneously</li><li>✅ No restart required when switching connections</li><li>🚧 Remote access from anywhere (future)</li><li>🚧 Cloud backup & analytics (future)</li></ul></div><div id="mode-info-box" style="margin-top:16px;padding:12px;background:#fff3cd;border-radius:6px;color:#856404">
 ℹ️ Currently in <b>AP Connection</b> - your Polivalka creates its own WiFi network for local access.
-</div></div><div class="card"><h3>WiFi Connection</h3><p class="muted">Connect to your home WiFi network for online access</p><div id="wifi-credentials-form"><div style="margin:12px 0"><label style="font-size:16px;font-weight:600">WiFi Network (SSID)</label><br><input id="wifi_ssid" type="text" placeholder="Your WiFi Network Name" style="width:100%;max-width:400px;margin-top:4px;padding:10px;font-size:16px;border:1px solid #ddd;border-radius:6px"></div><div style="margin:12px 0"><label style="font-size:16px;font-weight:600">WiFi Password</label><br><input id="wifi_password" type="password" placeholder="Your WiFi Password" style="width:100%;max-width:400px;margin-top:4px;padding:10px;font-size:16px;border:1px solid #ddd;border-radius:6px"></div><div style="margin:12px 0"><label><input type="checkbox" onclick="togglePassword()"> Show Password</label></div><div id="wifi_errors" style="margin:12px 0;color:#b00;font-size:14px"></div></div><div class="row" style="margin-top:12px"><button id="connect_btn" onclick="connectWiFi()" style="padding:10px 16px;border-radius:8px;border:1px solid #2c5f2d;background:#2c5f2d;color:#fff;cursor:pointer;font-size:14px">Connect to WiFi</button><button id="disconnect_btn" onclick="disconnectWiFi()" style="display:none;padding:10px 16px;border-radius:8px;border:1px solid #b00;background:#b00;color:#fff;cursor:pointer;font-size:14px">Disconnect</button></div><div id="wifi_status" style="margin-top:12px;padding:10px;background:#f5f5f5;border-radius:6px;font-size:14px"></div></div><div class="card"><h3>Connection Info</h3><div style="margin:8px 0"><span class="muted">Connection:</span> <span class="mono" id="conn-mode">AP Only</span></div><div style="margin:8px 0"><span class="muted">Network:</span> <span class="mono" id="conn-network">Polivalka-D4E5F6</span></div><div style="margin:8px 0"><span class="muted">IP Address:</span> <span class="mono" id="device-ip">192.168.4.1</span></div><div style="margin:8px 0"><span class="muted">Cloud:</span> <span class="mono" id="cloud-status">Disconnected</span></div><div style="margin:8px 0"><span class="muted">Firmware:</span> <span class="mono" id="firmware-version">L0-C</span></div></div><div class="card"><h3>📊 Recent Connection Attempts</h3><p class="muted">Last 3 WiFi connection attempts</p><div id="wifi-history-list" style="margin-top:12px"><div style="color:#999;font-size:14px">Loading...</div></div></div></div>
+</div></div><div class="card"><h3>WiFi Connection</h3><p class="muted">Connect to your home WiFi network for online access</p><div id="wifi-credentials-form"><div style="margin:12px 0"><label style="font-size:16px;font-weight:600">WiFi Network (SSID)</label><br><input id="wifi_ssid" type="text" placeholder="Your WiFi Network Name" style="width:100%;max-width:400px;margin-top:4px;padding:10px;font-size:16px;border:1px solid #ddd;border-radius:6px"></div><div style="margin:12px 0"><label style="font-size:16px;font-weight:600">WiFi Password</label><br><input id="wifi_password" type="password" placeholder="Your WiFi Password" style="width:100%;max-width:400px;margin-top:4px;padding:10px;font-size:16px;border:1px solid #ddd;border-radius:6px"></div><div style="margin:12px 0"><label><input type="checkbox" onclick="togglePassword()"> Show Password</label></div><div id="wifi_errors" style="margin:12px 0;color:#b00;font-size:14px"></div></div><div class="row" style="margin-top:12px"><button id="connect_btn" onclick="connectWiFi()" style="padding:10px 16px;border-radius:8px;border:1px solid #2c5f2d;background:#2c5f2d;color:#fff;cursor:pointer;font-size:14px">Connect to WiFi</button><button id="disconnect_btn" onclick="disconnectWiFi()" style="display:none;padding:10px 16px;border-radius:8px;border:1px solid #b00;background:#b00;color:#fff;cursor:pointer;font-size:14px">Disconnect</button></div><div id="wifi_status" style="margin-top:12px;padding:10px;background:#f5f5f5;border-radius:6px;font-size:14px"></div></div><div class="card"><h3>Connection Info</h3><div style="margin:8px 0"><span class="muted">Connection:</span> <span class="mono" id="conn-mode">—</span></div><div style="margin:8px 0"><span class="muted">Network:</span> <span class="mono" id="conn-network">—</span></div><div style="margin:8px 0"><span class="muted">IP Address:</span> <span class="mono" id="device-ip">—</span></div><div style="margin:8px 0"><span class="muted">Cloud:</span> <span class="mono" id="cloud-status">—</span></div><div style="margin:8px 0"><span class="muted">Firmware:</span> <span class="mono" id="firmware-version" data-k="firmware">—</span></div></div><div class="card"><h3>📊 Recent Connection Attempts</h3><p class="muted">Last 3 WiFi connection attempts</p><div id="wifi-history-list" style="margin-top:12px"><div style="color:#999;font-size:14px">Loading...</div></div></div></div>
 <script>
 // Cloud mode detection
 const IS_CLOUD_MODE = window.location.hostname === 'gt3max.github.io' ||
@@ -44,7 +44,7 @@ async function updateBattery(){
     const b = await API.get('/battery/status');
     const el = document.getElementById('battery-status');
     el.textContent = formatBattery(b.percent, b.voltage, batteryOnPower(b)); // РАЗДЕЛ 3
-  } catch(e) { document.getElementById('battery-status').textContent = '⚡ AC'; }
+  } catch(e) { document.getElementById('battery-status').textContent = '🔋 —'; }
 }
 
 async function updateTime(){
@@ -70,7 +70,7 @@ async function updateHeader(){
       const batteryStatus = document.getElementById('battery-status');
       if (s.battery) {
         batteryStatus.textContent = formatBattery(s.battery.percent, s.battery.voltage, batteryOnPower(s.battery)); // РАЗДЕЛ 3
-      } else { batteryStatus.textContent = '⚡ AC'; }
+      } else { batteryStatus.textContent = '🔋 —'; }
     }
 
     // Location, Room, Custom Name
@@ -80,7 +80,7 @@ async function updateHeader(){
     document.getElementById('custom-name-suffix').textContent = customName;
 
     // Mode badge
-    const mode = s.system_state?.mode || 'off';
+    const mode = s.system_state?.mode || '—';
     const mb = document.getElementById('mode-badge');
     mb.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
     mb.className = 'status-badge status-' + mode;
@@ -91,7 +91,7 @@ async function updateHeader(){
     else { ct.textContent = 'Offline'; ct.style.color = '#999'; }
 
     // Header state
-    const rawState = s.system_state?.state || 'OFF';
+    const rawState = s.system_state?.state || '';
     const displayState = mapStateToDisplay(rawState, s.pump_running);
     const headerStateEl = document.getElementById('header-state');
     if (headerStateEl) headerStateEl.textContent = `${displayState.emoji} ${displayState.text}`;
@@ -107,7 +107,7 @@ async function updateOnlineInfo(){
     // Connection Info card - show current connection type
     const connMode = document.getElementById('conn-mode');
     if (s.ap_enabled && s.wifi_connected) {
-      connMode.textContent = 'Dual (AP+STA)';
+      connMode.textContent = 'AP+STA';
     } else if (s.ap_enabled) {
       connMode.textContent = 'AP Only';
     } else if (s.wifi_connected) {
@@ -189,7 +189,7 @@ async function updateOnlineInfo(){
       modeInfoBox.innerHTML += '<b>How to access device:</b><br>';
       modeInfoBox.innerHTML += '<b>1️⃣ Local access (via AP):</b><br>';
       modeInfoBox.innerHTML += '   • You are here: <b>192.168.4.1</b> ✅<br>';
-      modeInfoBox.innerHTML += '   • Connect to AP: <b>' + escapeHtml(s.ap_ssid || 'Polivalka-XXXXXX') + '</b><br>';
+      modeInfoBox.innerHTML += '   • Connect to AP: <b>' + escapeHtml(s.ap_ssid || '—') + '</b><br>';
       modeInfoBox.innerHTML += '   • Password: <b>' + escapeHtml(s.ap_password || 'on the device card') + '</b><br><br>';
 
       modeInfoBox.innerHTML += '<small style="color:#666">💡 This is normal for corporate WiFi networks<br>';
@@ -226,7 +226,7 @@ async function updateOnlineInfo(){
       modeInfoBox.innerHTML += '   • Open: <code style="background:#fff;padding:2px 6px;border-radius:4px">' + escapeHtml(mdnsHostname) + '</code><br><br>';
 
       modeInfoBox.innerHTML += '<small style="color:#666">💡 If AP disappears before you switch:<br>';
-      modeInfoBox.innerHTML += '→ Connect to <b>' + escapeHtml(s.ap_ssid || 'Polivalka-XXXXXX') + '</b> (password: <b>' + escapeHtml(s.ap_password || 'on the device card') + '</b>)<br>';
+      modeInfoBox.innerHTML += '→ Connect to <b>' + escapeHtml(s.ap_ssid || '—') + '</b> (password: <b>' + escapeHtml(s.ap_password || 'on the device card') + '</b>)<br>';
       modeInfoBox.innerHTML += '→ Open 192.168.4.1 in browser</small>';
     }
     // 2.1/2.2 UNKNOWN: Detection in progress (first 60 sec), user on AP
@@ -262,7 +262,7 @@ async function updateOnlineInfo(){
       modeInfoBox.innerHTML += '• <b>Cloud (AWS):</b> Connected ✅<br>';
       modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
 
-      modeInfoBox.innerHTML += '<b>Local access:</b> Connect to AP <b>' + escapeHtml(s.ap_ssid || 'Polivalka-XXXXXX') + '</b> → 192.168.4.1<br><br>';
+      modeInfoBox.innerHTML += '<b>Local access:</b> Connect to AP <b>' + escapeHtml(s.ap_ssid || '—') + '</b> → 192.168.4.1<br><br>';
       modeInfoBox.innerHTML += '<small style="color:#f57c00">💡 APSTA mode will stay active permanently</small>';
     }
     // 2.2.2 OFFICE (AWS Disabled): User on WiFi (not AP), client isolation + AWS failed
@@ -276,7 +276,7 @@ async function updateOnlineInfo(){
       modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
 
       modeInfoBox.innerHTML += '<b>Use AP for local access:</b><br>';
-      modeInfoBox.innerHTML += 'Connect to <b>' + escapeHtml(s.ap_ssid || 'Polivalka-XXXXXX') + '</b> → 192.168.4.1<br><br>';
+      modeInfoBox.innerHTML += 'Connect to <b>' + escapeHtml(s.ap_ssid || '—') + '</b> → 192.168.4.1<br><br>';
 
       modeInfoBox.innerHTML += '<small style="color:#f57c00">💡 APSTA mode will stay active. Cloud will work when AWS reconnects.</small>';
     }
@@ -418,7 +418,7 @@ if (!IS_CLOUD) {
 
 // WiFi connection functionality
 var wifiStatusInterval = null;
-var cachedApSsid = 'Polivalka-XXXXXX';  // Cache AP SSID for disconnect instructions
+var cachedApSsid = '—';  // the board's own WiFi name for the disconnect instructions, never a pattern (tail 3)
 const ON_CARD = 'on the device card';  // board WiFi key hint: it cannot be derived on the site
 var cachedApPassword = ON_CARD;  // Cache AP password for disconnect instructions
 
@@ -815,7 +815,7 @@ if (IS_CLOUD) {
       if (status.battery) {
         batteryStatus.textContent = formatBattery(status.battery.percent, status.battery.voltage, batteryOnPower(status.battery));
       } else {
-        batteryStatus.textContent = '⚡ AC';
+        batteryStatus.textContent = '🔋 —';
       }
 
       // Update header with actual data - location, room, custom name
@@ -827,12 +827,12 @@ if (IS_CLOUD) {
       document.getElementById('custom-name-suffix').textContent = customName;
 
       // Header state
-      const rawState = status.system_state?.state || 'OFF';
+      const rawState = status.system_state?.state || '';
       const displayState = mapStateToDisplay(rawState, status.pump_running);
       document.getElementById('header-state').textContent = `${displayState.emoji} ${displayState.text}`;
 
       // Mode badge
-      const mode = status.system_state?.mode || 'off';
+      const mode = status.system_state?.mode || '—';
       const modeBadge = document.getElementById('mode-badge');
       modeBadge.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
       modeBadge.className = 'status-badge status-' + mode;
@@ -913,9 +913,13 @@ if (IS_CLOUD) {
               <span class="muted">WiFi Signal:</span>
               <span class="mono" style="color:${rssiColor}">${escapeHtml(rssiText)}</span>
             </div>
-            <div style="display:flex;justify-content:space-between;padding:8px 0">
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
               <span class="muted">Last Seen:</span>
               <span class="mono" style="color:${isOnline ? '#0a0' : '#f57c00'}">${lastSeenText}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0">
+              <span class="muted">Firmware:</span>
+              <span class="mono" data-k="firmware">${escapeHtml(status.firmware_version || '—')}</span>
             </div>
           </div>
         </div>
@@ -972,7 +976,7 @@ if (IS_CLOUD) {
           </div>
           <p class="muted">To register this device:</p>
           <ol style="margin:12px 0;padding-left:20px;line-height:1.8">
-            <li>Connect to device AP: <b>${escapeHtml(DEVICE_ID || 'Polivalka-XXXXXX')}</b></li>
+            <li>Connect to device AP: <b>${escapeHtml(DEVICE_ID || '—')}</b></li>
             <li>Password: <b>${ON_CARD}</b></li>
             <li>Open <b>192.168.4.1</b> → Online page</li>
             <li>Connect device to home WiFi</li>

@@ -5,7 +5,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=d84c66da"></script>
+<script src="common.js?v=f7036c02"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <style>
     body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%;background:#fafafa}
@@ -53,7 +53,7 @@
     .tab-content.active{display:block}
 </style>
 </head><body>
-<div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">💤 Standby</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">...</span></div></div></div>
+<div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div>
 <div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends" class="active">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
 
 <div class="container">
@@ -385,14 +385,14 @@ async function updateHeader() {
     if (s.battery) {
       batteryStatus.textContent = formatBattery(s.battery.percent, s.battery.voltage, batteryOnPower(s.battery));
     } else {
-      batteryStatus.textContent = '⚡ AC';
+      batteryStatus.textContent = '🔋 —';
     }
     if (s.system_state) document.getElementById('location-text').textContent = s.system_state.location || '—';
     if (s.system_state) document.getElementById('room-text').textContent = s.system_state.room || '—';
     const customName = deviceDisplayName(s.system_state?.device_name);
     document.getElementById('custom-name-suffix').textContent = customName;
 
-    const mode = s.system_state?.mode || 'off';
+    const mode = s.system_state?.mode || '—';
     const modeBadge = document.getElementById('mode-badge');
     modeBadge.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
     modeBadge.className = 'status-badge status-' + mode;
@@ -406,7 +406,7 @@ async function updateHeader() {
     else { ct.textContent = 'Offline'; ct.style.color = '#999'; }
 
     // Header state
-    const rawState = s.system_state?.state || 'OFF';
+    const rawState = s.system_state?.state || '';
     const displayState = mapStateToDisplay(rawState, s.pump_running);
     const headerStateEl = document.getElementById('header-state');
     if (headerStateEl) headerStateEl.textContent = `${displayState.emoji} ${displayState.text}`;
@@ -417,7 +417,7 @@ async function updateBattery() {
   try {
     const b = await API.get('/battery/status');
     document.getElementById('battery-status').textContent = formatBattery(b.percent, b.voltage, batteryOnPower(b)); // РАЗДЕЛ 3
-  } catch(e) { document.getElementById('battery-status').textContent = '⚡ AC'; }
+  } catch(e) { document.getElementById('battery-status').textContent = '🔋 —'; }
 }
 
 async function updateTime() {

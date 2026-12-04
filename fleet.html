@@ -3,7 +3,7 @@
 <head>
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=d84c66da"></script>
+<script src="common.js?v=f7036c02"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -277,19 +277,19 @@
     <!-- Stats Dashboard -->
     <div class="stats-row">
       <div class="stat-card">
-        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-value" id="stat-total">—</div>
         <div class="stat-label">Total Devices</div>
       </div>
       <div class="stat-card">
-        <div class="stat-value ok" id="stat-online">0</div>
+        <div class="stat-value ok" id="stat-online">—</div>
         <div class="stat-label">Online</div>
       </div>
       <div class="stat-card">
-        <div class="stat-value warning" id="stat-warnings">0</div>
+        <div class="stat-value warning" id="stat-warnings">—</div>
         <div class="stat-label">Warnings</div>
       </div>
       <div class="stat-card">
-        <div class="stat-value" style="color:#1976d2" id="stat-watering">0</div>
+        <div class="stat-value" style="color:#1976d2" id="stat-watering">—</div>
         <div class="stat-label">Watering Now</div>
       </div>
     </div>
@@ -413,7 +413,7 @@ function fleetFlow(d) {
   // the board's own effective flow (speed and the calibration's speed included); older firmware: the old formula
   if (d.effective_ml_per_sec !== undefined && d.effective_ml_per_sec !== null) return d.effective_ml_per_sec;
   const c = d.pump_calibration;
-  return (typeof c === 'number' && c > 0) ? c * (d.pump_speed || 100) / 100 : null;
+  return (typeof c === 'number' && c > 0 && typeof d.pump_speed === 'number') ? c * d.pump_speed / 100 : null;   // unknown speed: no estimate (tail 3)
 }
 function fleetModel(d, isOnline) {
   const lvl = d.level || null;
@@ -447,8 +447,8 @@ let currentView = 'list'; // 'cards' or 'list' (default: list for mobile-first)
 // F8: water estimate from the DEVICE's calibration only; none → "—", never a default rate
 function waterEstimate(device, sec) {
   const c = device.pump_calibration;
-  if (typeof c !== 'number' || !(c > 0)) return '—';
-  return (sec * c * (device.pump_speed || 100) / 100).toFixed(0);
+  if (typeof c !== 'number' || !(c > 0) || typeof device.pump_speed !== 'number') return '—';   // unknown speed: — (tail 3)
+  return (sec * c * device.pump_speed / 100).toFixed(0);
 }
 let maxWateringTime = 60;   // seconds default
 let pumpRunningDevices = new Set();  // Track which devices have pump running
@@ -976,7 +976,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
     'sensor': '💧 Sensor',
     'off': '✋ Manual (legacy)'  // Should not happen (Lambda transforms off→manual), but graceful fallback
   };
-  const modeName = modeMap[device.mode] || '❓ Unknown';
+  const modeName = modeMap[device.mode] || '—';
   const modeBadgeCompact = modeName ? `<span data-k="mode" class="mode-badge mode-${escapeHtml(device.mode)}" style="font-size:11px;padding:2px 6px">${modeName}</span>` : '';
 
   // Automation control - use controller_enabled, not just mode!
@@ -1009,13 +1009,15 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         </label>
       </span>`;
   } else {
-    const automationText = controllerEnabled && device.mode === 'timer' ? '✅ Auto ON (Timer)' : '⭕ Auto OFF';
+    // tail 3: unknown mode / controller → "—", not a made-up "Auto OFF"
+    const automationText = !device.mode || typeof device.controller_enabled !== 'boolean' ? '—'
+      : controllerEnabled && device.mode === 'timer' ? '✅ Auto ON (Timer)' : '⭕ Auto OFF';
     const automationColor = controllerEnabled && device.mode === 'timer' ? '#0a0' : '#999';
     automationControl = `<span class="automation-control" style="color:${automationColor};font-weight:600">${automationText}</span>`;
   }
 
   // Determine actual state using mapStateToDisplay for consistent UX
-  const rawState = !controllerEnabled ? 'DISABLED' : (device.state || 'STANDBY');
+  const rawState = device.controller_enabled === false ? 'DISABLED' : (device.state || '');   // unknown → "—" (tail 3)
   const displayState = mapStateToDisplay(rawState, device.pump_running);
   const stateText = `${displayState.emoji} ${displayState.text}`;
   const stateColor = displayState.color;
@@ -1032,13 +1034,16 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   const p7 = j7Pct(device), p6 = j6Pct(device);
   // Pump 1: Running = the output is on (same source as the State badge and the Start button timer);
   // the board cannot sense whether a pump is plugged in (no current measurement, HARDWARE.md §2)
-  const pump1State = !isOnline ? '—' : ((device.pump_running || pumpRunningDevices.has(device.device_id)) ? 'Running' : 'Standby');
+  // tail 3: the board did not say whether the pump runs → "—" (the same rule as device_parts.js pumpState)
+  const pump1State = !isOnline ? '—' : pumpRunningDevices.has(device.device_id) || device.pump_running === true ? 'Running'
+    : device.pump_running === false ? 'Standby' : '—';
   // J5: name by type (as on the Device page); a valve shows no state (normally open or closed is unknown);
   // only a pump or a valve forms a watering pair with J6
   const j5Type = device.pump2_type || 'Pump';
   const j5Name = pumpLabel(device.device_id, 2);
   const waterJ5 = j5Type === 'Pump' || j5Type === 'Valve';
-  const j5State = j5Type === 'Valve' ? '' : ': ' + (!isOnline ? '—' : ((device.pump2_running || pumpRunningDevices.has(pumpKey(device.device_id, 2))) ? 'Running' : 'Standby'));
+  const j5State = j5Type === 'Valve' ? '' : ': ' + (!isOnline ? '—' : (pumpRunningDevices.has(pumpKey(device.device_id, 2)) || device.pump2_running === true ? 'Running'
+    : device.pump2_running === false ? 'Standby' : '—'));
   // Level switch J8 (owner 29.11.2026): water green / no water red; no switch or old firmware or unknown → "—"
   const lvl = device.level || null;
   const lvlLastRead = lvl && lvl.sig === -1 && lvl.liquid >= 0 ? ' (last read)' : '';
@@ -1210,7 +1215,7 @@ function createDeviceCard(device) {
 
   // State and automation for Cards (same logic as List)
   const cardControllerEnabled = device.controller_enabled === true;
-  const cardRawState = !cardControllerEnabled ? 'DISABLED' : (device.state || 'STANDBY');
+  const cardRawState = device.controller_enabled === false ? 'DISABLED' : (device.state || '');   // unknown → "—" (tail 3)
   const cardDisplayState = mapStateToDisplay(cardRawState, device.pump_running);
   const cardStateText = `${cardDisplayState.emoji} ${cardDisplayState.text}`;
   const cardStateColor = cardDisplayState.color;
@@ -1480,8 +1485,8 @@ async function refreshSensor(deviceId) {
       // Mode and state - only update if present
       if (result.mode) device.mode = result.mode;
       if (result.state) device.state = result.state;
-      // Recalculate controller_enabled based on new state (same logic as get_devices)
-      device.controller_enabled = device.state !== 'DISABLED';
+      // Recalculate controller_enabled based on new state (same logic as get_devices); unknown state → unknown
+      if (device.state) device.controller_enabled = device.state !== 'DISABLED';
       if (result.pump_running !== undefined) device.pump_running = result.pump_running;
       // Battery: update percent + charging from command response
       // Firmware bug (percent=0 with high voltage) is filtered server-side in normalize_flat_response()
@@ -1552,8 +1557,8 @@ async function refreshSensorSilent(deviceId) {
       // Mode and state - only update if present
       if (result.mode) device.mode = result.mode;
       if (result.state) device.state = result.state;
-      // Recalculate controller_enabled based on new state (same logic as get_devices)
-      device.controller_enabled = device.state !== 'DISABLED';
+      // Recalculate controller_enabled based on new state (same logic as get_devices); unknown state → unknown
+      if (device.state) device.controller_enabled = device.state !== 'DISABLED';
       if (result.pump_running !== undefined) device.pump_running = result.pump_running;
       // Battery: update percent + charging from command response
       if (result.battery) {
@@ -1868,10 +1873,10 @@ async function bulkAction(action) {
         if (result.sensor2_percent_float !== undefined) device.sensor2_percent_float = result.sensor2_percent_float;
         fixSensors(device);
         // Mode and state
-        device.mode = result.mode || device.mode || 'manual';
-        device.state = result.state || device.state || 'DISABLED';
+        device.mode = result.mode || device.mode;     // unknown stays unknown (tail 3)
+        device.state = result.state || device.state;
         // Recalculate controller_enabled based on new state
-        device.controller_enabled = device.state !== 'DISABLED';
+        if (device.state) device.controller_enabled = device.state !== 'DISABLED';
         if (result.pump_running !== undefined) device.pump_running = result.pump_running;
         // Battery: update percent + charging + on_power + voltage from command response
         if (result.battery) {

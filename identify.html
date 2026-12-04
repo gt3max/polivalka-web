@@ -12,7 +12,7 @@
 </script>
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=d84c66da"></script>
+<script src="common.js?v=f7036c02"></script>
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -132,12 +132,12 @@
   <div>
     <h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1>
     <div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div>
-    <div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">💤 Standby</span></div>
+    <div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div>
   </div>
   <div class="header-info">
     <div id="header-time" class="mono" style="font-size:11px">--:--</div>
     <div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div>
-    <div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">...</span></div>
+    <div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div>
   </div>
 </div>
 <div class="nav">
@@ -443,7 +443,7 @@ async function updateStatus() {
     if (s.battery) {
       batteryStatus.textContent = formatBattery(s.battery.percent, s.battery.voltage, batteryOnPower(s.battery));
     } else {
-      batteryStatus.textContent = '⚡ AC';
+      batteryStatus.textContent = '🔋 —';
     }
 
     // Device ID
@@ -464,12 +464,12 @@ async function updateStatus() {
     document.getElementById('custom-name-suffix').textContent = customName;
 
     // State
-    const rawState = s.system_state?.state || 'OFF';
+    const rawState = s.system_state?.state || '';
     const displayState = mapStateToDisplay(rawState, s.pump_running);
     document.getElementById('header-state').textContent = `${displayState.emoji} ${displayState.text}`;
 
     // Mode badge
-    const mode = s.system_state?.mode || 'off';
+    const mode = s.system_state?.mode || '—';
     const modeBadge = document.getElementById('mode-badge');
     modeBadge.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
     modeBadge.className = 'status-badge status-' + mode;

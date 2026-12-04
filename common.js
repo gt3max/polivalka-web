@@ -80,6 +80,7 @@ function mapStateToDisplay(state, pumpRunning = false) {
     return { text: 'Watering', emoji: '💧', color: '#1976d2', bg: '#e3f2fd' };
   }
 
+  if (!s) return { text: '—', emoji: '', color: '#666', bg: '#f5f5f5' };   // no state from the board: no data, not "Standby" (tail 3)
   return { text: 'Standby', emoji: '💤', color: '#666', bg: '#f5f5f5' };
 }
 
@@ -342,14 +343,14 @@ function updateHeaderFromStatus(status) {
     if (status.battery) {
       batteryEl.textContent = formatBattery(status.battery.percent, status.battery.voltage, batteryOnPower(status.battery));
     } else {
-      batteryEl.textContent = '⚡ AC';
+      batteryEl.textContent = '🔋 —';
     }
   }
 
   // State
   const headerStateEl = document.getElementById('header-state');
   if (headerStateEl) {
-    const rawState = status.system_state?.state || 'OFF';
+    const rawState = status.system_state?.state || '';
     const displayState = mapStateToDisplay(rawState, status.pump_running);
     headerStateEl.textContent = `${displayState.emoji} ${displayState.text}`;
   }

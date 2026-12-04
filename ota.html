@@ -2,7 +2,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=d84c66da"></script>
+<script src="common.js?v=f7036c02"></script>
 <style>
     body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
     .top{position:sticky;top:0;z-index:1000}
@@ -37,7 +37,7 @@
     .progress-fill{height:100%;background:#2c5f2d;transition:width 0.3s;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600}
     .warning-box{background:#fff3cd;padding:12px;border-radius:8px;font-size:13px;color:#856404;border:1px solid #ffc107}
 </style>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">💤 Standby</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">...</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota" class="active">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container">
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota" class="active">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container">
 
 <div class="card">
 <h3>🔄 OTA Firmware Update</h3>
@@ -90,7 +90,7 @@ async function loadHeaderData() {
     if (s.battery) {
       batteryEl.textContent = formatBattery(s.battery.percent, s.battery.voltage, batteryOnPower(s.battery));
     } else {
-      batteryEl.textContent = '⚡ AC';
+      batteryEl.textContent = '🔋 —';
     }
 
     // Location/Room
@@ -102,7 +102,7 @@ async function loadHeaderData() {
     document.getElementById('custom-name-suffix').textContent = customName;
 
     // Mode badge
-    const mode = s.system_state?.mode || 'off';
+    const mode = s.system_state?.mode || '—';
     const modeBadge = document.getElementById('mode-badge');
     modeBadge.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
     modeBadge.className = 'status-badge status-' + mode;
@@ -118,7 +118,7 @@ async function loadHeaderData() {
     }
 
     // State
-    const rawState = s.system_state?.state || 'OFF';
+    const rawState = s.system_state?.state || '';
     const displayState = mapStateToDisplay(rawState, s.pump_running);
     document.getElementById('header-state').textContent = `${displayState.emoji} ${displayState.text}`;
 
