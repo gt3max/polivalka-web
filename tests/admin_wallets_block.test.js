@@ -36,7 +36,7 @@ render({ updated_at: '2026-11-29T12:00:00Z', wallets: [
     months_left: 1.5, reason: 'enough for 1.5 months', payer: 'Maxim',
     last_top_up: { date: '2026-10-25', amount: 18.84, currency: 'USD' },
     details: { usage_daily: 0.01, usage_weekly: 0.05, usage_monthly: 0.2, total_credits: 37.2, total_usage: 34.2,
-      on_account: 16.58, key_limit: 15, key_usage: 10.5, key_remaining: 4.5, limit_by: 'key' } },
+      on_account: 16.58, key_limit: 15, key_usage: 10.5, key_remaining: 4.5, limit_by: 'key', daily_cap: 1, monthly_cap: 15 } },
   { id: 'plantid', label: 'Plant.id', kind: 'prepaid', unit: 'credits', balance: 888, monthly_spend: 0, state: 'ok',
     reason: 'no spending in the last 3 months', money: { currency: 'EUR', per_unit: 0.0605, balance: 53.72, monthly_spend: 0 },
     details: { used_total: 112, limit_total: 1000 }, last_top_up: { date: '2026-04-06', amount: 60.5, currency: 'EUR', credits: 1000 } },
@@ -84,6 +84,15 @@ check('Workspace: фунты и цена в месяц (04.12.2026)', голов
   && раскрытие(стр('Google Workspace')).includes('Price per month') && раскрытие(стр('Google Workspace')).includes('£7.00')
   && раскрытие(стр('Google Workspace')).includes('£99.99') && !раскрытие(стр('Google Workspace')).includes('our journal'));
 check('Workspace: пояснение оценки — про цену в месяц', раскрытие(стр('Google Workspace')).includes('minus the monthly price'));
+// 04.12.2026 (владелец: «кошелёк не из условностей — это бабло»): в строке — деньги на счёте и сколько Доктор может
+// потратить по пределу ключа; потолки Доктора — в раскрытии сверху.
+check('OpenRouter: в строке деньги на счёте и доступное Доктору', правая(голова(стр('OpenRouter'))).includes('$16.58 on account')
+  && правая(голова(стр('OpenRouter'))).includes('Doctor can spend $3.00'));
+const ор = раскрытие(стр('OpenRouter'));
+check('OpenRouter: потолки Доктора в раскрытии', ор.includes('Base daily cap') && ор.includes('$1.00')
+  && ор.includes('Monthly cap') && ор.includes('$15.00'));
+check('OpenRouter: «на счёте» — выше остальных строк раскрытия', ор.indexOf('On account') > -1
+  && ор.indexOf('On account') < ор.indexOf('Key limit') && ор.indexOf('On account') < ор.indexOf('Spend per month'));
 const сводка = els['wallets-summary'].innerHTML;
 check('заголовок свёрнутой карточки: точки и худший кошелёк словами', (сводка.match(/●/g) || []).length === 6 && сводка.includes('OpenRouter: enough for 1.5 months'));
 const карточка = html.slice(html.indexOf('<div class="card" id="wallets-card">'), html.indexOf('<!-- Modules'));
@@ -92,6 +101,18 @@ check('карточка свёрнута по умолчанию: одна ст�
 check('вложенные строки раскрываются сами, не вместе с карточкой', html.includes('#wallets-row .turso-row:not(.open) .more, #turso-row .turso-row:not(.open) .more'));
 check('страница зовёт /admin/wallets', html.includes('/admin/wallets'));
 check('старого кошелька в строке учётки нет — указатель на блок', !html.includes('/admin/finance/balances') && html.includes('see <b>💳 Wallets</b>'));
+
+// OpenRouter без предела ключа и без ответа о счёте — одна сумма / «not readable» (04.12.2026)
+render({ updated_at: '2026-12-04T12:00:00Z', wallets: [
+  { id: 'openrouter', label: 'OpenRouter', kind: 'prepaid', unit: 'usd', balance: 15.98, state: 'ok',
+    details: { on_account: 15.98, limit_by: 'account' } },
+  { id: 'plantid', label: 'Plant.id', kind: 'prepaid', unit: 'usd', balance: null, state: 'unknown',
+    details: { on_account: null } },
+]});
+const всё2 = els['wallets-rows'].innerHTML;
+const голова2 = голова(всё2.split('class="turso-row"')[1]);
+check('предел ключа не ограничивает — одна сумма на счёте', голова2.includes('$15.98 on account') && !голова2.includes('Doctor can spend'));
+check('счёт не прочитан — «not readable»', всё2.split('class="turso-row"')[2].includes('not readable'));
 
 // снимка нет и старый снимок — отдельные отрисовки в конце (они перезаписывают заголовок карточки)
 render({ has_data: false, wallets: [], updated_at: null });

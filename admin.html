@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Admin</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="api-adapter.js?v=76319a08"></script>
+<script src="api-adapter.js?v=78b94101"></script>
 <!-- 🔴 Одна дверь для всех запросов панели: обновляет токен до запроса и
      один раз повторяет при 401. Без неё панель умирала через час — сорок
      обращений здесь идут мимо обёртки `API.fetch`, где живёт обновление.
@@ -1909,6 +1909,13 @@ function _walletAmount(w){
   const b=w.balance;
   if(w.kind==='yearly') return w.price ? _wMoney(w.price.amount,w.price.currency)+' / year' : '';
   if(b===null||b===undefined) return 'not readable';
+  // 04.12.2026 (владелец: «кошелёк не из условностей — это бабло»): деньги на счёте видны в строке; если тратить
+  // мешает предел ключа — рядом, сколько Доктор ещё может потратить.
+  const d=w.details||{};
+  if(d.on_account!==null&&d.on_account!==undefined){
+    const счёт=_wMoney(d.on_account,'USD')+' on account';
+    return d.limit_by==='key' ? счёт+' · Doctor can spend '+_wMoney(b,'USD') : счёт;
+  }
   if(w.money) return '≈ '+_wMoney(w.money.balance,w.money.currency);
   if(w.unit==='usd') return _wMoney(b,'USD');
   if(w.unit==='eur') return (w.estimate?'≈ ':'')+_wMoney(b,'EUR');
@@ -1943,8 +1950,15 @@ function _walletMore(w){
   const d=w.details||{}, cur=w.money?w.money.currency:({eur:'EUR',gbp:'GBP'}[w.unit]||'USD'), R=[];
   const has=v=>v!==null&&v!==undefined;
   if(_WALLET_KIND[w.kind]) R.push(['Type', _WALLET_KIND[w.kind][1]]);
+  // 04.12.2026: сначала деньги и что их ограничивает — счёт, предел ключа, потолки Доктора; потом остальное
+  if(has(d.on_account)) R.push(['On account', _wMoney(d.on_account,'USD')]);
+  if(has(d.key_limit)) R.push(['Key limit', _wMoney(d.key_usage||0,'USD')+' / '+_wMoney(d.key_limit,'USD')
+    +(has(d.key_remaining)?' <span class="muted">('+_wMoney(d.key_remaining,'USD')+' left)</span>':'')]);
+  if(has(d.daily_cap)) R.push(['Base daily cap <span class="muted">(Doctor, all people; premium ×2)</span>', _wMoney(d.daily_cap,'USD')]);
+  if(has(d.monthly_cap)) R.push(['Monthly cap <span class="muted">(Doctor, all people)</span>', _wMoney(d.monthly_cap,'USD')]);
   if(w.kind==='prepaid'){
-    if(has(w.balance)) R.push(['Balance'+(w.estimate||w.money?' (estimate)':''), _walletAmount(w).replace(/^≈ /,'')]);
+    if(has(w.balance)) R.push(has(d.on_account) ? ['Doctor can spend <span class="muted">(less of account and key limit)</span>', _wMoney(w.balance,'USD')]
+      : ['Balance'+(w.estimate||w.money?' (estimate)':''), _walletAmount(w).replace(/^≈ /,'')]);
     if(has(w.months_left)) R.push(['Enough for', Number(w.months_left).toFixed(1)+' months']);
     //: 04.12.2026: предоплата с постоянной ценой в месяц (Google Workspace) — цена, а не наш журнал трат
     if(w.price&&w.price.per==='month') R.push(['Price per month', _wMoney(w.price.amount,w.price.currency)]);
@@ -1956,9 +1970,6 @@ function _walletMore(w){
     if(has(d.used_total)&&has(d.limit_total)) R.push(['Credits used', d.used_total+' of '+d.limit_total]);
     if(w.money) R.push(['Price', _wMoney(w.money.per_unit*1000,cur)+' / 1000 credits']);
   }
-  if(has(d.on_account)) R.push(['On account', _wMoney(d.on_account,'USD')]);
-  if(has(d.key_limit)) R.push(['Key limit', _wMoney(d.key_usage||0,'USD')+' / '+_wMoney(d.key_limit,'USD')
-    +(has(d.key_remaining)?' <span class="muted">('+_wMoney(d.key_remaining,'USD')+' left)</span>':'')]);
   if(has(d.key_limit_reset)) R.push(['Key limit resets', esc(String(d.key_limit_reset))]);
   if(d.limit_by) R.push(['What limits', d.limit_by==='key'?'<b>the key limit</b> — raise it on OpenRouter':'money on the account']);
   for(const [k,t] of [['usage_daily','today'],['usage_weekly','this week'],['usage_monthly','this month']])
