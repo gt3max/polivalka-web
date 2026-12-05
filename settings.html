@@ -147,20 +147,22 @@ async function saveDeviceInfo(){
 
     if (response.success) {
       // "sent" is not "saved": wait for the board's answer (404 = not answered yet)
-      let ok = false;
+      let ok = false, refused = null;
       if (response.command_id) {
-        for (let i = 0; i < 10 && !ok; i++) {
+        for (let i = 0; i < 10 && !ok && refused === null; i++) {
           await new Promise(r => setTimeout(r, 2000));
           try {
             const c = await API.get(`/command/${response.command_id}`);
-            if (c.status === 'success') ok = true;
-            else if (c.status === 'error') break;
+            if (c.status === 'success' || c.status === 'completed') ok = true;
+            else if (c.status === 'error') refused = c.message || '';   // the board answered and refused (tail 5)
           } catch(e) { /* pending */ }
         }
       } else ok = true;  // older cloud without command_id
       if (ok) {
         alert('Device identity saved!');
         loadAllData(); // Reload to show updated values
+      } else if (refused !== null) {
+        alert('Device refused' + (refused ? ': ' + refused : '') + ' — not saved.');
       } else {
         alert('Device is offline — not saved. Try again when it is online.');
       }

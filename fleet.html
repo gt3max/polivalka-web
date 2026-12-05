@@ -1532,7 +1532,7 @@ async function refreshSensor(deviceId) {
 
   } catch(e) {
     // Show error toast with clear message
-    const errorMsg = e.message.includes('408') || e.message.includes('timeout')
+    const errorMsg = !e.message.startsWith('Device answered') && (e.message.includes('408') || e.message.includes('timeout'))
       ? `⏱️ ${deviceId} не отвечает (offline?)`
       : `❌ ${deviceId}: ${e.message}`;
     showToast(errorMsg, 'error');
