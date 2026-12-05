@@ -1462,6 +1462,52 @@ async function readSensor(deviceId) {
   }
 }
 
+// One copy of "apply a get_status answer to a device" (sub-plan 9, tail R): single Refresh, the silent refresh and
+// Refresh All all use it — before, three copies had drifted (J8, power and Pump 2 missing in one or another).
+function applyStatusReply(device, result) {
+  // Sensor data - ACCEPT null (means sensor disconnected, don't keep stale value)
+  if (result.moisture_pct !== undefined) device.moisture_pct = result.moisture_pct;
+  if (result.adc_raw !== undefined) device.adc_raw = result.adc_raw;
+  if (result.percent_float !== undefined) device.percent_float = result.percent_float;
+  // Sensor2 (J6 capacitive)
+  if (result.sensor2_adc !== undefined) device.sensor2_adc = result.sensor2_adc;
+  if (result.sensor2_percent !== undefined) device.sensor2_percent = result.sensor2_percent;
+  if (result.sensor2_percent_float !== undefined) device.sensor2_percent_float = result.sensor2_percent_float;
+  fixSensors(device);
+  // Mode and state - only update if present; unknown stays unknown (tail 3)
+  if (result.mode) device.mode = result.mode;
+  if (result.state) device.state = result.state;
+  // Recalculate controller_enabled based on new state (same logic as get_devices); unknown state → unknown
+  if (device.state) device.controller_enabled = device.state !== 'DISABLED';
+  if (result.pump_running !== undefined) device.pump_running = result.pump_running;
+  // Battery and power (⚡ = on external power) — filtered server-side in normalize_flat_response()
+  if (result.battery) {
+    if (result.battery.percent !== undefined && result.battery.percent !== null) device.battery_pct = result.battery.percent;
+    if (result.battery.charging !== undefined) device.battery_charging = result.battery.charging;
+    if (result.battery.on_power !== undefined) device.battery_on_power = result.battery.on_power;
+    if (result.battery.voltage !== undefined) device.battery_voltage = result.battery.voltage;
+  }
+  // Pump calibration and speed (for water volume calculation)
+  if (result.pump_calibration !== undefined) device.pump_calibration = result.pump_calibration;
+  if (result.pump_speed !== undefined) device.pump_speed = result.pump_speed;
+  // Pump 2 (second actuator) — independent, nested under result.pump2
+  if (result.pump2) {
+    if (result.pump2.running !== undefined && result.pump2.running !== null) device.pump2_running = result.pump2.running;
+    if (result.pump2.type !== undefined && result.pump2.type !== null) device.pump2_type = result.pump2.type;
+    if (result.pump2.calibration !== undefined && result.pump2.calibration !== null) device.pump2_calibration = result.pump2.calibration;
+    if (result.pump2.speed !== undefined && result.pump2.speed !== null) device.pump2_speed = result.pump2.speed;
+  }
+  // Firmware and restart counters
+  if (result.firmware_version) device.firmware_version = result.firmware_version;
+  if (result.clean_restarts !== undefined) device.clean_restarts = result.clean_restarts;
+  if (result.unexpected_restarts !== undefined) device.unexpected_restarts = result.unexpected_restarts;
+  if (result.reboot_count !== undefined) device.reboot_count = result.reboot_count;
+  if (result.level !== undefined) device.level = result.level;   // level switch (J8): null = not set up
+  if (result.timestamp) device.last_update = result.timestamp;   // the answer's time, never the browser's
+  device.online = true;  // Device responded = online
+  normalizeSensorData(device);  // ADC < 100 = sensor disconnected
+}
+
 async function refreshSensor(deviceId) {
   // Immediate feedback - show loading toast
   showToast(`🔄 Refreshing ${deviceId}...`, 'info');
@@ -1473,50 +1519,7 @@ async function refreshSensor(deviceId) {
     // Update device in allDevices array
     const device = allDevices.find(d => d.device_id === deviceId);
     if (device) {
-      // Sensor data - ACCEPT null (means sensor disconnected, don't keep stale value)
-      if (result.moisture_pct !== undefined) device.moisture_pct = result.moisture_pct;
-      if (result.adc_raw !== undefined) device.adc_raw = result.adc_raw;
-      if (result.percent_float !== undefined) device.percent_float = result.percent_float;
-      // Sensor2 (J6 capacitive)
-      if (result.sensor2_adc !== undefined) device.sensor2_adc = result.sensor2_adc;
-      if (result.sensor2_percent !== undefined) device.sensor2_percent = result.sensor2_percent;
-      if (result.sensor2_percent_float !== undefined) device.sensor2_percent_float = result.sensor2_percent_float;
-      fixSensors(device);
-      // Mode and state - only update if present
-      if (result.mode) device.mode = result.mode;
-      if (result.state) device.state = result.state;
-      // Recalculate controller_enabled based on new state (same logic as get_devices); unknown state → unknown
-      if (device.state) device.controller_enabled = device.state !== 'DISABLED';
-      if (result.pump_running !== undefined) device.pump_running = result.pump_running;
-      // Battery: update percent + charging from command response
-      // Firmware bug (percent=0 with high voltage) is filtered server-side in normalize_flat_response()
-      if (result.battery) {
-        if (result.battery.percent !== undefined && result.battery.percent !== null) {
-          device.battery_pct = result.battery.percent;
-        }
-        if (result.battery.charging !== undefined) {
-          device.battery_charging = result.battery.charging;
-        }
-      }
-      // Pump calibration and speed (for water volume calculation)
-      if (result.pump_calibration !== undefined) device.pump_calibration = result.pump_calibration;
-      if (result.pump_speed !== undefined) device.pump_speed = result.pump_speed;
-      // Pump 2 (second actuator) — independent, nested under result.pump2
-      if (result.pump2) {
-        if (result.pump2.running !== undefined) device.pump2_running = result.pump2.running;
-        if (result.pump2.type !== undefined && result.pump2.type !== null) device.pump2_type = result.pump2.type;
-        if (result.pump2.calibration !== undefined && result.pump2.calibration !== null) device.pump2_calibration = result.pump2.calibration;
-        if (result.pump2.speed !== undefined && result.pump2.speed !== null) device.pump2_speed = result.pump2.speed;
-      }
-      // Firmware and restart counters
-      if (result.firmware_version) device.firmware_version = result.firmware_version;
-      if (result.clean_restarts !== undefined) device.clean_restarts = result.clean_restarts;
-      if (result.unexpected_restarts !== undefined) device.unexpected_restarts = result.unexpected_restarts;
-      if (result.reboot_count !== undefined) device.reboot_count = result.reboot_count;
-      if (result.level !== undefined) device.level = result.level;   // level switch (J8): null = not set up
-      if (result.timestamp) device.last_update = result.timestamp;
-      device.online = true;  // Device responded = online
-      normalizeSensorData(device);  // ADC < 100 = sensor disconnected
+      applyStatusReply(device, result);
 
       // Re-render devices (keeps the search and filters)
       applyFilters();
@@ -1524,7 +1527,7 @@ async function refreshSensor(deviceId) {
 
       // Show success feedback with updated values
       const moistureDisplay = device.moisture_pct !== undefined && device.moisture_pct !== null ? Math.round(device.moisture_pct) + '%' : '—';
-      showToast(`✅ ${deviceId}: ${moistureDisplay} | ${device.state}`, 'success');
+      showToast(`✅ ${deviceId}: ${moistureDisplay} | ${device.state || '—'}`, 'success');
     }
 
   } catch(e) {
@@ -1545,49 +1548,7 @@ async function refreshSensorSilent(deviceId) {
     // Update device in allDevices array
     const device = allDevices.find(d => d.device_id === deviceId);
     if (device) {
-      // Sensor data - ACCEPT null (means sensor disconnected, don't keep stale value)
-      if (result.moisture_pct !== undefined) device.moisture_pct = result.moisture_pct;
-      if (result.adc_raw !== undefined) device.adc_raw = result.adc_raw;
-      if (result.percent_float !== undefined) device.percent_float = result.percent_float;
-      // Sensor2 (J6 capacitive)
-      if (result.sensor2_adc !== undefined) device.sensor2_adc = result.sensor2_adc;
-      if (result.sensor2_percent !== undefined) device.sensor2_percent = result.sensor2_percent;
-      if (result.sensor2_percent_float !== undefined) device.sensor2_percent_float = result.sensor2_percent_float;
-      fixSensors(device);
-      // Mode and state - only update if present
-      if (result.mode) device.mode = result.mode;
-      if (result.state) device.state = result.state;
-      // Recalculate controller_enabled based on new state (same logic as get_devices); unknown state → unknown
-      if (device.state) device.controller_enabled = device.state !== 'DISABLED';
-      if (result.pump_running !== undefined) device.pump_running = result.pump_running;
-      // Battery: update percent + charging from command response
-      if (result.battery) {
-        if (result.battery.percent !== undefined && result.battery.percent !== null) {
-          device.battery_pct = result.battery.percent;
-        }
-        if (result.battery.charging !== undefined) {
-          device.battery_charging = result.battery.charging;
-        }
-      }
-      // Pump calibration and speed (for water volume calculation)
-      if (result.pump_calibration !== undefined) device.pump_calibration = result.pump_calibration;
-      if (result.pump_speed !== undefined) device.pump_speed = result.pump_speed;
-      // Pump 2 (second actuator) — independent, nested under result.pump2
-      if (result.pump2) {
-        if (result.pump2.running !== undefined) device.pump2_running = result.pump2.running;
-        if (result.pump2.type !== undefined && result.pump2.type !== null) device.pump2_type = result.pump2.type;
-        if (result.pump2.calibration !== undefined && result.pump2.calibration !== null) device.pump2_calibration = result.pump2.calibration;
-        if (result.pump2.speed !== undefined && result.pump2.speed !== null) device.pump2_speed = result.pump2.speed;
-      }
-      // Firmware and restart counters
-      if (result.firmware_version) device.firmware_version = result.firmware_version;
-      if (result.clean_restarts !== undefined) device.clean_restarts = result.clean_restarts;
-      if (result.unexpected_restarts !== undefined) device.unexpected_restarts = result.unexpected_restarts;
-      if (result.reboot_count !== undefined) device.reboot_count = result.reboot_count;
-      if (result.level !== undefined) device.level = result.level;   // level switch (J8): null = not set up
-      if (result.timestamp) device.last_update = result.timestamp;
-      device.online = true;  // Device responded = online
-      normalizeSensorData(device);  // ADC < 100 = sensor disconnected
+      applyStatusReply(device, result);
 
       // Re-render devices (will preserve expanded state; keeps the search and filters)
       applyFilters();
@@ -1862,55 +1823,7 @@ async function bulkAction(action) {
       try {
         const result = await API.get(`/device/${device.device_id}/sensor`);
 
-        // Update real-time data from device response
-        // Sensor data - ACCEPT null (means sensor disconnected, don't keep stale value)
-        if (result.moisture_pct !== undefined) device.moisture_pct = result.moisture_pct;
-        if (result.adc_raw !== undefined) device.adc_raw = result.adc_raw;
-        if (result.percent_float !== undefined) device.percent_float = result.percent_float;
-        // Sensor2 (J6 capacitive)
-        if (result.sensor2_adc !== undefined) device.sensor2_adc = result.sensor2_adc;
-        if (result.sensor2_percent !== undefined) device.sensor2_percent = result.sensor2_percent;
-        if (result.sensor2_percent_float !== undefined) device.sensor2_percent_float = result.sensor2_percent_float;
-        fixSensors(device);
-        // Mode and state
-        device.mode = result.mode || device.mode;     // unknown stays unknown (tail 3)
-        device.state = result.state || device.state;
-        // Recalculate controller_enabled based on new state
-        if (device.state) device.controller_enabled = device.state !== 'DISABLED';
-        if (result.pump_running !== undefined) device.pump_running = result.pump_running;
-        // Battery: update percent + charging + on_power + voltage from command response
-        if (result.battery) {
-          if (result.battery.percent !== undefined && result.battery.percent !== null) {
-            device.battery_pct = result.battery.percent;
-          }
-          if (result.battery.charging !== undefined) {
-            device.battery_charging = result.battery.charging;
-          }
-          if (result.battery.on_power !== undefined) {
-            device.battery_on_power = result.battery.on_power;  // РАЗДЕЛ 3 — чтобы ⚡ обновлялась по Refresh All
-          }
-          if (result.battery.voltage !== undefined) {
-            device.battery_voltage = result.battery.voltage;
-          }
-        }
-        // Pump calibration and speed
-        if (result.pump_calibration !== undefined) device.pump_calibration = result.pump_calibration;
-        if (result.pump_speed !== undefined) device.pump_speed = result.pump_speed;
-        // Pump 2 (second actuator) — independent, nested under result.pump2
-        if (result.pump2) {
-          if (result.pump2.running !== undefined) device.pump2_running = result.pump2.running;
-          if (result.pump2.type !== undefined && result.pump2.type !== null) device.pump2_type = result.pump2.type;
-          if (result.pump2.calibration !== undefined && result.pump2.calibration !== null) device.pump2_calibration = result.pump2.calibration;
-          if (result.pump2.speed !== undefined && result.pump2.speed !== null) device.pump2_speed = result.pump2.speed;
-        }
-        // Firmware and restart counters
-        if (result.firmware_version) device.firmware_version = result.firmware_version;
-        if (result.reboot_count !== undefined) device.reboot_count = result.reboot_count;
-        if (result.clean_restarts !== undefined) device.clean_restarts = result.clean_restarts;
-        if (result.unexpected_restarts !== undefined) device.unexpected_restarts = result.unexpected_restarts;
-        device.last_update = result.timestamp || Math.floor(Date.now() / 1000);
-        device.online = true;
-        normalizeSensorData(device);  // ADC < 100 = sensor disconnected
+        applyStatusReply(device, result);
 
         successCount++;
       } catch(e) {
