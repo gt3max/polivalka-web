@@ -2,7 +2,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=f7036c02"></script>
+<script src="common.js?v=fa691822"></script>
 <style>
     body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
     .top{position:sticky;top:0;z-index:1000}
@@ -162,20 +162,27 @@ uploadArea.addEventListener('drop', (e) => {
   }
 });
 
-function showFileInfo(file) {
+let targetVersion = null;   // read from the image itself (otaImageVersion, common.js) — tail 8
+async function showFileInfo(file) {
   document.getElementById('fileName').textContent = file.name;
   document.getElementById('fileSize').textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
-
-  // Parse version from filename: polivalka_v1.0.4.bin -> v1.0.4
-  const versionMatch = file.name.match(/[_-](v\d+\.\d+\.\d+)\.bin$/i);
-  document.getElementById('newVersion').textContent = versionMatch ? versionMatch[1] : 'unknown';
-
+  targetVersion = null;                                    // a second file: no click on the old target (review 8 #3)
+  document.getElementById('uploadBtn').disabled = true;
+  const t = await otaTarget(file);
+  if (file !== selectedFile) return;                       // a newer pick won the race
+  targetVersion = t.version || null;
+  document.getElementById('newVersion').textContent = t.error ? '—' : targetVersion + (t.fromName ? ' (from the file name)' : '');
   document.getElementById('fileInfo').style.display = 'block';
-  document.getElementById('uploadBtn').disabled = false;
+  document.getElementById('uploadBtn').disabled = !targetVersion;
+  if (t.error) showToast(t.error, 'error');
 }
 
 async function startOTA() {
-  if (!selectedFile) return;
+  if (!selectedFile || !targetVersion) return;
+  if ((document.getElementById('current-version').textContent || '') === targetVersion) {
+    showToast(`The device is already on ${targetVersion}`, 'info');   // nothing a version check could prove
+    return;
+  }
 
   console.log('[OTA] Starting OTA update');
   console.log('[OTA] File:', selectedFile.name, 'Size:', selectedFile.size);
@@ -192,77 +199,43 @@ async function startOTA() {
     console.log('[OTA] Firmware uploaded, URL:', firmwareUrl);
 
     updateProgress(50, 'Triggering OTA update...');
-
-    const versionMatch = selectedFile.name.match(/[_-](v\d+\.\d+\.\d+)\.bin$/i);
-    const version = versionMatch ? versionMatch[1] : 'unknown';
-    console.log('[OTA] Triggering OTA with version:', version);
-
-    const result = await API.post('/ota', { url: firmwareUrl, version: version });
-    console.log('[OTA] OTA trigger result:', result);
-
-    updateProgress(60, 'Waiting for device response...');
-
-    // Poll command status — device may reject (battery, pump running, etc.)
+    const target = targetVersion;
+    const before = document.getElementById('current-version').textContent || 'unknown';
+    const result = await API.post('/ota', { url: firmwareUrl, version: target });
     const cmdId = result.command_id;
-    if (cmdId) {
-      let deviceResponse = null;
-      for (let i = 0; i < 15; i++) {
-        await new Promise(r => setTimeout(r, 2000));
-        updateProgress(60 + Math.floor(i * 10 / 15), `Waiting for device response... (${i*2}s)`);
-        try {
-          const cmdResult = await API.get(`/command/${cmdId}`);
-          if (cmdResult.status === 'success') {
-            deviceResponse = {ok: true, msg: cmdResult.result || 'OTA started'};
-            break;
-          } else if (cmdResult.status === 'error') {
-            deviceResponse = {ok: false, msg: cmdResult.message || cmdResult.result || 'Device rejected OTA'};
-            break;
-          }
-        } catch(e) { /* pending, keep polling */ }
-      }
 
-      if (deviceResponse && !deviceResponse.ok) {
-        showToast(`Device rejected OTA: ${deviceResponse.msg}`, 'error');
-        resetOTAForm();
-        return;
-      } else if (deviceResponse && deviceResponse.ok) {
-        // Animate progress during reboot wait (70→93% over 30 seconds)
-        const oldVersion = document.getElementById('current-version').textContent || 'unknown';
-        for (let sec = 0; sec < 30; sec++) {
-          updateProgress(70 + Math.floor(sec * 23 / 30), `Device rebooting... (${30 - sec}s)`);
-          await new Promise(r => setTimeout(r, 1000));
-        }
-        // Verify actual firmware version after reboot (93→100%)
-        let verified = false;
-        for (let attempt = 0; attempt < 4; attempt++) {
-          updateProgress(93 + attempt * 2, `Verifying firmware... (attempt ${attempt + 1}/4)`);
-          try {
-            const timeoutP = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000));
-            const status = await Promise.race([API.get('/sensor'), timeoutP]);
-            const newVer = status.firmware_version || 'unknown';
-            if (newVer !== oldVersion && newVer !== 'unknown') {
-              updateProgress(100, 'Update verified!');
-              document.getElementById('current-version').textContent = newVer;
-              showToast(`Firmware updated: ${oldVersion} → ${newVer}`, 'success');
-              verified = true;
-              break;
-            }
-          } catch(e) { /* device still rebooting */ }
-          if (attempt < 3) await new Promise(r => setTimeout(r, 15000));
-        }
-        if (!verified) {
-          updateProgress(100, 'Update sent');
-          showToast(`OTA accepted but could not verify new version yet. Device may still be rebooting.`, 'warning');
-        }
-        await new Promise(r => setTimeout(r, 2000));
-        resetOTAForm();
-        return;
+    // Watch up to 5 min (tail 8): the device record (/status — no command to the board) and the command row, where
+    // the board writes "success" when it STARTS and "error … OTA failed" later. One verdict: otaVerdict (common.js).
+    const WINDOW = 300, STEP = 10, t0 = Date.now();
+    let now = null, cmd = null, verdict = null;
+    while (!verdict) {
+      const elapsed = (Date.now() - t0) / 1000;
+      const final = elapsed >= WINDOW;
+      try { now = (await API.get('/status')).firmware_version || now; } catch(e) { /* rebooting */ }
+      if (cmdId) { try { cmd = await API.get(`/command/${cmdId}`); } catch(e) { /* not answered yet */ } }
+      verdict = otaVerdict(target, before, now, cmd, final);
+      if (!verdict) {
+        const phase = cmd && cmd.status === 'success' ? 'Device updating' : 'Waiting for device';
+        updateProgress(60 + Math.floor(Math.min(elapsed, WINDOW) * 35 / WINDOW),
+                       `${phase}... (${Math.max(0, Math.round(WINDOW - elapsed))}s left)`);
+        await new Promise(r => setTimeout(r, STEP * 1000));
       }
     }
-
-    // Timeout — no response from device
-    updateProgress(100, 'Command sent');
-    showToast('OTA command sent but no response from device. It may be offline or updating.', 'warning');
+    if (verdict.v === 'updated') {
+      updateProgress(100, 'Update verified!');
+      document.getElementById('current-version').textContent = target;
+      showToast(`Firmware updated: ${before} → ${target}`, 'success');
+    } else if (verdict.v === 'failed') {
+      updateProgress(100, 'Update failed');
+      showToast(`OTA failed: ${verdict.text}`, 'error');
+    } else if (verdict.v === 'not_updated') {
+      updateProgress(100, 'Not updated');
+      showToast(`Not updated: the device last reported ${verdict.text}, not ${target}`, 'error');
+    } else {
+      updateProgress(100, 'No answer');
+      showToast(`No answer from the device in ${WINDOW / 60} min — it last reported ${verdict.text}. It may be offline.`, 'warning');
+    }
+    await new Promise(r => setTimeout(r, 2000));
     resetOTAForm();
 
   } catch(e) {

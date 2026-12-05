@@ -3,7 +3,7 @@
 <head>
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=f7036c02"></script>
+<script src="common.js?v=fa691822"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -1071,7 +1071,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         ${DP.text('j8', 'row', m) ? `<span class="device-status" data-k="j8" data-kview="row" style="background:${m.j8.state === 'uncal' ? '#fff3e0' : '#ffebee'};color:${DP.colour('j8', 'row', m)};font-weight:600" title="${escapeHtml(lvlTitle)}">${escapeHtml(DP.text('j8', 'row', m))}</span>` : ''}
         <span class="device-status ${isOnline ? 'online' : 'offline'}" data-k="conn">${isOnline ? '● Online' : '○ Offline'}</span>
         <span class="muted" style="font-size:10px;opacity:0.7" title="Last data received from device">${timeAgo(device.last_update)}</span>
-        <span class="ota-badge" id="ota-badge-${escapeHtml(device.device_id)}"></span>
+        ${otaBadgeHtml('ota-badge-', device.device_id)}
       </div>
     </div>
     ${blocked ? `<div class="blocked-banner" onclick="event.stopPropagation()">⚠️ Action required: auto-watering BLOCKED — turn it off, then on, to resume.</div>` : ''}
@@ -1237,7 +1237,7 @@ function createDeviceCard(device) {
         <div class="device-location">📍 <span data-k="location">${escapeHtml(device.location || '—')}</span> / <span data-k="room">${escapeHtml(device.room || '—')}</span> / <span data-k="name">${escapeHtml(cardName)}</span></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
-        <span class="ota-badge" id="ota-card-${escapeHtml(device.device_id)}"></span>
+        ${otaBadgeHtml('ota-card-', device.device_id)}
         <div class="device-status ${isOnline ? 'online' : 'offline'}">${isOnline ? '● Online' : '○ Offline'}</div>
       </div>
     </div>
@@ -1860,18 +1860,29 @@ async function bulkAction(action) {
   }
 }
 
-function setDeviceOTABadge(deviceId, status, text) {
+// OTA badges outlive a re-render (auto refresh, filter, loadDevices after the run): the list and the grid draw them from
+// this map (review 8 #1 — before, every render wiped the per-board result and only the toast's totals were left)
+const otaBadgeState = {};
+function otaBadgeHtml(prefix, deviceId) {
+  const b = otaBadgeState[deviceId];
+  return `<span class="ota-badge${b && b.status ? ' ' + escapeHtml(b.status) : ''}" id="${escapeHtml(prefix + deviceId)}" title="${escapeHtml(b && b.title || '')}">${escapeHtml(b ? b.text : '')}</span>`;
+}
+
+function setDeviceOTABadge(deviceId, status, text, title) {
+  otaBadgeState[deviceId] = {status, text, title};
   // Update both list and grid badges
   ['ota-badge-', 'ota-card-'].forEach(prefix => {
     const el = document.getElementById(prefix + deviceId);
     if (el) {
       el.className = 'ota-badge' + (status ? ' ' + status : '');
       el.textContent = text || '';
+      el.title = title || '';
     }
   });
 }
 
 function clearAllOTABadges() {
+  Object.keys(otaBadgeState).forEach(k => delete otaBadgeState[k]);
   document.querySelectorAll('.ota-badge').forEach(el => {
     el.className = 'ota-badge';
     el.textContent = '';
@@ -1880,203 +1891,104 @@ function clearAllOTABadges() {
 
 // Mass OTA Update
 async function massOTAUpdate() {
-  console.log('[OTA] massOTAUpdate started');
-  console.log('[OTA] allDevices count:', allDevices.length);
-  console.log('[OTA] allDevices online status:', allDevices.map(d => ({id: d.device_id, online: d.online})));
-
-  // Step 1: Select firmware file
+  // Sub-plan 9, tail 8: the result is what the boards report — their version in the device list and their command
+  // row (verdict: otaVerdict in common.js) — never "the version differs" or "the board said it is starting".
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = '.bin';
 
   input.onchange = async (e) => {
-    console.log('[OTA] File selected');
     const file = e.target.files[0];
-    if (!file) {
-      console.log('[OTA] No file selected (cancelled)');
+    if (!file) return;
+    const t = await otaTarget(file);
+    if (t.error) { alert('❌ ' + t.error); return; }
+    const target = t.version;
+
+    const online = allDevices.filter(d => d.online);
+    const already = online.filter(d => d.firmware_version === target);
+    const boards = online.filter(d => d.firmware_version !== target);
+    if (boards.length === 0) {
+      alert(online.length ? `✅ All ${online.length} online devices are already on ${target}.` : '❌ No online devices to update!');
       return;
     }
-    console.log('[OTA] File:', file.name, 'Size:', file.size);
-
-    // Confirm
-    const onlineDevices = allDevices.filter(d => d.online);
-    console.log('[OTA] Online devices:', onlineDevices.length, onlineDevices.map(d => d.device_id));
-    if (onlineDevices.length === 0) {
-      console.log('[OTA] No online devices - showing alert');
-      alert('❌ No online devices to update!');
+    if (!confirm(`📦 Update All Online → ${target}${t.fromName ? ' (version from the file name: the image carries none)' : ''}\n\nFile: ${file.name} (${(file.size/1024/1024).toFixed(2)} MB)\n` +
+                 `Devices to update: ${boards.length}` + (already.length ? `\nAlready on ${target} (skipped): ${already.length}` : '') +
+                 `\n\n⚠️ Offline devices will NOT be updated.\nYou'll need to update them individually when they come online.\n\nContinue?`)) {
       return;
     }
-
-    if (!confirm(`📦 Update All Online\n\nFile: ${file.name} (${(file.size/1024/1024).toFixed(2)} MB)\nOnline devices: ${onlineDevices.length}\n\n⚠️ Offline devices will NOT be updated.\nYou'll need to update them individually when they come online.\n\nContinue?`)) {
-      return;
-    }
-
-    // Step 2: Upload firmware to S3 (use first device for presigned URL)
-    showToast('📤 Uploading firmware to S3...', 'info');
-    console.log('[OTA] Getting presigned URL for device:', onlineDevices[0].device_id);
+    already.forEach(d => setDeviceOTABadge(d.device_id, 'updated', target));
 
     try {
-      // Get presigned URL from first device (same S3 bucket for all devices)
-      const urlResponse = await API.get(`/device/${onlineDevices[0].device_id}/ota/upload-url`);
-      console.log('[OTA] Presigned URL response:', urlResponse);
-
-      if (!urlResponse.upload_url) {
-        console.error('[OTA] No upload_url in response');
-        throw new Error('Failed to get S3 upload URL');
-      }
-
-      // Upload to S3
-      console.log('[OTA] Uploading to S3:', urlResponse.upload_url.substring(0, 100) + '...');
+      showToast('📤 Uploading firmware to S3...', 'info');
+      const urlResponse = await API.get(`/device/${boards[0].device_id}/ota/upload-url`);
+      if (!urlResponse.upload_url) throw new Error('Failed to get S3 upload URL');
       const uploadResponse = await fetch(urlResponse.upload_url, {
-        method: 'PUT',
-        body: file,
-        headers: {'Content-Type': 'application/octet-stream'}
+        method: 'PUT', body: file, headers: {'Content-Type': 'application/octet-stream'}
       });
-
-      console.log('[OTA] S3 upload response status:', uploadResponse.status);
-      if (!uploadResponse.ok) {
-        throw new Error(`S3 upload failed: ${uploadResponse.status}`);
-      }
-
+      if (!uploadResponse.ok) throw new Error(`S3 upload failed: ${uploadResponse.status}`);
       const firmwareUrl = urlResponse.download_url;
-      console.log('[OTA] Firmware URL:', firmwareUrl);
-      showToast('✅ Firmware uploaded to S3', 'success');
 
-      // Save firmware versions before OTA for verification
-      const versionsBefore = {};
-      for (const device of onlineDevices) {
-        versionsBefore[device.device_id] = device.firmware_version || 'unknown';
-      }
-
-      // Step 3: Trigger OTA for all online devices
-      console.log('[OTA] Triggering OTA for', onlineDevices.length, 'devices');
-      const results = [];
-      let completed = 0;
-
-      // Send OTA to all devices, then poll results
-      const commandIds = [];
-      for (const device of onlineDevices) {
+      // Send: at most 10 at a time
+      const runs = boards.map(d => ({device_id: d.device_id, before: d.firmware_version || 'unknown', cmdId: null,
+                                     cmd: null, now: d.firmware_version || null, verdict: null}));
+      let sent = 0;
+      await runPool(runs, 10, async (r) => {
+        setDeviceOTABadge(r.device_id, 'sending', 'Sending...');
         try {
-          setDeviceOTABadge(device.device_id, 'sending', 'Sending...');
-          console.log('[OTA] Triggering OTA for device:', device.device_id);
-          showToast(`Sending to ${device.device_id}... (${completed+1}/${onlineDevices.length})`, 'info');
-
-          const otaResult = await API.post(`/device/${device.device_id}/ota`, {
-            url: firmwareUrl,
-            version: 'cloud-update'
-          });
-          commandIds.push({device_id: device.device_id, command_id: otaResult.command_id});
-        } catch(e) {
-          console.error('[OTA] OTA trigger failed for', device.device_id, ':', e.message);
-          results.push({device_id: device.device_id, success: false, error: e.message});
-          setDeviceOTABadge(device.device_id, 'failed', 'Failed');
+          const res = await API.post(`/device/${r.device_id}/ota`, {url: firmwareUrl, version: target});
+          r.cmdId = res.command_id || null;
+          setDeviceOTABadge(r.device_id, 'rebooting', 'Updating...');
+        } catch (err) {
+          r.verdict = {v: 'failed', text: err.message};
         }
-        completed++;
-      }
-
-      // Poll device responses (up to 20s)
-      showToast('⏳ Waiting for device responses...', 'info');
-      for (let i = 0; i < 10; i++) {
-        await new Promise(r => setTimeout(r, 2000));
-        for (const cmd of commandIds) {
-          if (cmd.done) continue;
-          try {
-            const cmdResult = await API.get(`/device/${cmd.device_id}/command/${cmd.command_id}`);
-            if (cmdResult.status === 'success') {
-              results.push({device_id: cmd.device_id, success: true});
-              cmd.done = true;
-              setDeviceOTABadge(cmd.device_id, 'rebooting', 'Rebooting...');
-            } else if (cmdResult.status === 'error') {
-              results.push({device_id: cmd.device_id, success: false, error: cmdResult.message || 'Device rejected'});
-              cmd.done = true;
-              setDeviceOTABadge(cmd.device_id, 'failed', 'Rejected');
-            }
-          } catch(e) { /* pending */ }
-        }
-        if (commandIds.every(c => c.done)) break;
-      }
-      // Mark remaining as timeout
-      for (const cmd of commandIds) {
-        if (!cmd.done) {
-          results.push({device_id: cmd.device_id, success: false, error: 'No response (timeout)'});
-          setDeviceOTABadge(cmd.device_id, 'failed', 'Timeout');
-        }
-      }
-
-      // Step 4: Verify actual firmware versions
-      // "success" only means device STARTED downloading — not that OTA completed
-      const started = results.filter(r => r.success);
-      if (started.length > 0) {
-        // Poll firmware versions every 15s (up to 90s max)
-        // As soon as device reports new version — mark verified, stop waiting
-        for (const r of started) {
-          r.oldVersion = versionsBefore[r.device_id] || 'unknown';
-        }
-        const maxWait = 90, pollInterval = 15;
-        // Initial wait for devices to reboot (minimum 30s for OTA flash + restart)
-        showToast(`⏳ Waiting for devices to reboot... 30s`, 'info');
-        await new Promise(r => setTimeout(r, 30000));
-        for (let elapsed = 30; elapsed <= maxWait; elapsed += pollInterval) {
-          const verifiedCount = started.filter(r=>r.verified).length;
-          const remaining = maxWait - elapsed;
-          showToast(`⏳ Verifying firmware... ${verifiedCount}/${started.length} verified${remaining > 0 ? ` (${remaining}s left)` : ''}`, 'info');
-          await Promise.allSettled(started.filter(r => !r.verified && !r.verifyError).map(async (r) => {
-            try {
-              const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000));
-              const status = await Promise.race([API.get(`/device/${r.device_id}/sensor`), timeoutPromise]);
-              const newVersion = status.firmware_version || 'unknown';
-              r.newVersion = newVersion;
-              if (newVersion !== r.oldVersion) {
-                r.verified = true;
-                setDeviceOTABadge(r.device_id, 'updated', newVersion);
-              }
-            } catch(e) { /* device still rebooting or timeout */ }
-          }));
-          if (started.every(r => r.verified)) break;
-          if (elapsed + pollInterval <= maxWait) {
-            await new Promise(r => setTimeout(r, pollInterval * 1000));
-          }
-        }
-        // Mark remaining unverified and update badges
-        for (const r of started) {
-          if (!r.verified) {
-            r.verified = false;
-            if (!r.newVersion) {
-              r.verifyError = 'Device not responding';
-              setDeviceOTABadge(r.device_id, 'failed', 'No response');
-            } else {
-              r.alreadyUpToDate = true;
-              setDeviceOTABadge(r.device_id, 'updated', r.newVersion);
-            }
-          }
-        }
-      }
-
-      // Step 5: Show results
-      const verified = results.filter(r => r.verified === true).length;
-      const alreadyOk = results.filter(r => r.success && !r.verified && r.alreadyUpToDate).length;
-      const unverified = results.filter(r => r.success && r.verified === false && !r.alreadyUpToDate).length;
-      const rejected = results.filter(r => !r.success).length;
-
-      console.log('[OTA] Results:', {verified, alreadyOk, unverified, rejected});
-      results.forEach(r => {
-        if (r.verified) console.log(`[OTA] ${r.device_id}: ${r.oldVersion} → ${r.newVersion}`);
-        else if (r.success && r.alreadyUpToDate) console.log(`[OTA] ${r.device_id}: Already on ${r.oldVersion}`);
-        else if (r.success) console.log(`[OTA] ${r.device_id}: Still ${r.oldVersion}`);
-        else console.log(`[OTA] ${r.device_id}: ${r.error}`);
+        showToast(`Sending ${target}... ${++sent}/${runs.length}`, 'info');
       });
 
-      showToast(rejected > 0
-        ? `⚠️ OTA: ${verified} updated, ${rejected} rejected`
-        : `✅ OTA sent to all ${verified + unverified} devices`,
-        rejected > 0 ? 'error' : 'success');
+      // Watch up to 5 min: one device-list read per round (no commands to boards) + command rows of undecided boards
+      const WINDOW = 300, STEP = 10, t0 = Date.now();
+      for (;;) {
+        const final = (Date.now() - t0) / 1000 >= WINDOW;
+        try {
+          const list = await API.get('/devices');
+          const arr = Array.isArray(list) ? list : (list.devices || []);
+          const byId = Object.fromEntries(arr.map(d => [d.device_id, d]));
+          runs.forEach(r => { if (!r.verdict && byId[r.device_id]) r.now = byId[r.device_id].firmware_version || r.now; });
+        } catch (err) { /* list not loaded this round */ }
+        await runPool(runs.filter(r => !r.verdict && r.cmdId), 10, async (r) => {
+          try { r.cmd = await API.get(`/device/${r.device_id}/command/${r.cmdId}`); } catch (err) { /* not answered yet */ }
+        });
+        runs.forEach(r => { if (!r.verdict) r.verdict = otaVerdict(target, r.before, r.now, r.cmd, final); });
+        runs.filter(r => r.verdict && !r.shown).forEach(r => {
+          r.shown = true;
+          const label = {updated: target, failed: 'Failed', not_updated: 'Not updated', no_answer: 'No answer'}[r.verdict.v];
+          setDeviceOTABadge(r.device_id, r.verdict.v === 'updated' ? 'updated' : 'failed', label,
+                            r.verdict.v === 'failed' ? r.verdict.text : r.verdict.v === 'updated' ? '' : `last reported ${r.verdict.text}`);
+          if (r.verdict.v !== 'updated') console.warn(`[OTA] ${r.device_id}: ${r.verdict.v} — ${r.verdict.text}`);
+        });
+        const left = runs.filter(r => !r.verdict).length;
+        if (!left) break;
+        showToast(`⏳ OTA → ${target}: ${runs.length - left}/${runs.length} done (${Math.max(0, Math.round(WINDOW - (Date.now() - t0) / 1000))}s left)`, 'info');
+        await new Promise(res => setTimeout(res, STEP * 1000));
+      }
 
-      // Refresh fleet to show new versions
+      const n = v => runs.filter(r => r.verdict.v === v).length;
+      const updated = n('updated'), failed = n('failed'), notUpdated = n('not_updated') + n('no_answer');
+      const bad = runs.filter(r => r.verdict.v !== 'updated');
+      if (bad.length) {
+        alert(`OTA → ${target}: not updated on ${bad.length} device(s)\n\n` + bad.map(r => {
+          const d = allDevices.find(x => x.device_id === r.device_id);
+          const what = {failed: `failed: ${r.verdict.text}`, not_updated: `not updated (last reported ${r.verdict.text})`,
+                        no_answer: `no answer (last reported ${r.verdict.text})`}[r.verdict.v];
+          return `• ${d ? deviceDisplayName(d.name) : 'Device'} (${r.device_id}): ${what}`;
+        }).join('\n'));
+      }
+      showToast(`OTA → ${target}: ${updated} updated` + (failed ? `, ${failed} failed` : '') +
+                (notUpdated ? `, ${notUpdated} not updated` : '') + (already.length ? `, ${already.length} already on it` : ''),
+                failed || notUpdated ? 'error' : 'success');
       loadDevices();
-
-    } catch(e) {
-      console.error('Mass OTA failed:', e);
-      showToast(`Mass OTA failed: ${e.message}`, 'error');
+    } catch (err) {
+      console.error('Mass OTA failed:', err);
+      showToast(`Mass OTA failed: ${err.message}`, 'error');
       clearAllOTABadges();
     }
   };

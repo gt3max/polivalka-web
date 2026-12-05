@@ -673,3 +673,46 @@ function canonBoardText(t) {
           .replace(/\bliquid back\b/g, 'water back').replace(/\bno liquid\b/g, 'no water')
           .replace(/\(liquid at the switch\)/, '(water at the switch)').replace(/\(liquid = /, '(water = ');
 }
+
+
+// ── OTA truth (Polivalka sub-plan 9, tail 8) — one copy for Fleet "Update All Online" and the OTA page ──────────
+// The target version is read from the image itself (ESP-IDF app header: image magic 0xE9 at 0, app magic
+// 0xABCD5432 at 32, version text at 48–80) — the same text the board reports as firmware_version. Not the file
+// name. The board's own Update page keeps a copy of this reader (components/website/update.html; a test holds both).
+async function otaImageVersion(file) {
+  const b = new Uint8Array(await file.slice(0, 80).arrayBuffer());
+  if (b.length < 80 || b[0] !== 0xE9 || b[32] !== 0x32 || b[33] !== 0x54 || b[34] !== 0xCD || b[35] !== 0xAB) return null;
+  let v = '';
+  for (let i = 48; i < 80 && b[i]; i++) v += String.fromCharCode(b[i]);
+  return /^v?\d+\.\d+\.\d+/.test(v) ? v : '';   // '' = a firmware image without a number inside (≤ v1.0.213)
+}
+
+// The version the board will report after the update: from the image; an older image (≤ v1.0.213 carried the git
+// text, not the number — review 8 #2) → from a firmware_vX.Y.Z.bin name, said so. → {version, fromName} | {error}.
+async function otaTarget(file) {
+  const v = await otaImageVersion(file);
+  if (v === null) return {error: 'Not a Polivalka firmware file: ' + file.name};
+  if (v) return {version: v, fromName: false};
+  const m = file.name.match(/(v\d+\.\d+\.\d+)\.bin$/i);
+  return m ? {version: m[1], fromName: true}
+           : {error: 'This firmware image carries no version number — name the file firmware_vX.Y.Z.bin'};
+}
+
+// One verdict from what the board reports: its version now (device record) and its command row (the board writes
+// "success" when it STARTS, later "error … OTA failed" into the same row). `final` = the watch window is over.
+// → {v:'updated'|'failed'|'not_updated'|'no_answer', text} or null (still waiting).
+function otaVerdict(target, before, now, cmd, final) {
+  if (now && now === target) return {v: 'updated', text: target};
+  if (cmd && cmd.status === 'error') return {v: 'failed', text: cmd.message || 'error'};
+  if (!final) return null;
+  if (cmd && (cmd.status === 'success' || cmd.status === 'completed'))
+    return {v: 'not_updated', text: now || before || 'unknown'};
+  return {v: 'no_answer', text: now || before || 'unknown'};
+}
+
+// At most `limit` requests at a time (a fleet of any size never sends N at once).
+async function runPool(items, limit, fn) {
+  let next = 0;
+  const worker = async () => { while (next < items.length) { const i = next++; await fn(items[i], i); } };
+  await Promise.all(Array.from({length: Math.min(limit, items.length)}, worker));
+}
