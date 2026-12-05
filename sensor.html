@@ -2,7 +2,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=fa691822"></script>
+<script src="common.js?v=a0b7d071"></script>
 <style>
     body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
     .top{position:sticky;top:0;z-index:1000}
@@ -110,7 +110,7 @@ function updateReadouts(config){
   // Daily water used today: "Today: Y ml / max"
   const dailyEl = document.getElementById('daily-water-readout');
   if (dailyEl) {
-    // tail 3: the board's numbers or "—" (the cloud does not send daily_water_ml yet: tail 7)
+    // tail 3: the board's numbers or "—" (day water from the Sensor status, tail 7)
     const used = config.daily_water_ml, cap = config.max_water_day_ml;
     dailyEl.textContent = typeof used === 'number' && typeof cap === 'number' && cap > 0
       ? `💧 Today: ${used} ml / ${cap} ml (${Math.round(100*used/cap)}%)` : '💧 Today: —';
@@ -411,7 +411,12 @@ async function loadSensorSettings(){
     // Update deep watering warning
     updateDeepWateringWarning(deepInterval, config.last_deep_watering_ts || 0, config.cycles_since_deep || 0);
 
-    // Update readouts (deep cycles counter + daily water used)
+    // Update readouts (deep cycles counter + daily water used). Day water: the Sensor status — the cloud rolls the
+    // board's 24 h window there (tail 7); the settings answer does not carry it.
+    try {
+      const sc = await API.get('/sensor/controller/status');
+      config.daily_water_ml = sc.daily_water_ml;
+    } catch (e) { /* not loaded — "Today: —" */ }
     updateReadouts(config);
 
     // Update ml hint

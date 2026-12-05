@@ -3,7 +3,7 @@
 <head>
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=fa691822"></script>
+<script src="common.js?v=a0b7d071"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -929,6 +929,16 @@ function renderInstructions(container) {
   container.appendChild(body);
 }
 
+// Warnings of a board in Fleet: the cloud's own (battery, moisture) AND the board's own text — "Capacitive Sensor (J7):
+// not connected — Sensor mode switched off", a sensor fault… (sub-plan 9, tail 7: before, the board's own warning
+// reached only the Device page; Fleet said just "Sensor off"). Old texts from boards in the field in the current words.
+function fleetWarnings(device) {
+  const out = (device.warnings || []).map(w => canonBoardText(w));
+  const own = device.warning_active && device.warning_msg ? canonBoardText(device.warning_msg) : '';
+  if (own && !out.includes(own)) out.push(own);
+  return out;
+}
+
 function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   const div = document.createElement('div');
 
@@ -1106,7 +1116,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
 
       ${hasWarnings ? `
         <div class="device-warnings">
-          ⚠️ ${device.warnings.map(w => escapeHtml(canonBoardText(w))).join('<br>⚠️ ')}
+          ⚠️ ${fleetWarnings(device).map(w => escapeHtml(w)).join('<br>⚠️ ')}
         </div>
       ` : ''}
 
@@ -1174,7 +1184,7 @@ function createDeviceCard(device) {
   // Fallback to local calculation if device.online is missing (shouldn't happen)
   const isOnline = device.online !== undefined ? device.online :
                    ((Date.now() - (device.last_update < 10000000000 ? device.last_update * 1000 : device.last_update)) < 90 * 60 * 1000);
-  const hasWarnings = device.warnings.length > 0 || timerWetWarn(device);
+  const hasWarnings = fleetWarnings(device).length > 0 || timerWetWarn(device);
   const isCritical = (device.battery_pct !== null && device.battery_pct < 10) || (device.moisture_pct !== null && device.moisture_pct < 15);
 
   let cardClass = 'device-card';
@@ -1269,7 +1279,7 @@ function createDeviceCard(device) {
 
     ${hasWarnings ? `
       <div class="device-warnings">
-        ⚠️ ${device.warnings.map(w => escapeHtml(canonBoardText(w))).join('<br>⚠️ ')}
+        ⚠️ ${fleetWarnings(device).map(w => escapeHtml(w)).join('<br>⚠️ ')}
       </div>
     ` : ''}
 
@@ -1391,7 +1401,7 @@ function deviceMatchesFilters(device, f, words) {
 
   // Status filter - use API's online flag (consistent with device cards)
   const isOnline = device.online === true;
-  const hasWarnings = (device.warnings || []).length > 0 || (device.battery_pct !== null && device.battery_pct < 10) || (device.moisture_pct !== null && device.moisture_pct < 20) || timerWetWarn(device);
+  const hasWarnings = fleetWarnings(device).length > 0 || (device.battery_pct !== null && device.battery_pct < 10) || (device.moisture_pct !== null && device.moisture_pct < 20) || timerWetWarn(device);
   if (f.status === 'online' && !isOnline) return false;
   if (f.status === 'offline' && isOnline) return false;
   if (f.status === 'warning' && !hasWarnings) return false;

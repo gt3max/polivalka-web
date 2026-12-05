@@ -37,7 +37,10 @@ function блокПоиска() {
   return нач >= 0 && кон > нач ? html.slice(нач, кон) : '';
 }
 
-const код = [блокПоиска(), функция('timerWetWarn', true), функция('filterDevices', true),
+// canonBoardText (common.js) is what fleetWarnings uses (the "warnings" filter counts the board's own warning, tail 7)
+const общий = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
+const канон = общий.slice(общий.indexOf('\nfunction canonBoardText('), общий.indexOf('\n}\n', общий.indexOf('\nfunction canonBoardText(')) + 3);
+const код = [блокПоиска(), канон, функция('fleetWarnings', true), функция('timerWetWarn', true), функция('filterDevices', true),
   функция('applyFilters', false)].join('\n');
 
 function прогнать(devices, filters) {
@@ -104,6 +107,14 @@ console.log('\nBy name and place:');
 проверить('accents ignored ("cafe" finds "Café")', 'C0FFEE', { search: 'cafe' },
   () => ПЛАТЫ().concat([{ device_id: 'Polivalka-C0FFEE', name: 'Café', online: true, mode: 'sensor',
     warnings: [], battery_pct: null, moisture_pct: 40 }]));
+
+console.log('\nWarnings filter:');
+проверить("🔴 the board's own warning counts (tail 7)", 'C0FFEE', { status: 'warning' },
+  () => ПЛАТЫ().concat([{ device_id: 'Polivalka-C0FFEE', name: 'X', online: true, mode: 'manual', warnings: [],
+    warning_active: true, warning_msg: 'J7 sensor not detected (mean=10, span=19)', battery_pct: null, moisture_pct: 40 }]));
+проверить('an old warning_msg without warning_active does not', '', { status: 'warning' },
+  () => ПЛАТЫ().concat([{ device_id: 'Polivalka-C0FFEE', name: 'X', online: true, mode: 'manual', warnings: [],
+    warning_active: false, warning_msg: 'old', battery_pct: null, moisture_pct: 40 }]));
 
 console.log('\nSeveral words — every one must match:');
 проверить('room + ID', '5285A1', { search: 'kitchen 5285' });

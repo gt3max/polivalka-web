@@ -667,6 +667,17 @@ console.log('[Common] Utilities loaded');
 // they are shown in the current words (Polivalka documentation/device_contracts.json legacy forms).
 function canonBoardText(t) {
   if (typeof t !== 'string') return t;
+  // Sensor warning texts of firmware before tail 7 (05.12.2026) → the exact texts the new firmware sends
+  // (registry names, no raw numbers)
+  t = t.replace(/^J7 sensor not detected \(mean=\d+, span=\d+\)$/, 'Capacitive Sensor (J7): not connected — Sensor mode off')
+       .replace(/^Sensor may be faulty \(low variation: span=\d+\)$/, 'Capacitive Sensor (J7): readings do not change — check probe')
+       .replace(/^Sensor readings out of range \(mean=\d+\)$/, 'Capacitive Sensor (J7): readings out of range — check probe')
+       .replace(/^Sensor readings too noisy \(stdev=\d+, span=\d+\)$/, 'Capacitive Sensor (J7): readings unstable — check the cable')
+       .replace(/^J6 sensor may be faulty \(disconnected\/shorted\)$/, 'Capacitive Sensor (J6): not connected or shorted (reference)')
+       .replace(/^Sensor may be disconnected! \(ADC=\d+\)$/, 'Capacitive Sensor (J7): not connected — check the connector')
+       .replace(/^Sensor disconnected! Check J7 connector\.$/, 'Capacitive Sensor (J7): not connected — check the connector')
+       .replace(/^Sensor reading suspicious \(ADC=\d+\)$/, 'Capacitive Sensor (J7): readings out of range — check probe')
+       .replace(/^Sensor disconnected during watering!$/, 'Capacitive Sensor (J7): not connected — watering paused');
   return t.replace(/^Tank:\s*no liquid/i, 'Level Switch (J8): no water')
           .replace(/^LEVEL_BLOCK:\s*Pump (\d+) (\S+) \(no liquid\)/, 'Level Switch (J8): Pump $1 $2 blocked (no water)')
           .replace(/^LEVEL:\s*/, 'Level Switch (J8): ')
