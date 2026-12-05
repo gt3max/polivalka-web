@@ -685,6 +685,14 @@ function canonBoardText(t) {
           .replace(/\(liquid at the switch\)/, '(water at the switch)').replace(/\(liquid = /, '(water = ');
 }
 
+// Auto-watering BLOCKED by a latched Sensor fault (probe out of soil / water not reaching the sensor) — no machine
+// flag exists at any layer, so it is read from the board's warning text. One copy for Fleet and the Device page, and
+// it reads the text in the CURRENT words (canonBoardText): before tail 7's review the raw text was tested, and
+// "J6 sensor may be faulty…" / "Sensor may be faulty (low variation…)" of older firmware read as BLOCKED.
+function boardBlocked(msg) {
+  return typeof msg === 'string' && /fault|probe out of soil|not reaching sensor|blocked/i.test(canonBoardText(msg));
+}
+
 
 // ── OTA truth (Polivalka sub-plan 9, tail 8) — one copy for Fleet "Update All Online" and the OTA page ──────────
 // The target version is read from the image itself (ESP-IDF app header: image magic 0xE9 at 0, app magic

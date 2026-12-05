@@ -3,7 +3,7 @@
 <head>
 <script src="api-adapter.js?v=68c43f51"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=a0b7d071"></script>
+<script src="common.js?v=9281bbb0"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -996,8 +996,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
 
   // BLOCKED = latched sensor fault: auto-watering stopped even though Sensor mode is still
   // "on". No machine flag exists at any layer — detect from the firmware warning text.
-  const blocked = !!device.warning_active &&
-    /fault|probe out of soil|not reaching sensor|blocked/i.test(device.warning_msg || '');
+  const blocked = !!device.warning_active && boardBlocked(device.warning_msg);   // common.js, one copy
 
   // Automation pill. In Sensor mode it's a TAP toggle wired to the CORRECT controller
   // endpoints (/sensor/controller/enable|disable) — i.e. the real re-arm; the Fleet's old
