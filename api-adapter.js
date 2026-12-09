@@ -65,6 +65,7 @@ const Auth = {
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('user_email');
     localStorage.removeItem('token_expires');
+    localStorage.removeItem('admin_role');   // 10.12.2026: ответ сервера «админ ли» — только для вошедшего
   },
 
   // Redirect to login page

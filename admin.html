@@ -1,13 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Admin</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="api-adapter.js?v=68c43f51"></script>
+<script src="api-adapter.js?v=eb558260"></script>
 <!-- 🔴 Одна дверь для всех запросов панели: обновляет токен до запроса и
      один раз повторяет при 401. Без неё панель умирала через час — сорок
      обращений здесь идут мимо обёртки `API.fetch`, где живёт обновление.
      Подключать ДО common.js и до любых загрузчиков. -->
 <script src="admin-auth-gate.js"></script>
 <script src="device_parts.js?v=01c0f28b"></script>
-<script src="common.js?v=9281bbb0"></script>
+<script src="common.js?v=28c50d5a"></script>
 <!-- Значок ⓘ на каждой карточке: что показывает, откуда берётся и когда
      тревожно. Тексты лежат в одном месте, разметка карточек не тронута. -->
 <script src="admin-info.js"></script>
@@ -3626,7 +3626,14 @@ if (urlDeviceId) {
 }
 
 // Init
-if (checkAdminAccess()) {
+//: 10.12.2026: кто админ — ответ сервера (GET /user/role). Первый заход без сохранённого ответа: сначала спросить,
+//: потом решать — иначе владелец увидел бы «Access Denied».
+(async function () {
+  if (localStorage.getItem('user_email') && !adminRoleKnown()) await refreshAdminRole();
+  if (checkAdminAccess()) _startAdmin();
+})();
+
+function _startAdmin() {
   // If came from device page, show cards immediately with "Loading..."
   if (urlDeviceId) {
     document.getElementById('selected-device-id').textContent = urlDeviceId;

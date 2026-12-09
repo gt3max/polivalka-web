@@ -13,18 +13,55 @@ if (window.location.pathname.endsWith('.html') && window.location.pathname !== '
 }
 
 // ============ Admin ============
-const ADMIN_EMAILS = ['mrmaximshurigin@gmail.com', 'mahin84@gmail.com'];
-
+// 10.12.2026: почт админов на сайте нет (публичный репо). Кто админ — говорит сервер (GET /user/role, тот же
+// account_role, что решает доступ к /admin/*). Ответ хранится вместе с почтой, для которой он получен: вошёл другой
+// человек — флаг не его. isAdmin() синхронна (Fleet зовёт её при отрисовке); флаг влияет только на вид — данные
+// админки сервер отдаёт только админу.
 function isAdmin() {
-  const email = localStorage.getItem('user_email') || '';
-  return ADMIN_EMAILS.includes(email.toLowerCase());
+  const email = (localStorage.getItem('user_email') || '').toLowerCase();
+  try {
+    const r = JSON.parse(localStorage.getItem('admin_role') || 'null');
+    return !!(r && email && r.email === email && r.is_admin === true);
+  } catch (e) { return false; }
+}
+
+function adminRoleKnown() {
+  const email = (localStorage.getItem('user_email') || '').toLowerCase();
+  try { const r = JSON.parse(localStorage.getItem('admin_role') || 'null'); return !!(r && r.email === email); }
+  catch (e) { return false; }
+}
+
+// Спросить сервер и запомнить. Вернёт true/false (админ ли), null — не удалось спросить (флаг не трогаем).
+async function refreshAdminRole() {
+  const email = (localStorage.getItem('user_email') || '').toLowerCase();
+  if (!email || !localStorage.getItem('access_token') || typeof API === 'undefined') return null;
+  try {
+    const res = await fetch(`${API.cloudBase}/user/role`, { headers: API.getAuthHeaders(), cache: 'no-store' });
+    if (!res.ok) return null;
+    const d = await res.json();
+    const было = isAdmin();
+    localStorage.setItem('admin_role', JSON.stringify({ email, is_admin: d.is_admin === true }));
+    const стало = isAdmin();
+    if (было !== стало) {
+      showAdminNavLink();
+      // Fleet рисует вид админа при загрузке — один раз перерисовать заново (пометка на сессию от цикла)
+      if (/\/fleet(\.html)?$/.test(location.pathname) && !sessionStorage.getItem('admin_role_reload')) {
+        sessionStorage.setItem('admin_role_reload', '1');
+        location.reload();
+      }
+    }
+    return стало;
+  } catch (e) { return null; }
 }
 
 function showAdminNavLink() {
-  if (isAdmin()) {
-    const adminLink = document.getElementById('admin-nav-link');
-    if (adminLink) adminLink.style.display = '';
-  }
+  const adminLink = document.getElementById('admin-nav-link');
+  if (adminLink && isAdmin()) adminLink.style.display = '';
+}
+
+// При каждой загрузке страницы — свежий ответ сервера (роль могли снять или дать)
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', function () { refreshAdminRole(); });
 }
 
 // ============ Universal Clock ============
