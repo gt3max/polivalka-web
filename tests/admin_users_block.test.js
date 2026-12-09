@@ -1,0 +1,38 @@
+/**
+ * Registered Users (10.12.2026, разбор Fable 2026-12-10): почт в коде страницы нет — роли только с сервера
+ * (account_role: is_admin / is_owner / is_test / protected); пределы тарифов — только с сервера (limits); тариф
+ * подписки — по самой подписке; Apple/Google — приложение; защищённые не удаляются и не банятся; onclick — jsArg.
+ * Запуск: node tests/admin_users_block.test.js
+ */
+const fs = require('fs');
+const path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
+const info = fs.readFileSync(path.join(__dirname, '..', 'admin-info.js'), 'utf8');
+let ok = 0, bad = 0;
+const check = (n, c, i) => { if (c) { ok++; console.log('  ✅ ' + n); } else { bad++; console.log('  ❌ ' + n + (i ? ' — ' + i : '')); } };
+const адрес = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
+check('в admin.html нет ни одного почтового адреса', !(html.match(адрес) || []).length, (html.match(адрес) || []).slice(0, 3).join(', '));
+check('в admin-info.js нет ни одного почтового адреса', !(info.match(адрес) || []).length);
+check('роли не из списков почт страницы', !/ADMIN_EMAILS|FAKE_ACCOUNTS|\bMARIA\b/.test(html));
+check('роль — из ответа сервера (_role → is_admin/is_owner/is_test/protected)',
+  /function _role\(email\)[\s\S]{0,400}is_owner: !!u\.is_owner[\s\S]{0,200}protected: !!u\.protected/.test(html));
+check('своей копии пределов нет, пределы — limits сервера', !/TIER_LIMITS/.test(html) && /tierLimits = sdata\.limits/.test(html));
+check('доктор — за месяц, без «/day»', !/doctorDaily/.test(html) && /fmtUsage\(usedDoc, lim\.doctor\)\}\/mo/.test(html));
+check('статистика не ответила — без чужих чисел', /const st = statsOk \? \(statsMap\[email\] \|\| \{\}\) : \{\}/.test(html) && html.includes('stats unavailable'));
+check('Apple/Google — приложение', /\['app', 'apple', 'google'\]\.includes\(regSource\)/.test(html));
+check('плашка подписки — по самой подписке (u.tier), lifetime без тревоги', /if \(u\.tier === 'premium' && u\.sub_lifetime\)/.test(html) && /\} else if \(u\.tier === 'premium'\) \{/.test(html));
+check('дата проверки Apple — из /admin/users', html.includes('String(u.apple_checked_at).slice(0, 10)') && !html.includes('st.apple_checked_at'));
+check('забаненному не назначить устройство', html.includes('(isWhitelisted && !isBanned)'));
+check('защищённые: нет удаления, бана, приостановки', /_role\(email\)\.protected\) \{ showToast\('Protected account[^']*not deleted/.test(html)
+  && /async function banUser\(email\) \{\n  if \(_role\(email\)\.protected\)/.test(html) && /async function suspendUser\(email\) \{\n  if \(_role\(email\)\.protected\)/.test(html));
+check('число в шапке — при каждой отрисовке', /function renderUsersList\(\)[\s\S]{0,1200}users-count'\); if \(c\) c\.textContent = allUsersData\.length/.test(html));
+check('удаление чистит и statsMap', html.includes('delete statsMap[email];'));
+const блок = html.slice(html.indexOf('function renderUsersList()'), html.indexOf('function toggleUserRow('));
+check('в onclick блока — jsArg, не \'${esc(…)}\'', !/onclick="[^"]*'\$\{esc\(/.test(блок) && /jsArg\(email\)/.test(блок));
+check('id строк без склеек', !/replace\(\/\[@\.\]\/g, '_'\)/.test(html) && /function _rid\(email\)/.test(html));
+check('бан того, кого нет в белом списке — добавлением', /whitelistData\.users\?\.\[email\]\s*\? await updateUserInWhitelist\(email, \{ status: 'banned'/.test(html)
+  && /: await addUserToWhitelist\(email, \{ status: 'banned'/.test(html));
+
+console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
+process.exit(bad ? 1 : 0);
