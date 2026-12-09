@@ -993,7 +993,7 @@ async function loadDeviceConfig() {
         document.getElementById('stat-pump2-runtime').textContent = device.pump2_runtime_sec ? device.pump2_runtime_sec.toLocaleString() + ' sec' : '— sec';
         const lv = device.level;   // null = no switch connected (or firmware without one)
         // J8 words as on Fleet / Device (owner 29.11.2026): water green / no water red / "—"
-        document.getElementById('stat-tank').innerHTML = !lv ? '— (not connected)'
+        document.getElementById('stat-tank').innerHTML = !lv ? '—'
           : (lv.liquid === 0 ? '<b style="color:#c62828">no water</b>' : (lv.liquid === 1 ? '<b style="color:#2e7d32">water</b>' : '—')) + ((lv.sig === 0 || lv.sig === 1) ? ' · signal ' + lv.sig : '')
             + (lv.last_change_ts ? ' · changed ' + new Date(lv.last_change_ts * 1000).toLocaleString() : '');
 
