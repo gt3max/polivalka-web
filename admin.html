@@ -865,7 +865,9 @@ function _clearDeviceFields() {
   document.getElementById('stat-plant-details').style.display = 'none';
   ['calib-pump-mlsec', 'calib-adc-water', 'calib-adc-dry', 'calib-adc-air', 'calib-s2-water', 'calib-s2-dry',
    'calib-s2-air', 'wifi-scan-interval', 'lpm-wake-interval', 'microprime-interval']
-    .forEach(id => { document.getElementById(id).value = ''; });
+    //: 09.12.2026 (вечер): поля настроек — к значению самой страницы (как при открытии), не пустыми: пустые сломали
+    //: WiFi / Low Power / Microprime, где число в окне было всегда.
+    .forEach(id => { const e = document.getElementById(id); e.value = e.defaultValue; });
   j5ShowName(null);
 }
 

@@ -18,6 +18,7 @@ const очистка = (js.match(/function _clearDeviceFields\(\) \{[\s\S]*?\n\}
 const не_очищены = поля.filter(id => !очистка.includes(`'${id}'`));
 check('каждое поле Stats очищается при смене устройства', поля.length >= 10 && не_очищены.length === 0, не_очищены.join(', '));
 const грузит = js.slice(js.indexOf('async function loadDeviceConfig'), js.indexOf('async function loadDeviceHistoryUI'));
+check('поля настроек возвращаются к значению страницы, не пустые', очистка.includes('e.value = e.defaultValue') && !/\.value = ''/.test(очистка));
 check('очистка — до запроса данных', грузит.indexOf('_clearDeviceFields()') > 0
   && грузит.indexOf('_clearDeviceFields()') < грузит.indexOf('await fetch('));
 check('нет «Ready for preset changes»', !html.includes('Ready for preset changes'));
