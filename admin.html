@@ -1785,6 +1785,11 @@ function renderJobsPanel(d){
       }).join('')
     +'</div></div>';
   upd.textContent = d.updated_at ? ('checked '+_tursoAgo(d.updated_at)) : '';
+  // 09.12.2026: старую сводку видно сразу — красным, если она старше срока самой проверки (jobs-heartbeat; срок
+  // действующий — GitHub запускает на 7–13 ч позже, круглое число дало бы ложное красное). Иначе вчерашнее выглядит сегодняшним.
+  const hb=jobs.find(j=>j.name==='jobs-heartbeat'), лет=d.updated_at?(Date.now()-Date.parse(d.updated_at))/3600e3:null;
+  const старая=лет!==null&&hb&&hb.due_hours&&лет>hb.due_hours;
+  upd.style.color=старая?'#ff8a80':''; if(старая) upd.textContent+=' · stale (due every '+hb.due_hours+'h)';
 }
 
 function renderJobsStateOld(d){

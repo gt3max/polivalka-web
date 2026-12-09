@@ -25,7 +25,7 @@ const код = ['function _tursoAgo(', 'function _jobsAgoShort(', 'function rend
   'function renderJobsStateOld('].map(функция).join('\n');
 
 let узлы;
-const document = { getElementById: id => (узлы[id] = узлы[id] || { innerHTML: '', textContent: '' }) };
+const document = { getElementById: id => (узлы[id] = узлы[id] || { innerHTML: '', textContent: '', style: {} }) };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const renderJobsState = new Function('document', 'esc', код + '\nreturn renderJobsState;')(document, esc);
 
@@ -101,6 +101,15 @@ const по = имя => р.find(с => с[0].endsWith(' ' + имя));
   const р3 = строки4(узлы['jobs-state-list'].innerHTML);
   return р3.every(с => с[0].startsWith('🟢') && с[3].startsWith('recovered'))
     && /was silent 34h/.test(узлы['jobs-state-list'].innerHTML) && /🟢 2 works/.test(узлы['jobs-state-summary'].innerHTML);
+})());
+проверить('старая сводка — красным с пометкой stale', (() => {
+  узлы = {};
+  const давно = new Date(Date.now() - 40 * 3600e3).toISOString();
+  renderJobsState({ updated_at: давно, jobs: [{ name: 'jobs-heartbeat', label: 'x', rank: 3, ok: true, at: давно, due_hours: 36 }] });
+  const стала = /stale \(due every 36h\)/.test(узлы['jobs-state-updated'].textContent);
+  узлы = {};
+  renderJobsState({ updated_at: сейчас, jobs: [{ name: 'jobs-heartbeat', label: 'x', rank: 3, ok: true, at: сейчас, due_hours: 36 }] });
+  return стала && !/stale/.test(узлы['jobs-state-updated'].textContent);
 })());
 проверить('незнакомое состояние — красным', (() => {
   узлы = {};
