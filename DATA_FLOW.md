@@ -146,13 +146,11 @@ The **Jobs** panel shows background processes of **prod** for both products (`/a
 rules: `plantapp/scripts/jobs_heartbeat_check.py`, `plantapp/documentation/PlantApp_Description.md` («Админка — где она
 и как в неё войти»). The admin page is a sensitive zone: nothing new without the owner's explicit words.
 
-Device stats (old example):
-
-```javascript
-// Reads from /devices endpoint
-document.getElementById('stat-firmware').textContent = device.firmware_version;
-document.getElementById('stat-reboot-count').textContent = device.reboot_count;
-```
+Order of the page (09.12.2026, approved by the owner): **GENERAL** (Automatic tasks, Wallets, Modules — both products)
+→ **APP** (Turso, Cloudinary, ImageKit, Library growth) → **USERS** (Registered Users) → **DEVICES** (Devices — the
+device selector and the selected device's sections: Stats, Periodic/Event Telemetry, Factory Presets, WiFi, Low Power
+Mode, Microprime, History; then Pending Claims, Waitlist, Archived, Deleted) → Danger Zone. Every block and section is
+collapsed by default, each has an ⓘ (`admin-info.js`). Guard: `tests/admin_order_collapsed.test.js`.
 
 ### 5.2 Home Page (home.html)
 

@@ -99,6 +99,10 @@ details[open]>.aws-sum::before{content:'▾'}
 .turso-row .more { display: none; }
 .turso-row.open .more { display: block; }
 .turso-row .head { cursor: pointer; }
+/* 09.12.2026: группы страницы и разделы внутри Devices (вложенные строки раскрываются сами по себе) */
+.admin-group { font-size: 11px; letter-spacing: .08em; color: #8a8aa0; margin: 22px 4px 6px; }
+#devices-card .turso-row:not(.open) .more { display: none; }
+#devices-card .turso-row:not(.open) .chev { transform: none; }
 /* 💳 Wallets: строки внутри свёрнутой карточки раскрываются каждая сама (29.11.2026) */
 #wallets-row .turso-row:not(.open) .more, #turso-row .turso-row:not(.open) .more, #catalog-growth-row .turso-row:not(.open) .more { display: none; }
 #wallets-row .turso-row:not(.open) .chev, #turso-row .turso-row:not(.open) .chev, #catalog-growth-row .turso-row:not(.open) .chev { transform: none; }
@@ -138,6 +142,7 @@ details[open]>.aws-sum::before{content:'▾'}
 
 <div class="container">
 
+<div class="admin-group">GENERAL</div>
 <!-- Background jobs — кто из фоновых процессов отметился, а кто молчит.
      Молчание — главный класс наших бед (дамп падал трижды, синхронизация с диском
      молчала семь недель, сторожа лежали 17 суток), и видеть его надо здесь, а не
@@ -190,6 +195,24 @@ details[open]>.aws-sum::before{content:'▾'}
   </div>
 </div>
 
+<!-- Modules — номера модулей сервера и выключенные (25.10.2026). Только показ: выключатель —
+     `python3 scripts/modules.py switch off|on <модуль>`. Номера модулей приложения едут в сборке
+     и видны в его настройках. Источник — /admin/sections/state (modules, modules_off). -->
+<div class="card" id="modules-card">
+  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div id="modules-summary" class="mono" style="font-size:13px;color:#e8e8f0">🧩 Modules <span class="muted">loading…</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="modules-refresh-btn" onclick="event.stopPropagation();loadModules()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+        <span class="chev">▾</span>
+      </div>
+    </div>
+    <div class="more mono" style="margin-top:8px;font-size:12px" id="modules-list"></div>
+  </div>
+</div>
+
+
+<div class="admin-group">APP</div>
 <!-- Turso DB cascade — usage across the 3 orgs (cached; live on Refresh) -->
 <div class="card" id="turso-card">
   <div class="turso-row" id="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
@@ -204,22 +227,6 @@ details[open]>.aws-sum::before{content:'▾'}
       <div id="turso-usage"><div class="muted">Loading…</div></div>
       <div id="turso-updated" style="font-size:10px;color:#667;margin-top:6px"></div>
     </div>
-  </div>
-</div>
-
-<!-- Modules — номера модулей сервера и выключенные (25.10.2026). Только показ: выключатель —
-     `python3 scripts/modules.py switch off|on <модуль>`. Номера модулей приложения едут в сборке
-     и видны в его настройках. Источник — /admin/sections/state (modules, modules_off). -->
-<div class="card" id="modules-card">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="modules-summary" class="mono" style="font-size:13px;color:#e8e8f0">🧩 Modules <span class="muted">loading…</span></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="modules-refresh-btn" onclick="event.stopPropagation();loadModules()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
-        <span class="chev">▾</span>
-      </div>
-    </div>
-    <div class="more mono" style="margin-top:8px;font-size:12px" id="modules-list"></div>
   </div>
 </div>
 
@@ -277,9 +284,38 @@ details[open]>.aws-sum::before{content:'▾'}
   </div>
 </div>
 
-<!-- Device Selector -->
-<div class="card">
-<h3>📱 Select Device</h3>
+<!-- 28.11.2026: «💰 AWS Real Cost» снят — его разбивка застыла на 01–05.10 (платный Cost Explorer запрещён),
+     «на что ушло» теперь внутри блока «💸 AWS» выше. -->
+
+<!-- 29.11.2026: «📨 IoT Messages Estimate» снят (решение владельца): формула дублировала 💸 AWS, где виден настоящий счёт. -->
+
+
+<div class="admin-group">USERS</div>
+<!-- Registered Users -->
+<div class="card" id="users-card">
+  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="mono" style="font-size:13px;color:#e8e8f0">👥 Registered Users <span class="muted" id="users-count"></span></div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+    </div>
+    <div class="more" style="margin-top:8px">
+<p class="muted">All users with accounts on the platform</p>
+<div id="users-list" style="margin-top:12px">
+<div class="muted">Loading...</div>
+</div>
+    </div>
+  </div>
+</div>
+
+<div class="admin-group">DEVICES</div>
+<!-- Devices (09.12.2026): выбор устройства и его разделы в одном блоке; разделы — только после выбора -->
+<div class="card" id="devices-card">
+  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="mono" style="font-size:13px;color:#e8e8f0">📱 Devices <span class="muted" id="devices-head"></span></div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+    </div>
+    <div class="more" style="margin-top:8px">
 <select id="device-select" onchange="loadDeviceConfig()">
 <option value="">Loading devices...</option>
 </select>
@@ -287,11 +323,12 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="muted">Device ID: <span id="selected-device-id" class="mono">—</span></div>
 <div class="muted">Last seen: <span id="selected-device-lastseen" class="mono">—</span></div>
 </div>
-</div>
-
-<!-- Device Stats (показывается после выбора устройства) -->
-<div class="card" id="device-stats-card" style="display:none">
-<h3>📊 Device Stats</h3>
+<div id="device-sections" style="display:none">
+<div class="turso-row dev-sec" id="device-stats-card" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
+  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
+    <div class="mono" style="font-size:12px;color:#d8d8e4">📊 Stats</div><span class="chev">▾</span>
+  </div>
+  <div class="more" style="margin-top:8px">
 <div class="info-list">
 <div class="info-row"><span class="info-label">Firmware</span><span class="info-value" id="stat-firmware">—</span></div>
 <div class="info-row"><span class="info-label">Plant</span><span class="info-value" id="stat-plant" style="color:#81c784">—</span></div>
@@ -346,22 +383,26 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="row" style="margin-top:8px">
 <button onclick="resetStats('pump2')">Reset Pump 2 Stats</button>
 </div>
+  </div>
 </div>
-
-<!-- Periodic Telemetry (Info only - hardcoded in firmware) -->
-<div class="card">
-<h3>📊 Periodic Telemetry</h3>
+<div class="turso-row dev-sec" id="dev-periodic" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
+  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
+    <div class="mono" style="font-size:12px;color:#d8d8e4">📊 Periodic Telemetry</div><span class="chev">▾</span>
+  </div>
+  <div class="more" style="margin-top:8px">
 <p class="muted">Intervals are hardcoded in firmware (app_main.c). To change, reflash device.</p>
 <div class="info-list">
 <div class="info-row"><span class="info-label">Sensor Telemetry</span><span class="info-value">60 min</span></div>
 <div class="info-row"><span class="info-label">Battery Telemetry</span><span class="info-value">60 min</span></div>
 <div class="info-row"><span class="info-label">System Heartbeat</span><span class="info-value">30 min</span></div>
 </div>
+  </div>
 </div>
-
-<!-- Event Telemetry (Info only) -->
-<div class="card">
-<h3>⚡ Event Telemetry</h3>
+<div class="turso-row dev-sec" id="dev-event" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
+  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
+    <div class="mono" style="font-size:12px;color:#d8d8e4">⚡ Event Telemetry</div><span class="chev">▾</span>
+  </div>
+  <div class="more" style="margin-top:8px">
 <p class="muted">Events published to AWS IoT when triggered (not configurable).</p>
 <div class="info-list">
 <div class="info-row"><span class="info-label">Pump Events</span><span class="info-value">On start/stop</span></div>
@@ -369,11 +410,13 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="info-row"><span class="info-label">Command Responses</span><span class="info-value">On command</span></div>
 <div class="info-row"><span class="info-label">Level Switch (J8)</span><span class="info-value">In system publish</span></div>
 </div>
+  </div>
 </div>
-
-<!-- Factory Presets -->
-<div class="card">
-<h3>📋 Factory Presets</h3>
+<div class="turso-row dev-sec" id="dev-presets" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
+  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
+    <div class="mono" style="font-size:12px;color:#d8d8e4">📋 Factory Presets</div><span class="chev">▾</span>
+  </div>
+  <div class="more" style="margin-top:8px">
 <p class="muted">Default values for uncalibrated devices. User's physical calibration (Calibration page) takes priority.</p>
 
 <div class="section-header">Pump 1 (J4) Preset</div>
@@ -420,11 +463,13 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="row" style="margin-top:8px">
 <button onclick="saveSensor2Preset()">Set Capacitive Sensor 2 (J6) Preset</button>
 </div>
+  </div>
 </div>
-
-<!-- WiFi Settings -->
-<div class="card">
-<h3>📶 WiFi Settings</h3>
+<div class="turso-row dev-sec" id="dev-wifi" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
+  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
+    <div class="mono" style="font-size:12px;color:#d8d8e4">📶 WiFi</div><span class="chev">▾</span>
+  </div>
+  <div class="more" style="margin-top:8px">
 <p class="muted">WiFi reconnect behavior when connection is lost.</p>
 
 <div class="section-header">Phase 2: Periodic Scan</div>
@@ -439,11 +484,13 @@ details[open]>.aws-sum::before{content:'▾'}
 💡 Phase 1 (immediate): 5 reconnect attempts × 30 sec<br>
 💡 Phase 2 (long-term): Scan every N hours until WiFi returns
 </div>
+  </div>
 </div>
-
-<!-- Low Power Mode Settings -->
-<div class="card">
-<h3>🔋 Low Power Mode</h3>
+<div class="turso-row dev-sec" id="dev-lpm" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
+  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
+    <div class="mono" style="font-size:12px;color:#d8d8e4">🔋 Low Power Mode</div><span class="chev">▾</span>
+  </div>
+  <div class="more" style="margin-top:8px">
 <p class="muted">When battery drops to 10%, device enters deep sleep to protect battery.</p>
 
 <div class="toggle-row">
@@ -457,11 +504,13 @@ details[open]>.aws-sum::before{content:'▾'}
 💡 Device also wakes immediately when charger is connected<br>
 💡 Longer interval = more battery life in low power mode
 </div>
+  </div>
 </div>
-
-<!-- Microprime Settings -->
-<div class="card">
-<h3>💧 Microprime (Maintenance Pulse)</h3>
+<div class="turso-row dev-sec" id="dev-microprime" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
+  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
+    <div class="mono" style="font-size:12px;color:#d8d8e4">💧 Microprime</div><span class="chev">▾</span>
+  </div>
+  <div class="more" style="margin-top:8px">
 <p class="muted">Short pump pulse to prevent water stagnation in tubing. Runs during 09:00-23:00.</p>
 
 <div class="toggle-row">
@@ -476,84 +525,95 @@ details[open]>.aws-sum::before{content:'▾'}
 💡 Runs in any mode (Timer, Sensor, Off) — requires NTP time<br>
 💡 Set to 0 to disable
 </div>
+  </div>
 </div>
-
-<!-- 28.11.2026: «💰 AWS Real Cost» снят — его разбивка застыла на 01–05.10 (платный Cost Explorer запрещён),
-     «на что ушло» теперь внутри блока «💸 AWS» выше. -->
-
-<!-- 29.11.2026: «📨 IoT Messages Estimate» снят (решение владельца): формула дублировала 💸 AWS, где виден настоящий счёт. -->
-
-<!-- Device History (shows when device selected) -->
-<div class="card" id="device-history-card" style="display:none">
-<div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="toggleHistorySection()">
-  <h3 style="margin:0">📜 Device History</h3>
-  <span id="history-toggle-icon" style="color:#fff;font-size:18px">▶</span>
-</div>
-<div id="device-history-content" style="display:none;margin-top:12px">
+<div class="turso-row dev-sec" id="device-history-card" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px;display:none">
+  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
+    <div class="mono" style="font-size:12px;color:#d8d8e4">📜 History</div><span class="chev">▾</span>
+  </div>
+  <div class="more" style="margin-top:8px">
   <div id="device-history-list">
     <div class="muted">No history</div>
   </div>
+  </div>
 </div>
+</div>
+    </div>
+  </div>
 </div>
 
 <!-- Pending Claims -->
 <div class="card" id="pending-claims-card">
-<div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="togglePendingSection()">
-  <h3 style="margin:0">⏳ Pending Claims <span id="pending-count" style="background:#ff9800;color:#000;padding:2px 8px;border-radius:12px;font-size:12px;margin-left:8px">0</span></h3>
-  <span id="pending-toggle-icon" style="color:#fff;font-size:18px">▶</span>
-</div>
-<div id="pending-claims-content" style="display:none;margin-top:12px">
+  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="mono" style="font-size:13px;color:#e8e8f0">⏳ Pending Claims <span id="pending-count" class="muted">0</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+    </div>
+    <div class="more" style="margin-top:8px">
   <p class="muted">Users requesting to claim devices (not yet device owners)</p>
   <div id="pending-claims-list">
     <div class="muted">No pending claims</div>
   </div>
-</div>
+    </div>
+  </div>
 </div>
 
 <!-- Waitlist -->
 <div class="card" id="waitlist-card">
-<div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="toggleWaitlistSection()">
-  <h3 style="margin:0">📋 Waitlist <span id="waitlist-count" style="background:#2196f3;color:#fff;padding:2px 8px;border-radius:12px;font-size:12px;margin-left:8px;display:none">0</span></h3>
-  <span id="waitlist-toggle-icon" style="color:#fff;font-size:18px">▶</span>
-</div>
-<div id="waitlist-content" style="display:none;margin-top:12px">
+  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="mono" style="font-size:13px;color:#e8e8f0">📋 Waitlist <span id="waitlist-count" class="muted">0</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+    </div>
+    <div class="more" style="margin-top:8px">
   <p class="muted">People who clicked "Join Waitlist" from the rejection email</p>
   <div id="waitlist-list">
     <div class="muted">No one on the waitlist yet</div>
   </div>
-</div>
-</div>
-
-<!-- Registered Users -->
-<div class="card">
-<h3>👥 Registered Users</h3>
-<p class="muted">All users with accounts on the platform</p>
-<div id="users-list" style="margin-top:12px">
-<div class="muted">Loading...</div>
-</div>
+    </div>
+  </div>
 </div>
 
 <!-- Archived Devices -->
-<div class="card">
-<h3>🗄️ Archived Devices</h3>
+<div class="card" id="archived-card">
+  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="mono" style="font-size:13px;color:#e8e8f0">🗄️ Archived Devices <span class="muted" id="archived-count"></span></div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+    </div>
+    <div class="more" style="margin-top:8px">
 <p class="muted">Hidden from Fleet but still receiving data if online</p>
 <div id="archived-list" style="margin-top:12px">
 <div class="muted">Loading...</div>
 </div>
+    </div>
+  </div>
 </div>
 
 <!-- Deleted Devices -->
-<div class="card">
-<h3>🗑️ Deleted Devices</h3>
+<div class="card" id="deleted-card">
+  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="mono" style="font-size:13px;color:#e8e8f0">🗑️ Deleted Devices <span class="muted" id="deleted-count"></span></div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+    </div>
+    <div class="more" style="margin-top:8px">
 <p class="muted">Certificate deactivated, cannot connect to cloud</p>
 <div id="deleted-list" style="margin-top:12px">
 <div class="muted">Loading...</div>
 </div>
+    </div>
+  </div>
 </div>
 
 <!-- Danger Zone -->
-<div class="card" style="border-color:#b00;background:#2a1a1a">
-<h3 style="color:#f44">⚠️ DANGER ZONE</h3>
+<div class="card" id="danger-card" style="border-color:#b00;background:#2a1a1a">
+  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:#f44">⚠️ DANGER ZONE</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+    </div>
+    <div class="more" style="margin-top:8px">
 <p class="muted">Actions below affect the selected device. Use with caution.</p>
 
 <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap">
@@ -568,6 +628,8 @@ details[open]>.aws-sum::before{content:'▾'}
 <b>Archive:</b> Hides from Fleet, device keeps working.<br>
 <b>Delete:</b> Deactivates certificate, device cannot connect to cloud.
 </p>
+    </div>
+  </div>
 </div>
 
 </div>
@@ -775,6 +837,7 @@ async function loadDevices() {
       select.appendChild(opt);
     }
 
+    _devicesHead();
     // Check AWS connection
     document.getElementById('aws-status').textContent = 'Total devices: ' + devices.length;
     document.getElementById('aws-status-dot').className = 'status-dot online';
@@ -786,11 +849,22 @@ async function loadDevices() {
   }
 }
 
+//: 09.12.2026: шапка свёрнутого блока Devices — сколько устройств и какое выбрано.
+function _devicesHead() {
+  const sel = document.getElementById('device-select'), el = document.getElementById('devices-head');
+  if (!sel || !el) return;
+  const всего = [...sel.options].filter(o => o.value).length;
+  const выбрано = sel.value ? sel.options[sel.selectedIndex].textContent : 'none';
+  el.textContent = `${всего} devices · selected: ${выбрано}`;
+}
+
 // Load config for selected device
 async function loadDeviceConfig() {
+  _devicesHead();
   const deviceId = document.getElementById('device-select').value;
   if (!deviceId) {
     document.getElementById('device-info').style.display = 'none';
+    document.getElementById('device-sections').style.display = 'none';
     document.getElementById('device-stats-card').style.display = 'none';
     document.getElementById('device-history-card').style.display = 'none';
     updateDangerButtons(false);
@@ -801,6 +875,7 @@ async function loadDeviceConfig() {
   document.getElementById('selected-device-id').textContent = deviceId;
   updateDangerButtons(true);  // Enable Archive/Delete buttons
   document.getElementById('device-info').style.display = 'block';
+  document.getElementById('device-sections').style.display = 'block';
   document.getElementById('device-stats-card').style.display = 'block';
   document.getElementById('selected-device-lastseen').textContent = 'Loading...';
 
@@ -1003,41 +1078,8 @@ function toggleOlderHistory() {
   }
 }
 
-function toggleHistorySection() {
-  const content = document.getElementById('device-history-content');
-  const icon = document.getElementById('history-toggle-icon');
-  if (content.style.display === 'none') {
-    content.style.display = 'block';
-    icon.textContent = '▼';
-  } else {
-    content.style.display = 'none';
-    icon.textContent = '▶';
-  }
-}
 
-function togglePendingSection() {
-  const content = document.getElementById('pending-claims-content');
-  const icon = document.getElementById('pending-toggle-icon');
-  if (content.style.display === 'none') {
-    content.style.display = 'block';
-    icon.textContent = '▼';
-  } else {
-    content.style.display = 'none';
-    icon.textContent = '▶';
-  }
-}
 
-function toggleWaitlistSection() {
-  const content = document.getElementById('waitlist-content');
-  const icon = document.getElementById('waitlist-toggle-icon');
-  if (content.style.display === 'none') {
-    content.style.display = 'block';
-    icon.textContent = '▼';
-  } else {
-    content.style.display = 'none';
-    icon.textContent = '▶';
-  }
-}
 
 // ============ Pending Claims UI ============
 
@@ -1053,7 +1095,7 @@ async function loadPendingClaimsUI() {
   countBadge.textContent = claims.length;
 
   // Hide badge if no pending claims
-  countBadge.style.display = claims.length > 0 ? 'inline' : 'none';
+  countBadge.style.display = 'inline';   // 09.12: число в шапке всегда, как у Archived/Deleted
 
   if (claims.length === 0) {
     container.innerHTML = '<div class="muted">No pending claims</div>';
@@ -1094,7 +1136,7 @@ function renderWaitlist(allClaims) {
   if (!container || !countBadge) return;
 
   countBadge.textContent = waitlistClaims.length;
-  countBadge.style.display = waitlistClaims.length > 0 ? 'inline' : 'none';
+  countBadge.style.display = 'inline';
 
   if (waitlistClaims.length === 0) {
     container.innerHTML = '<div class="muted">No one on the waitlist yet</div>';
@@ -1565,6 +1607,7 @@ async function loadUsers(light) {
     if (!res.ok) { await new Promise(r => setTimeout(r, 2000)); res = await getUsers(); }
     if (!res.ok) throw new Error(`Failed to load users (HTTP ${res.status})`);
     allUsersData = await res.json();
+    { const c = document.getElementById('users-count'); if (c) c.textContent = (Array.isArray(allUsersData) ? allUsersData.length : Object.keys(allUsersData || {}).length) + ' accounts'; }
 
     // App-axis: tier + monthly usage per user (one bulk call). Non-fatal if it fails.
     try {
@@ -3282,6 +3325,7 @@ async function loadArchivedDevices() {
     });
     if (!res.ok) throw new Error('Failed to load');
     const devices = await res.json();
+    document.getElementById('archived-count').textContent = devices.length;
 
     if (devices.length === 0) {
       container.innerHTML = '<div class="muted">No archived devices</div>';
@@ -3316,6 +3360,7 @@ async function loadDeletedDevices() {
     });
     if (!res.ok) throw new Error('Failed to load');
     const devices = await res.json();
+    document.getElementById('deleted-count').textContent = devices.length;
 
     if (devices.length === 0) {
       container.innerHTML = '<div class="muted">No deleted devices</div>';
@@ -3367,6 +3412,7 @@ async function archiveDevice() {
       loadArchivedDevices();
       document.getElementById('device-select').value = '';
       document.getElementById('device-info').style.display = 'none';
+      document.getElementById('device-sections').style.display = 'none';
       document.getElementById('device-stats-card').style.display = 'none';
       document.getElementById('device-history-card').style.display = 'none';
       updateDangerButtons(false);
@@ -3409,6 +3455,7 @@ async function deleteDevice() {
       loadDeletedDevices();
       document.getElementById('device-select').value = '';
       document.getElementById('device-info').style.display = 'none';
+      document.getElementById('device-sections').style.display = 'none';
       document.getElementById('device-stats-card').style.display = 'none';
       document.getElementById('device-history-card').style.display = 'none';
       updateDangerButtons(false);
@@ -3518,6 +3565,7 @@ if (checkAdminAccess()) {
   if (urlDeviceId) {
     document.getElementById('selected-device-id').textContent = urlDeviceId;
     document.getElementById('device-info').style.display = 'block';
+    document.getElementById('device-sections').style.display = 'block';
     document.getElementById('device-stats-card').style.display = 'block';
     document.getElementById('selected-device-lastseen').textContent = 'Loading...';
     document.getElementById('stat-firmware').textContent = 'Loading...';

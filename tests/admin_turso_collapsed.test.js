@@ -28,6 +28,7 @@ check('заблокированная — ⛔ в заголовке', сводк
 check('порога авто-раскрытия в коде нет', !html.includes('ПОРОГ_РАСКРЫТИЯ ='));
 check('карточка — одна строка-заголовок, учётки внутри', /<div class="turso-row" id="turso-row"/.test(html)
   && html.indexOf('id="turso-usage"') > html.indexOf('id="turso-row"'));
-check('Modules ниже Turso', html.indexOf('id="modules-card"') > html.indexOf('id="turso-card"'));
+// 09.12.2026: порядок групп одобрен владельцем — Modules в GENERAL (смешанный блок), Turso открывает APP
+check('Modules выше Turso (GENERAL → APP)', html.indexOf('id="modules-card"') < html.indexOf('id="turso-card"'));
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);

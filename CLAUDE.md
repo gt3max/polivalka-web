@@ -14,7 +14,7 @@
 |-------|--------|------------|
 | `/Users/maximshurygin/Polivalka` | gt3max/Polivalka | ESP32 firmware + документация |
 | `/Users/maximshurygin/polivalka-web` | gt3max/polivalka-web | Cloud сайт (plantapp.pro) — ЭТОТ репо |
-| `/Users/maximshurygin/plantapp` | gt3max/plantapp | Мобильное приложение PlantApp (React Native + Expo) |
+| `/Users/maximshurygin/plantapp` | gt3max/plantapp | Мобильное приложение PlantApp (Flutter) |
 | `/Users/maximshurygin/plantapp-cloud` | gt3max/plantapp-cloud | **Общий бэкенд** (AWS Lambda) для всех 3 клиентов |
 
 **Серверного кода в этом репо больше НЕТ** — он весь в `plantapp-cloud` (вынесен 2026-06-13, `lambda/` здесь удалён). Деплой бэкенда: `cd /Users/maximshurygin/plantapp-cloud && python3 deploy_lambdas.py`.
