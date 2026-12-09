@@ -90,6 +90,18 @@ const по = имя => р.find(с => с[0].endsWith(' ' + имя));
   return р2[0][0].startsWith('🔴') && р2[1][0].startsWith('🟡') && р2[1][3] === 'tight threshold'
     && /🟡 1 check/.test(узлы['jobs-state-summary'].innerHTML);
 })());
+// 09.12.2026: беда снялась — строка зелёная, видно, что была и когда ушла (сервер: recovered; сводка: last_problem)
+проверить('снятая беда — зелёная с пометкой recovered', (() => {
+  узлы = {};
+  renderJobsState({ jobs: [
+    { name: 'aws-free-tier-guard', for: 'shared · laptop', label: 'x', rank: 0, ok: true, at: сейчас, trouble: null,
+      recovered: { was: 'silent', was_hours: 34, cleared_at: сейчас } },
+    { name: 'apple-signin-watch', for: 'plantapp · laptop', label: 'y', rank: 0, ok: true, at: сейчас, trouble: null,
+      last_problem: { code: 'failed', hours: null, cleared_at: сейчас } }] });
+  const р3 = строки4(узлы['jobs-state-list'].innerHTML);
+  return р3.every(с => с[0].startsWith('🟢') && с[3].startsWith('recovered'))
+    && /was silent 34h/.test(узлы['jobs-state-list'].innerHTML) && /🟢 2 works/.test(узлы['jobs-state-summary'].innerHTML);
+})());
 проверить('незнакомое состояние — красным', (() => {
   узлы = {};
   renderJobsState({ jobs: [{ name: 'x', label: 'y', rank: 0, trouble: 'что-то-новое' }] });

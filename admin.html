@@ -1760,7 +1760,14 @@ function renderJobsPanel(d){
           case 'offline': последний='laptop off '+кратко(j.hours_ago); подробно='laptop was off'; break;
           case 'offline_long': последний='laptop off '+кратко(j.hours_ago); подробно='laptop off, no local backups'; break;
           case null: case undefined: case '':
-            последний=ч.runs_24h!==undefined?ч.runs_24h+' runs today':(j.at?_tursoAgo(j.at):'never'); break;
+            последний=ч.runs_24h!==undefined?ч.runs_24h+' runs today':(j.at?_tursoAgo(j.at):'never');
+            // 09.12.2026: беда снялась сама — видно, что она была и когда ушла (сервер: свежая отметка; сводка: 48 ч)
+            { const р=j.recovered||j.last_problem;
+              if(р){ const был=р.was||р.code, ч_=р.was_hours??р.hours;
+                последний='recovered '+(р.cleared_at?_tursoAgo(р.cleared_at):'');
+                подробно='was '+String(был).replace('_',' ')+(ч_!==null&&ч_!==undefined?' '+кратко(ч_):'')
+                  +(р.cleared_at?', back '+String(р.cleared_at).slice(5,16).replace('T',' '):''); } }
+            break;
           default: последний=String(j.trouble); подробно='unknown state';
         }
         const цветПосл=с==='problem'?'#ff8a80':(с==='warn'?'#ffcc66':'#aab');
