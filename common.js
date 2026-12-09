@@ -193,7 +193,7 @@ function batteryOnPower(b) {
 function showToast(message, type = 'info') {
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
-  toast.textContent = message;
+  toast.textContent = canonBoardText(message);   // old boards' texts in today's names (sub-plan A)
 
   const colors = {
     success: '#28a745',
@@ -704,17 +704,23 @@ console.log('[Common] Utilities loaded');
 // they are shown in the current words (Polivalka documentation/device_contracts.json legacy forms).
 function canonBoardText(t) {
   if (typeof t !== 'string') return t;
+  // Probe names before sub-plan A (09.12.2026; firmware ≤ v1.1.18) → the numbered names
+  t = t.replace(/^Capacitive Sensor \(J7\): readings do not change — check probe$/,
+                'Capacitive Sensor 1 (J7): readings not changing — check probe')
+       .replace(/^Capacitive Sensor \(J7\):/, 'Capacitive Sensor 1 (J7):')
+       .replace(/^Capacitive Sensor \(J6\):/, 'Capacitive Sensor 2 (J6):')
+       .replace(/^Sensor not connected \(J7\)$/, 'Capacitive Sensor 1 (J7): not connected');
   // Sensor warning texts of firmware before tail 7 (05.12.2026) → the exact texts the new firmware sends
   // (registry names, no raw numbers)
-  t = t.replace(/^J7 sensor not detected \(mean=\d+, span=\d+\)$/, 'Capacitive Sensor (J7): not connected — Sensor mode off')
-       .replace(/^Sensor may be faulty \(low variation: span=\d+\)$/, 'Capacitive Sensor (J7): readings do not change — check probe')
-       .replace(/^Sensor readings out of range \(mean=\d+\)$/, 'Capacitive Sensor (J7): readings out of range — check probe')
-       .replace(/^Sensor readings too noisy \(stdev=\d+, span=\d+\)$/, 'Capacitive Sensor (J7): readings unstable — check the cable')
-       .replace(/^J6 sensor may be faulty \(disconnected\/shorted\)$/, 'Capacitive Sensor (J6): not connected or shorted (reference)')
-       .replace(/^Sensor may be disconnected! \(ADC=\d+\)$/, 'Capacitive Sensor (J7): not connected — check the connector')
-       .replace(/^Sensor disconnected! Check J7 connector\.$/, 'Capacitive Sensor (J7): not connected — check the connector')
-       .replace(/^Sensor reading suspicious \(ADC=\d+\)$/, 'Capacitive Sensor (J7): readings out of range — check probe')
-       .replace(/^Sensor disconnected during watering!$/, 'Capacitive Sensor (J7): not connected — watering paused');
+  t = t.replace(/^J7 sensor not detected \(mean=\d+, span=\d+\)$/, 'Capacitive Sensor 1 (J7): not connected — Sensor mode off')
+       .replace(/^Sensor may be faulty \(low variation: span=\d+\)$/, 'Capacitive Sensor 1 (J7): readings not changing — check probe')
+       .replace(/^Sensor readings out of range \(mean=\d+\)$/, 'Capacitive Sensor 1 (J7): readings out of range — check probe')
+       .replace(/^Sensor readings too noisy \(stdev=\d+, span=\d+\)$/, 'Capacitive Sensor 1 (J7): readings unstable — check the cable')
+       .replace(/^J6 sensor may be faulty \(disconnected\/shorted\)$/, 'Capacitive Sensor 2 (J6): not connected or shorted (reference)')
+       .replace(/^Sensor may be disconnected! \(ADC=\d+\)$/, 'Capacitive Sensor 1 (J7): not connected — check the connector')
+       .replace(/^Sensor disconnected! Check J7 connector\.$/, 'Capacitive Sensor 1 (J7): not connected — check the connector')
+       .replace(/^Sensor reading suspicious \(ADC=\d+\)$/, 'Capacitive Sensor 1 (J7): readings out of range — check probe')
+       .replace(/^Sensor disconnected during watering!$/, 'Capacitive Sensor 1 (J7): not connected — watering paused');
   return t.replace(/^Tank:\s*no liquid/i, 'Level Switch (J8): no water')
           .replace(/^LEVEL_BLOCK:\s*Pump (\d+) (\S+) \(no liquid\)/, 'Level Switch (J8): Pump $1 $2 blocked (no water)')
           .replace(/^LEVEL:\s*/, 'Level Switch (J8): ')
@@ -725,7 +731,7 @@ function canonBoardText(t) {
 // Auto-watering BLOCKED by a latched Sensor fault (probe out of soil / water not reaching the sensor) — no machine
 // flag exists at any layer, so it is read from the board's warning text. One copy for Fleet and the Device page, and
 // it reads the text in the CURRENT words (canonBoardText): before tail 7's review the raw text was tested, and
-// "J6 sensor may be faulty…" / "Sensor may be faulty (low variation…)" of older firmware read as BLOCKED.
+// older firmware texts ("…may be faulty (disconnected/shorted)", "…(low variation…)") read as BLOCKED.
 function boardBlocked(msg) {
   return typeof msg === 'string' && /fault|probe out of soil|not reaching sensor|blocked/i.test(canonBoardText(msg));
 }

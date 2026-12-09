@@ -897,7 +897,7 @@ function renderInstructions(container) {
     <p><strong>2.</strong> On your phone, open WiFi settings and connect to <strong>Polivalka-XXXXXX</strong> network. The password and a QR code that connects in one tap are on the device card.</p>
     <p><strong>3.</strong> A setup page will open automatically, or go to <strong>192.168.4.1</strong> in your browser. Open <strong>Online</strong> → select your home WiFi → enter password → <strong>Connect</strong>.</p>
     <p><strong>4.</strong> The device connects to your WiFi (no restart). In 1–2 minutes it will appear online here on Fleet.</p>
-    <p><strong>5.</strong> Insert the moisture sensor (J7) into the soil — about 2/3 of its length, near the edge of the pot (not next to the stem). A second moisture sensor can be plugged into J6: its moisture is shown on Fleet and on the Device page; automatic watering uses the J7 sensor.</p>
+    <p><strong>5.</strong> Insert Moisture 1 (J7) into the soil — about 2/3 of its length, near the edge of the pot (not next to the stem). A second probe, Moisture 2 (J6), can be plugged in: its moisture is shown on Fleet and on the Device page; automatic watering uses Moisture 1 (J7).</p>
     <p><strong>6.</strong> Connect the silicone tube of Pump 1 (J4): one end into a water container (pump inlet), the other to the plant (pump outlet). The water container should be at the same level or below the pot. A second pump or another 12 V device can be connected to J5: set its type on the Device page.</p>
     <p><strong>7.</strong> Open your device here on Fleet and choose a watering mode: <strong>Sensor</strong> (recommended) or <strong>Timer</strong>.</p>
     <p style="margin-top:12px;color:#2c5f2d"><strong>Plant Recognition:</strong> Open your device → <strong>🌱 Plant</strong> → take a photo of your plant. We'll recognize the species and set optimal watering parameters automatically!</p>
@@ -929,7 +929,7 @@ function renderInstructions(container) {
   container.appendChild(body);
 }
 
-// Warnings of a board in Fleet: the cloud's own (battery, moisture) AND the board's own text — "Capacitive Sensor (J7):
+// Warnings of a board in Fleet: the cloud's own (battery, moisture) AND the board's own text — "Capacitive Sensor 1 (J7):
 // not connected — Sensor mode switched off", a sensor fault… (sub-plan 9, tail 7: before, the board's own warning
 // reached only the Device page; Fleet said just "Sensor off"). Old texts from boards in the field in the current words.
 function fleetWarnings(device) {
@@ -1070,8 +1070,8 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       <span class="device-name">🌱 ${escapeHtml(device.device_id)}${isAdmin() && device.owner && device.owner !== 'admin' ? ' <span style="color:#1565c0;font-size:11px;font-weight:600">Assigned</span>' : ''}</span>
       <div class="device-quick-info">
         ${ownName ? `<span style="font-weight:600" data-k="name">${escapeHtml(ownName)}</span>` : ''}
-        ${dpRow('j7', m, 'Moisture J7')}
-        ${dpRow('j6', m, 'Moisture J6')}
+        ${dpRow('j7', m, 'Moisture 1 (J7)')}
+        ${dpRow('j6', m, 'Moisture 2 (J6)')}
         <span data-k="power" data-kview="row" style="color:${DP.colour('power', 'row', m)}">${escapeHtml(DP.text('power', 'row', m))}</span>
         ${modeBadgeCompact}${p2TimerBadge(device, 'font-size:11px;padding:2px 6px')}
         ${automationControl}

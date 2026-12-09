@@ -38,8 +38,8 @@
   function j5Icon(d) { return j5DisplayIcon(j5Type(d)); }
   function title(part, d) {
     switch (part) {
-      case 'j7': return ICON.j7 + ' Capacitive Sensor (J7)';
-      case 'j6': return ICON.j6 + ' Capacitive Sensor (J6)';
+      case 'j7': return ICON.j7 + ' Capacitive Sensor 1 (J7)';
+      case 'j6': return ICON.j6 + ' Capacitive Sensor 2 (J6)';
       case 'j8': return ICON.j8 + ' Level Switch (J8)';
       case 'pump1': return ICON.pump + ' Pump 1 (J4)';
       case 'pump2': return j5Icon(d) + ' ' + j5Name(d) + ' (J5)';
@@ -79,7 +79,7 @@
     if (part === 'j7' || part === 'j6') {
       pr = probe(d, part);
       var on = !!(pr && pr.on && num(pr.pct));
-      var tag = part === 'j7' ? 'J7' : 'J6';
+      var tag = part === 'j7' ? '1 (J7)' : '2 (J6)';
       if (view === 'row') return on ? ICON[part] + pctInt(pr.pct) + '%' : '';
       if (view === 'detail') return ICON[part] + ' Moisture ' + tag + ': ' + (on ? pct1(pr.pct) + '% (ADC: ' + pr.adc + ')' : (pr ? NOT_CONNECTED : '—'));
       if (view === 'card') return on ? 'ADC: ' + pr.adc + '\nMoisture: ' + pct1(pr.pct) + '%' : 'ADC: —\nMoisture: —\n⚠️ Sensor not connected';
