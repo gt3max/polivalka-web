@@ -313,7 +313,7 @@ details[open]>.aws-sum::before{content:'▾'}
   <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div class="mono" style="font-size:13px;color:#e8e8f0">📱 Devices <span class="muted" id="devices-head"></span></div>
-      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><button id="devices-refresh-btn" onclick="event.stopPropagation();reloadDevices()" style="font-size:11px;padding:4px 10px">↻ Reload</button><span class="chev">▾</span></div>
     </div>
     <div class="more" style="margin-top:8px">
 <select id="device-select" onchange="loadDeviceConfig()">
@@ -351,14 +351,14 @@ details[open]>.aws-sum::before{content:'▾'}
   <span class="info-value" id="stat-clean-restarts">—</span>
 </div>
 <div class="info-row" style="padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:11px">OTA updates, reboot commands (since v1.0.10+)</span>
+  <span class="muted" style="font-size:11px">OTA updates, reboot commands</span>
 </div>
 <div class="info-row">
   <span class="info-label">Unplanned restarts</span>
   <span class="info-value" id="stat-unexpected-restarts" style="color:#ff9800">—</span>
 </div>
 <div class="info-row" style="padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:11px">USB flash, power loss, crash, watchdog (since v1.0.10+)</span>
+  <span class="muted" style="font-size:11px">USB flash, power loss, crash, watchdog</span>
 </div>
 </div>
 <div class="row" style="margin-top:8px">
@@ -371,17 +371,20 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="info-row"><span class="info-label">Pump Runtime</span><span class="info-value" id="stat-pump-runtime">— sec</span></div>
 </div>
 <div class="row" style="margin-top:8px">
-<button onclick="resetStats('pump')">Reset Pump Stats</button>
+<button onclick="resetStats('pump')">Reset Pump 1 (J4) Stats</button>
 </div>
-<div class="section-header" style="margin-top:16px">Pump 2 (J5)</div>
+<div class="section-header" style="margin-top:16px"><span class="p2-name">Pump 2</span> (J5)</div>
 <div class="info-list">
 <div class="info-row"><span class="info-label">Type</span><span class="info-value" id="stat-pump2-type">—</span></div>
-<div class="info-row"><span class="info-label">Total Water (P2)</span><span class="info-value" id="stat-total-water2">— ml</span></div>
-<div class="info-row"><span class="info-label">Pump 2 Runtime</span><span class="info-value" id="stat-pump2-runtime">— sec</span></div>
-<div class="info-row"><span class="info-label">Level Switch (J8)</span><span class="info-value" id="stat-tank">—</span></div>
+<div class="info-row"><span class="info-label">Total Water</span><span class="info-value" id="stat-total-water2">— ml</span></div>
+<div class="info-row"><span class="info-label">Runtime</span><span class="info-value" id="stat-pump2-runtime">— sec</span></div>
 </div>
 <div class="row" style="margin-top:8px">
-<button onclick="resetStats('pump2')">Reset Pump 2 Stats</button>
+<button onclick="resetStats('pump2')">Reset <span class="p2-name">Pump 2</span> (J5) Stats</button>
+</div>
+<div class="section-header" style="margin-top:16px">Level Switch (J8)</div>
+<div class="info-list">
+<div class="info-row"><span class="info-label">State</span><span class="info-value" id="stat-tank">—</span></div>
 </div>
   </div>
 </div>
@@ -849,13 +852,39 @@ async function loadDevices() {
   }
 }
 
+//: 09.12.2026: при смене устройства — ни одного значения прошлого устройства. Сервер не ответил или поля нет —
+//: видно «—», а не цифры предыдущего выбора.
+let _selectedDevice = null;
+function _clearDeviceFields() {
+  _selectedDevice = null;
+  ['stat-firmware', 'stat-reboot-count', 'stat-clean-restarts', 'stat-unexpected-restarts', 'stat-pump2-type',
+   'stat-tank'].forEach(id => { document.getElementById(id).textContent = '—'; });
+  ['stat-total-water', 'stat-total-water2'].forEach(id => { document.getElementById(id).textContent = '— ml'; });
+  ['stat-pump-runtime', 'stat-pump2-runtime'].forEach(id => { document.getElementById(id).textContent = '— sec'; });
+  document.getElementById('stat-plant').textContent = '—';
+  document.getElementById('stat-plant-details').style.display = 'none';
+  ['calib-pump-mlsec', 'calib-adc-water', 'calib-adc-dry', 'calib-adc-air', 'calib-s2-water', 'calib-s2-dry',
+   'calib-s2-air', 'wifi-scan-interval', 'lpm-wake-interval', 'microprime-interval']
+    .forEach(id => { document.getElementById(id).value = ''; });
+  j5ShowName(null);
+}
+
+//: 09.12.2026: Reload блока Devices — список и выбранное устройство заново, выбор сохраняется.
+async function reloadDevices() {
+  const был = document.getElementById('device-select').value;
+  await loadDevices();
+  const sel = document.getElementById('device-select');
+  if (был && [...sel.options].some(o => o.value === был)) { sel.value = был; await loadDeviceConfig(); }
+  else { sel.value = ''; await loadDeviceConfig(); }   // устройства больше нет — его разделы не висят
+}
+
 //: 09.12.2026: шапка свёрнутого блока Devices — сколько устройств и какое выбрано.
 function _devicesHead() {
   const sel = document.getElementById('device-select'), el = document.getElementById('devices-head');
   if (!sel || !el) return;
   const всего = [...sel.options].filter(o => o.value).length;
   const выбрано = sel.value ? sel.options[sel.selectedIndex].textContent : 'none';
-  el.textContent = `${всего} devices · selected: ${выбрано}`;
+  el.textContent = `${всего} device${всего === 1 ? "" : "s"} · selected: ${выбрано}`;
 }
 
 // Load config for selected device
@@ -878,6 +907,7 @@ async function loadDeviceConfig() {
   document.getElementById('device-sections').style.display = 'block';
   document.getElementById('device-stats-card').style.display = 'block';
   document.getElementById('selected-device-lastseen').textContent = 'Loading...';
+  _clearDeviceFields();
 
   // Fetch current device data to populate fields
   try {
@@ -885,10 +915,14 @@ async function loadDeviceConfig() {
       headers: API.getAuthHeaders(),
       cache: 'no-store'
     });
+    if (!res.ok) document.getElementById('selected-device-lastseen').textContent = 'no data';
     if (res.ok) {
       const devices = await res.json();
       const device = devices.find(d => d.device_id === deviceId);
+      _selectedDevice = device || null;
+      if (!device) document.getElementById('selected-device-lastseen').textContent = 'no data';
       if (device) {
+        j5ShowName(device.pump2_type);
         // Pump 1 preset: the stored admin preset; before one is stored — the working value (as before)
         // F8: no invented 1.0 — empty field when the device reported nothing
         const pumpCalib = device.pump_preset || device.pump_calibration || '';
@@ -916,7 +950,7 @@ async function loadDeviceConfig() {
           const lastSeen = new Date(device.last_update * 1000);
           document.getElementById('selected-device-lastseen').textContent = 'Last update: ' + lastSeen.toLocaleString();
         } else {
-          document.getElementById('selected-device-lastseen').textContent = 'Ready for preset changes';
+          document.getElementById('selected-device-lastseen').textContent = 'Last update: never';
         }
 
         // Load WiFi scan interval from device data (from system telemetry)
@@ -975,7 +1009,7 @@ async function loadDeviceConfig() {
     }
   } catch(e) {
     console.warn('[Admin] Failed to load device data:', e);
-    document.getElementById('selected-device-lastseen').textContent = 'Ready for preset changes';
+    document.getElementById('selected-device-lastseen').textContent = 'no data';
   }
 
   loadDeviceHistoryUI(deviceId);
@@ -1494,8 +1528,8 @@ async function resetStats(group) {
 
   const labels = {
     'restarts': 'Restart counters (Clean + Unexpected)',
-    'pump': 'Pump stats (Water + Runtime)',
-    'pump2': 'Pump 2 stats (Water + Runtime)'
+    'pump': 'Pump 1 (J4) stats (Water + Runtime)',
+    'pump2': j5DisplayName(_selectedDevice && _selectedDevice.pump2_type) + ' (J5) stats (Water + Runtime)'
   };
 
   if (!confirm(`Reset ${labels[group]}?\n\nDevice: ${selectedDeviceId}`)) {
