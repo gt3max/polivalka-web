@@ -28,6 +28,12 @@ check('заблокированная — ⛔ в заголовке', сводк
 check('порога авто-раскрытия в коде нет', !html.includes('ПОРОГ_РАСКРЫТИЯ ='));
 check('карточка — одна строка-заголовок, учётки внутри', /<div class="turso-row" id="turso-row"/.test(html)
   && html.indexOf('id="turso-usage"') > html.indexOf('id="turso-row"'));
+// 10.12.2026 (владелец: «L3 backup не должен быть раскрыт»): в свёрнутой учётке — только строка; все полосы, и Reads, внутри .more
+const учётки = строки.split('<div class="turso-row"').slice(1);
+check('свёрнутая учётка — одна строка, Reads тоже в раскрытии', учётки.length === 2 && учётки.every(у => {
+  const до = у.split('<div class="more">')[0];
+  return !до.includes('Reads') && у.includes('<div class="more">') && у.split('<div class="more">')[1].includes('Reads');
+}));
 // 09.12.2026: порядок групп одобрен владельцем — Modules в GENERAL (смешанный блок), Turso открывает APP
 check('Modules выше Turso (GENERAL → APP)', html.indexOf('id="modules-card"') < html.indexOf('id="turso-card"'));
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');

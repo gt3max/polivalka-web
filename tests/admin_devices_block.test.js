@@ -70,5 +70,10 @@ check('ошибки — прежними словами: сеть «Error:», о
   /if \(e instanceof TypeError\) return 'Error: '/.test(html) && /replace\(\/\^API error: \/, ''\)/.test(html)
   && (html.match(/alert\(_oldErrorText\(e\)\)/g) || []).length === 2);
 check('Reset: «Not sent» не показывается — «no answer yet»', сброс.includes("r.message === 'Not sent' ? 'no answer yet'"));
+// 10.12.2026 (терминал устройства): тип Pump 2 (J5) «None» = не подключено — Type «Not connected», имена как без типа
+check('Pump 2 «None»: Type — Not connected', html.includes("device.pump2_type === 'None' ? 'Not connected' : (device.pump2_type || '—')"));
+check('Pump 2 «None»: заголовки и Reset — Pump 2', html.includes("function _j5Type(t) { return t === 'None' ? null : t; }")
+  && html.includes('j5ShowName(_j5Type(device.pump2_type));') && html.includes('j5DisplayName(_j5Type(_selectedDevice && _selectedDevice.pump2_type))')
+  && !/j5(?:ShowName|DisplayName)\((?:device|_selectedDevice && _selectedDevice)\.pump2_type\)/.test(html));
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);

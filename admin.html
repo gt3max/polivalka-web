@@ -884,6 +884,10 @@ async function reloadDevices() {
   else { sel.value = ''; await loadDeviceConfig(); }   // устройства больше нет — его разделы не висят
 }
 
+//: 10.12.2026 (терминал устройства): тип Pump 2 (J5) «None» = не подключено, значение по умолчанию новой прошивки.
+//: Для имён на этой странице — как без типа («Pump 2»); в строке Type — «Not connected».
+function _j5Type(t) { return t === 'None' ? null : t; }
+
 //: 09.12.2026: шапка свёрнутого блока Devices — сколько устройств и какое выбрано.
 function _devicesHead() {
   const sel = document.getElementById('device-select'), el = document.getElementById('devices-head');
@@ -928,7 +932,7 @@ async function loadDeviceConfig() {
       _selectedDevice = device || null;
       if (!device) document.getElementById('selected-device-lastseen').textContent = 'no data';
       if (device) {
-        j5ShowName(device.pump2_type);
+        j5ShowName(_j5Type(device.pump2_type));
         // Pump 1 preset: the stored admin preset; before one is stored — the working value (as before)
         // F8: no invented 1.0 — empty field when the device reported nothing
         const pumpCalib = device.pump_preset || device.pump_calibration || '';
@@ -983,7 +987,8 @@ async function loadDeviceConfig() {
         document.getElementById('stat-total-water').textContent = device.total_water_ml ? device.total_water_ml.toLocaleString() + ' ml' : '— ml';
         document.getElementById('stat-pump-runtime').textContent = device.pump_runtime_sec ? device.pump_runtime_sec.toLocaleString() + ' sec' : '— sec';
         // Pump 2 (second actuator) — independent stats
-        document.getElementById('stat-pump2-type').textContent = device.pump2_type || '—';
+        document.getElementById('stat-pump2-type').textContent =
+          device.pump2_type === 'None' ? 'Not connected' : (device.pump2_type || '—');
         document.getElementById('stat-total-water2').textContent = device.total_water2_ml ? device.total_water2_ml.toLocaleString() + ' ml' : '— ml';
         document.getElementById('stat-pump2-runtime').textContent = device.pump2_runtime_sec ? device.pump2_runtime_sec.toLocaleString() + ' sec' : '— sec';
         const lv = device.level;   // null = no switch connected (or firmware without one)
@@ -1515,7 +1520,7 @@ async function resetStats(group) {
   const labels = {
     'restarts': 'Restart counters (Clean + Unexpected)',
     'pump': 'Pump 1 (J4) stats (Water + Runtime)',
-    'pump2': j5DisplayName(_selectedDevice && _selectedDevice.pump2_type) + ' (J5) stats (Water + Runtime)'
+    'pump2': j5DisplayName(_j5Type(_selectedDevice && _selectedDevice.pump2_type)) + ' (J5) stats (Water + Runtime)'
   };
 
   if (!confirm(`Reset ${labels[group]}?\n\nDevice: ${selectedDeviceId}`)) {
@@ -2442,8 +2447,9 @@ function renderTursoCascade(d){
                + meter('Syncs',             sy, syCap, _tursoBytesDec, 0)
                + meter('Storage',           st, stCap, _tursoBytesDec, 0)
                + meter('Total Databases',  dbs, dbCap, (n)=>String(Math.round(n)), 0);
-    const bar = meter('Reads', read, cap, _tursoNum, thrPct)
-              + `<div class="more">${rest}</div>`;
+    //: 10.12.2026 (владелец: «L3 backup не должен быть раскрыт»): свёрнутая учётка — одна строка; все четыре полосы,
+    //: включая Reads, — в раскрытии
+    const bar = `<div class="more">${meter('Reads', read, cap, _tursoNum, thrPct)}${rest}</div>`;
     const roleBad = o.missing_url ? ' <span style="color:#f44;font-size:12px">⛔ role unset in env</span>' : '';
     const noUsage = (!o.has_usage && !o.missing_url) ? ' <span class="muted" style="font-size:12px">· no usage snapshot</span>' : '';
     const benchedTag = o.benched ? ' <span style="color:#c98; font-size:12px">💤 benched (no cascade role)</span>' : '';
