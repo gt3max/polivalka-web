@@ -2687,7 +2687,7 @@ function _ddmmyyyy(iso) {
 }
 let usersFilter = 'all';
 //: 10.12.2026: «Needs a look» — not protected (admins, owner, service); confirmed; and never signed in, OR a disposable
-//: e-mail, OR sign-up #3+ from one network (unconfirmed ones delete themselves in 2 days)
+//: e-mail, OR sign-up #3+ from one network (unconfirmed ones delete themselves in 7 days)
 const SAME_NETWORK_MARK = 3;
 function _needsLook(u) {
   if (u.protected || !u.verified) return false;
@@ -2852,7 +2852,7 @@ function renderUsersList() {
     const lastLogin = u.last_login ? _ddmmyyyy(u.last_login) : 'never';
     const joined = u.created_at ? _ddmmyyyy(u.created_at) : '—';
     //: 10.12.2026: подтвердил почту, но ни разу не входил — пометка (и в фильтр «Needs a look»)
-    const neverSigned = !!u.verified && !u.last_login && !isAdmin && !isFake;   // служебные — не боты
+    const neverSigned = !!u.verified && !u.last_login && !role.protected;   // служебные — не боты; правило то же, что у фильтра
 
     // ===== Two axes as colored pills =====
     const pill = (bg, fg, txt, extra) => `<span style="background:${bg};color:${fg};padding:2px 9px;border-radius:11px;font-weight:600;white-space:nowrap;${extra || ''}">${txt}</span>`;
@@ -2939,7 +2939,7 @@ function renderUsersList() {
     // Expanded-panel quota line: only for app users (web users have no app usage yet; admins none).
     //: 10.12.2026 (владелец): цифры использования — одной строкой словами, лимит словами только где он есть
     const lim2 = (tierLimits && tierLimits[tier]) || null;
-    const сколько = (n, мес, день) => (мес > 0 ? `${n} of ${мес}` : (день > 0 ? `${n} this month · limit ${день}/day` : `${n}`));
+    const сколько = (n, мес, день) => (мес > 0 ? `${n} of ${мес}` : (день > 0 ? `${n} · limit ${день}/day` : `${n}`));
     const quotaLine = isAdmin ? ''
       : !lim2 ? `<span style="font-size:12px;color:#f2a3a3">usage: stats unavailable</span>`
       : `<span style="font-size:12px;color:#9aa">Plan: <b style="color:#ddd">${tier}</b> · this month: `

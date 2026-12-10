@@ -59,7 +59,7 @@ check('ⓘ Wallets: по аккаунтам — Spent', /Spent in Registered Use
 // 10.12.2026: откуда пришёл, когда, сводка новых, фильтр, «never signed in», шрифт не меньше 12 px
 check('Source — обычным текстом из registration_source', /\$\{_sourceName\(regSource\)\}<\/td>/.test(html) && /const SOURCE_NAME = \{ app: 'App', apple: 'Apple', google: 'Google', web: 'Web' \}/.test(html));
 check('Joined и Last login под почтой', /Joined \$\{joined\} · Last login \$\{lastLogin\}/.test(html));
-check('«never signed in» — подтвердил, ни разу не входил', /const neverSigned = !!u\.verified && !u\.last_login && !isAdmin && !isFake;/.test(html));
+check('«never signed in» — подтвердил, ни разу не входил', /const neverSigned = !!u\.verified && !u\.last_login && !role\.protected;/.test(html));   // 10.12.2026: правило protected
 check('сводка новых за 7 и 30 дней по источникам', /New sign-ups — 7 days:/.test(html) && /function summary0\(\)/.test(html));
 check('фильтры All/App/Apple/Google/Web/Needs a look', ["'all', 'All'", "'app', 'App'", "'apple', 'Apple'", "'google', 'Google'", "'web', 'Web'", "'look', '⚠ Needs a look'"].every(x => html.includes(x)));
 check('шрифт на админке не меньше 12 px', !/font-size:\s*(9|10|11)px/.test(html) && !/font:[^;'"]*\b(9|10|11)px/.test(html));
@@ -74,7 +74,8 @@ const новые = html.slice(html.indexOf('function summary0('), html.indexOf('
 check('новые регистрации — без админов, владельца и служебных', /if \(u\.protected\) return;/.test(новые));
 check('отметки у почты — утверждённые тексты, не у protected', блок.includes("!role.protected && u.disposable_email === true ? ' <span style=\"color:#f0b860;font-size:12px;white-space:nowrap\">⚠ disposable email</span>'")
   && блок.includes('⚠ sign-up #${Number(u.signup_same_network)} from one network'));
-check('Doctor: «this month · limit N/day»', блок.includes('`${n} this month · limit ${день}/day`') && !блок.includes('(limit ${день}/day)'));
+check('счёт: «N · limit M/day», без второго «this month»', блок.includes('`${n} · limit ${день}/day`') && !блок.includes('(limit ${день}/day)') && !блок.includes('this month · limit'));
+check('«never signed in» — то же правило protected, что у фильтра', блок.includes('const neverSigned = !!u.verified && !u.last_login && !role.protected;'));
 check('развёрнутая строка переносится в видимой ширине', блок.includes('<div style="max-width:calc(100vw - 120px)">'));
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);
