@@ -326,7 +326,7 @@ details[open]>.aws-sum::before{content:'▾'}
 <div id="device-sections" style="display:none">
 <div class="turso-row dev-sec" id="device-stats-card" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:12px;color:#d8d8e4">📊 Stats</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#e8e8f0">📊 Stats</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <div class="info-list">
@@ -390,7 +390,7 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 <div class="turso-row dev-sec" id="dev-periodic" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:12px;color:#d8d8e4">📊 Periodic Telemetry</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#e8e8f0">📊 Periodic Telemetry</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <p class="muted">Intervals are hardcoded in firmware (app_main.c). To change, reflash device.</p>
@@ -403,24 +403,24 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 <div class="turso-row dev-sec" id="dev-event" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:12px;color:#d8d8e4">⚡ Event Telemetry</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#e8e8f0">⚡ Event Telemetry</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
-<p class="muted">Published by the device on its own when something happens, outside the hourly schedule (not configurable).</p>
+<p class="muted">Sent by the device on its own, outside the hourly schedule.</p>
 <div class="info-list">
-<div class="info-row" style="gap:12px;align-items:flex-start"><span class="info-label">Pump 1 (J4) / Pump 2 (J5)</span><span class="info-value" style="text-align:right">On start and stop; missed stops sent after reconnect</span></div>
-<div class="info-row" style="gap:12px;align-items:flex-start"><span class="info-label">Sensor</span><span class="info-value" style="text-align:right">At start and end of a Sensor-mode watering</span></div>
-<div class="info-row" style="gap:12px;align-items:flex-start"><span class="info-label">Battery</span><span class="info-value" style="text-align:right">When the charger is plugged in or out</span></div>
-<div class="info-row" style="gap:12px;align-items:flex-start"><span class="info-label">System</span><span class="info-value" style="text-align:right">On mode or state change (Level Switch (J8) inside)</span></div>
-<div class="info-row" style="gap:12px;align-items:flex-start"><span class="info-label">Config</span><span class="info-value" style="text-align:right">After a settings change and after each reconnect</span></div>
-<div class="info-row" style="gap:12px;align-items:flex-start"><span class="info-label">Status</span><span class="info-value" style="text-align:right">Online / offline</span></div>
-<div class="info-row" style="gap:12px;align-items:flex-start"><span class="info-label">Command Responses</span><span class="info-value" style="text-align:right">Answer to every command</span></div>
+<div class="info-row"><span class="info-label">Pump 1 (J4) / Pump 2 (J5)</span><span class="info-value">Start / stop</span></div>
+<div class="info-row"><span class="info-label">Sensor</span><span class="info-value">Watering start / end</span></div>
+<div class="info-row"><span class="info-label">Battery</span><span class="info-value">Charger in / out</span></div>
+<div class="info-row"><span class="info-label">System</span><span class="info-value">Mode change</span></div>
+<div class="info-row"><span class="info-label">Config</span><span class="info-value">Settings change</span></div>
+<div class="info-row"><span class="info-label">Status</span><span class="info-value">Online / offline</span></div>
+<div class="info-row"><span class="info-label">Command Responses</span><span class="info-value">Every command</span></div>
 </div>
   </div>
 </div>
 <div class="turso-row dev-sec" id="dev-presets" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:12px;color:#d8d8e4">📋 Factory Presets</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#e8e8f0">📋 Factory Presets</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <p class="muted">Default values for uncalibrated devices. User's physical calibration (Calibration page) takes priority.</p>
@@ -476,7 +476,7 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 <div class="turso-row dev-sec" id="dev-wifi" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:12px;color:#d8d8e4">📶 WiFi</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#e8e8f0">📶 WiFi</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <p class="muted">While Wi-Fi is lost, the board keeps retrying its saved network, and additionally restarts a full connect attempt every N hours.</p>
@@ -493,14 +493,14 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 <div class="turso-row dev-sec" id="dev-lpm" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:12px;color:#d8d8e4">🔋 Low Power Mode</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#e8e8f0">🔋 Low Power Mode</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <p class="muted">Sleeps when battery is at 10% or below, or under 3.5 V. Wakes every N hours or when the charger is plugged in; goes back to sleep until battery is at least 20% and 3.7 V.</p>
 
 <div class="toggle-row">
-<div><div class="toggle-label">Wake Interval</div><div class="toggle-desc">The device does not report it; firmware default 4 h <span class="mono">(lpm_wake_interval_hours)</span></div></div>
-<div class="row"><input type="number" id="lpm-wake-interval" min="1" max="168" value="" placeholder="?" style="width:80px"><span class="muted">hours</span></div>
+<div><div class="toggle-label">Wake Interval</div><div class="toggle-desc">Firmware default; the device does not report the current value <span class="mono">(lpm_wake_interval_hours)</span></div></div>
+<div class="row"><input type="number" id="lpm-wake-interval" min="1" max="168" value="4" style="width:80px"><span class="muted">hours</span></div>
 </div>
 <div class="row" style="margin-top:8px">
 <button onclick="saveLpmSettings()">Set LPM Settings</button>
@@ -512,7 +512,7 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 <div class="turso-row dev-sec" id="dev-microprime" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:12px;color:#d8d8e4">💧 Microprime</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#e8e8f0">💧 Microprime</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <p class="muted">Short pump pulse to prevent water stagnation in tubing. Runs during 09:00-23:00.</p>
@@ -533,7 +533,7 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 <div class="turso-row dev-sec" id="device-history-card" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px;display:none">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:12px;color:#d8d8e4">📜 History</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#e8e8f0">📜 History</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
   <div id="device-history-list">

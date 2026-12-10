@@ -29,11 +29,14 @@ check('насос без пресета — 1.0, не калибровка че�
   && !/pump_preset \|\| device\.pump_calibration/.test(html));
 check('под каждым пресетом — сохранён или заводской', ['preset-pump-state', 'preset-j7-state', 'preset-j6-state']
   .every(id => html.includes(`id="${id}"`) && html.includes(`_presetState('${id}'`)));
-check('LPM: поле не выдумывает 4', /id="lpm-wake-interval"[^>]*value=""/.test(html) && /does not report it/.test(html));
+check('LPM: заводское 4 подписано как заводское', /id="lpm-wake-interval"[^>]*value="4"/.test(html) && /Firmware default; the device does not report the current value/.test(html) && !/placeholder="\?"/.test(html));
 check('LPM: правило целиком (10 %, 3.5 V, 20 %, 3.7 V)', /10% or below, or under 3\.5 V/.test(html) && /20% and 3\.7 V/.test(html));
 check('WiFi: нет «5 attempts × 30 sec»', !/5 reconnect attempts/.test(html) && /keeps retrying its saved network/.test(html));
-check('Event Telemetry: Pump 2, Battery, Status, Config', ['Pump 1 (J4) / Pump 2 (J5)', 'When the charger is plugged',
-  'Online / offline', 'after each reconnect'].every(t => html.includes(t)));
+const события = html.slice(html.indexOf('id="dev-event"'), html.indexOf('id="dev-presets"'));
+check('Event Telemetry: полный список, коротко', ['Pump 1 (J4) / Pump 2 (J5)', 'Charger in / out', 'Online / offline',
+  'Settings change'].every(t => события.includes(t))
+  && [...события.matchAll(/class="info-value">([^<]*)</g)].every(m => m[1].length <= 20));
+check('заголовки подблоков не мельче 14px', (html.match(/class="mono" style="font-size:14px;color:#e8e8f0">/g) || []).length === 8);
 check('Stats: не «since first boot»', !/since device first boot/.test(html) && html.includes('Total since the last reset'));
 
 const история = html.slice(html.indexOf('async function loadDeviceHistoryUI('), html.indexOf('function toggleOlderHistory('));
