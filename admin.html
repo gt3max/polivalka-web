@@ -2709,12 +2709,15 @@ function renderUsersList() {
   const whitelistUsers = whitelistData?.users || {};
 
   // Order: owner → other admins (server order) → service accounts → people (alphabetical). Roles — from the server.
+  //: 10.12.2026 (владелец): у кого назначено устройство (Assigned) — сразу после админов; внутри групп — по алфавиту
+  const hasDevice = (email) => ((whitelistUsers[email] || {}).devices || []).length > 0;
   const rankUser = (email) => {
     const r = _role(email);
     if (r.is_owner) return 0;
     if (r.is_admin) return 1 + (r.admin_rank || 0) / 100;
-    if (r.is_test) return 2;
-    return 3;
+    if (hasDevice(email)) return 2;
+    if (r.is_test) return 3;
+    return 4;
   };
   { const c = document.getElementById('users-count'); if (c) c.textContent = allUsersData.length + ' accounts'; }
   const sortedUsers = [...allUsersData].sort((a, b) => {
