@@ -66,5 +66,9 @@ check('History: сбой ≠ «No history», без «?», дата DD.MM.YYYY',
 check('ⓘ: только два утверждённых изменения', ТЕКСТЫ['device-stats-card'].endsWith('счётчик в облаке и на устройстве.')
   && /привязка, передача и отзыв/.test(ТЕКСТЫ['device-history-card'])
   && ТЕКСТЫ['dev-lpm'].startsWith('Режим сбережения батареи: при 10 %') && ТЕКСТЫ['dev-wifi'] === 'Как устройство ищет сеть, когда связь пропала. Set — пишет в устройство.');
+check('ошибки — прежними словами: сеть «Error:», отказ сервера «Failed: <ошибка или код>»',
+  /if \(e instanceof TypeError\) return 'Error: '/.test(html) && /replace\(\/\^API error: \/, ''\)/.test(html)
+  && (html.match(/alert\(_oldErrorText\(e\)\)/g) || []).length === 2);
+check('Reset: «Not sent» не показывается — «no answer yet»', сброс.includes("r.message === 'Not sent' ? 'no answer yet'"));
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);

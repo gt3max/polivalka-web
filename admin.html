@@ -1354,6 +1354,12 @@ function refreshDeviceAfterPreset(deviceId) {
 
 //: 10.12.2026: Set waits for the DEVICE's answer (API.commandAndWait, like the pump preset): the old "✓" text only
 //: when the device confirmed; refusal — "Failed: <device's text>"; silence — "Sent, device has not answered yet".
+//: old wording, one copy: network failure → "Error: …"; server refusal → "Failed: <its error or status>"
+function _oldErrorText(e) {
+  if (e instanceof TypeError) return 'Error: ' + e.message;
+  return 'Failed: ' + String(e.message).replace(/^API error: /, '');
+}
+
 async function _setAndWait(deviceId, command, params, okText) {
   try {
     const r = await API.commandAndWait(command, params, deviceId);
@@ -1362,7 +1368,7 @@ async function _setAndWait(deviceId, command, params, okText) {
     else alert('Failed: ' + r.message);
     return r;
   } catch (e) {
-    alert('Failed: ' + e.message);   // server refused (non-200) — the old "Failed: …"
+    alert(_oldErrorText(e));
     return { status: 'error' };
   }
 }
@@ -1521,7 +1527,7 @@ async function resetStats(group) {
     //: before; the device's answer decides only the message. A server refusal throws → "Failed: …" as before.
     const r = await API.commandAndWait('reset_stats', { group: group }, selectedDeviceId);
     alert(r.status === 'success' ? `✓ ${labels[group]} reset to 0`
-      : `✓ ${labels[group]} reset to 0 in cloud; device: ${r.status === 'pending' ? 'no answer yet' : r.message}`);
+      : `✓ ${labels[group]} reset to 0 in cloud; device: ${r.status === 'pending' || !r.message || r.message === 'Not sent' ? 'no answer yet' : r.message}`);
     // Update UI immediately
     if (group === 'restarts') {
       document.getElementById('stat-reboot-count').textContent = '0';
@@ -1535,7 +1541,7 @@ async function resetStats(group) {
       document.getElementById('stat-pump2-runtime').textContent = '0 sec';
     }
   } catch(e) {
-    alert('Failed: ' + e.message);
+    alert(_oldErrorText(e));
   }
 }
 
