@@ -64,5 +64,17 @@ check('сводка новых за 7 и 30 дней по источникам',
 check('фильтры All/App/Apple/Google/Web/Needs a look', ["'all', 'All'", "'app', 'App'", "'apple', 'Apple'", "'google', 'Google'", "'web', 'Web'", "'look', '⚠ Needs a look'"].every(x => html.includes(x)));
 check('шрифт на админке не меньше 12 px', !/font-size:\s*(9|10|11)px/.test(html) && !/font:[^;'"]*\b(9|10|11)px/.test(html));
 
+// 10.12.2026, step 2 (разбор Fable signup_marks): marks, «Needs a look» and new sign-ups without protected accounts
+const look = html.slice(html.indexOf('function _needsLook('), html.indexOf('function _userPasses('));
+check('Needs a look: не protected, подтверждена, и (не входила / одноразовая / №≥3)',
+  /if \(u\.protected \|\| !u\.verified\) return false;/.test(look)
+  && look.includes("return !u.last_login || u.disposable_email === true || (u.signup_same_network || 0) >= SAME_NETWORK_MARK;")
+  && html.includes('const SAME_NETWORK_MARK = 3;'));
+const новые = html.slice(html.indexOf('function summary0('), html.indexOf('function summary0(') + 900);
+check('новые регистрации — без админов, владельца и служебных', /if \(u\.protected\) return;/.test(новые));
+check('отметки у почты — утверждённые тексты, не у protected', блок.includes("!role.protected && u.disposable_email === true ? ' <span style=\"color:#f0b860;font-size:12px;white-space:nowrap\">⚠ disposable email</span>'")
+  && блок.includes('⚠ sign-up #${Number(u.signup_same_network)} from one network'));
+check('Doctor: «this month · limit N/day»', блок.includes('`${n} this month · limit ${день}/day`') && !блок.includes('(limit ${день}/day)'));
+check('развёрнутая строка переносится в видимой ширине', блок.includes('<div style="max-width:calc(100vw - 120px)">'));
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);

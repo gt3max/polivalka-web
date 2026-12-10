@@ -2686,7 +2686,13 @@ function _ddmmyyyy(iso) {
   return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
 }
 let usersFilter = 'all';
-function _needsLook(u) { return !!u.verified && !u.last_login && !u.is_admin && !u.is_test; }
+//: 10.12.2026: «Needs a look» — not protected (admins, owner, service); confirmed; and never signed in, OR a disposable
+//: e-mail, OR sign-up #3+ from one network (unconfirmed ones delete themselves in 2 days)
+const SAME_NETWORK_MARK = 3;
+function _needsLook(u) {
+  if (u.protected || !u.verified) return false;
+  return !u.last_login || u.disposable_email === true || (u.signup_same_network || 0) >= SAME_NETWORK_MARK;
+}
 function _userPasses(u, f) {
   if (f === 'all') return true;
   if (f === 'look') return _needsLook(u);
@@ -2695,6 +2701,7 @@ function _userPasses(u, f) {
 function summary0() {
   const now = Date.now(), d7 = now - 7 * 864e5, d30 = now - 30 * 864e5, по = { 7: {}, 30: {} }, всего = { 7: 0, 30: 0 };
   allUsersData.forEach(u => {
+    if (u.protected) return;   // 10.12.2026: new sign-ups are people — not admins, owner or service accounts
     const t = Date.parse(u.created_at || ''); if (isNaN(t)) return;
     const src = String(u.registration_source || 'web').toLowerCase();
     if (t >= d30) { всего[30]++; по[30][src] = (по[30][src] || 0) + 1; }
@@ -2932,7 +2939,7 @@ function renderUsersList() {
     // Expanded-panel quota line: only for app users (web users have no app usage yet; admins none).
     //: 10.12.2026 (владелец): цифры использования — одной строкой словами, лимит словами только где он есть
     const lim2 = (tierLimits && tierLimits[tier]) || null;
-    const сколько = (n, мес, день) => (мес > 0 ? `${n} of ${мес}` : (день > 0 ? `${n} (limit ${день}/day)` : `${n}`));
+    const сколько = (n, мес, день) => (мес > 0 ? `${n} of ${мес}` : (день > 0 ? `${n} this month · limit ${день}/day` : `${n}`));
     const quotaLine = isAdmin ? ''
       : !lim2 ? `<span style="font-size:12px;color:#f2a3a3">usage: stats unavailable</span>`
       : `<span style="font-size:12px;color:#9aa">Plan: <b style="color:#ddd">${tier}</b> · this month: `
@@ -2950,14 +2957,14 @@ function renderUsersList() {
     const open = expandedRows.has(email);
     return `
  <tr onclick="toggleUserRow(${jsArg(email)})" style="cursor:pointer;border-bottom:1px solid #2a2a2a${isFake ? ';background:#201a30' : ''}">
-        <td style="padding:6px 8px;color:#fff;vertical-align:top">${esc(email)}${isFake ? ' <span style="background:#4a3a6b;color:#d1c4e9;padding:1px 6px;border-radius:8px;font-size:12px;font-weight:600">🧪 service</span>' : ''}${statusBadge ? ' ' + statusBadge : ''}${neverSigned ? ' <span style="color:#f0b860;font-size:12px;white-space:nowrap">⚠ never signed in</span>' : ''}<div class="muted" style="font-size:12px">Joined ${joined} · Last login ${lastLogin}</div></td>
+        <td style="padding:6px 8px;color:#fff;vertical-align:top">${esc(email)}${isFake ? ' <span style="background:#4a3a6b;color:#d1c4e9;padding:1px 6px;border-radius:8px;font-size:12px;font-weight:600">🧪 service</span>' : ''}${statusBadge ? ' ' + statusBadge : ''}${neverSigned ? ' <span style="color:#f0b860;font-size:12px;white-space:nowrap">⚠ never signed in</span>' : ''}${!role.protected && u.disposable_email === true ? ' <span style="color:#f0b860;font-size:12px;white-space:nowrap">⚠ disposable email</span>' : ''}${!role.protected && (u.signup_same_network || 0) >= SAME_NETWORK_MARK ? ` <span style="color:#f0b860;font-size:12px;white-space:nowrap">⚠ sign-up #${Number(u.signup_same_network)} from one network</span>` : ''}<div class="muted" style="font-size:12px">Joined ${joined} · Last login ${lastLogin}</div></td>
         <td style="padding:6px 8px;vertical-align:top;color:#c8c8d4;white-space:nowrap">${_sourceName(regSource)}</td>
         <td style="padding:6px 8px;vertical-align:top"><div style="display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center">${appBadge}</div></td>
         <td style="padding:6px 8px;white-space:nowrap;vertical-align:top">${devPill}</td>
         <td class="mono" title="spent on this account — lifetime, all paid calls" style="padding:6px 8px;text-align:right;white-space:nowrap;vertical-align:top">${spentCell} <span id="chev-${rid}" style="color:#888">${open ? '▾' : '▸'}</span></td>
       </tr>
       <tr id="row-${rid}" style="display:${open ? 'table-row' : 'none'};background:${isFake ? '#1a1526' : '#14141f'}">
-        <td colspan="5" style="padding:8px 14px">
+        <td colspan="5" style="padding:8px 14px"><div style="max-width:calc(100vw - 120px)">
           <!-- App block: header + quota + actions on one wrapping row -->
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
             <span style="color:#6fb0e8;font-weight:600">📱 App</span>
@@ -2972,7 +2979,7 @@ function renderUsersList() {
             ${deviceActions}
           </div>
           ${devicesSection}
-        </td>
+        </div></td>
       </tr>
     `;
   }).join('');
