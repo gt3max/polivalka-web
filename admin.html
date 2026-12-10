@@ -1588,6 +1588,7 @@ let deletedAccounts = null;
 //: 10.12.2026: пределы тарифов — только с сервера (`limits` в /admin/users/stats, из TIER_POLICY). Своя копия
 //: разошлась с сервером (премиум-доктор «/20 в день» против месячного счёта). −1 = ∞. Не пришли — пределов нет.
 let tierLimits = null;
+let spendReconcile = null, spendReconcileAt = null;   // 10.12.2026: сверка Spent ↔ журнал Wallets (сервер)
 let statsOk = false;
 //: id строки из почты без склеек (`a.b@x` и `a_b@x` раньше давали одно и то же)
 function _rid(email) { return [...String(email)].map(c => c.charCodeAt(0).toString(16)).join(''); }
@@ -1658,6 +1659,8 @@ async function loadUsers(light) {
         const sdata = await sres.json();
         statsOk = true;
         if (sdata.limits) tierLimits = sdata.limits;
+        //: сверка считается только в полной загрузке; лёгкая держит последнюю с временем расчёта
+        if (!light) { spendReconcile = sdata.reconcile || null; spendReconcileAt = new Date(); }
         if (sdata.deleted_accounts) deletedAccounts = sdata.deleted_accounts;
         const prev = statsMap || {};
         statsMap = {};
@@ -2870,7 +2873,7 @@ function renderUsersList() {
     //: каждого (и нули). Источник — книга расходов (тот же итог, что «Spent» в Finance). Статистики нет — «—».
     const spentVal = (typeof st.spent_usd === 'number') ? st.spent_usd : null;
     const spentCell = spentVal === null ? '<span style="color:#666">—</span>'
-      : `<span style="color:${spentVal > 0 ? '#f2a3a3' : '#777'}">$${spentVal.toFixed(4)}</span>`;
+      : `<span title="this month: ${typeof st.month_usd === 'number' ? '$' + st.month_usd.toFixed(4) : '—'}" style="color:${spentVal > 0 ? '#f2a3a3' : '#777'}">$${spentVal.toFixed(4)}</span>`;
     // 🔴 Подписка целиком, а не одна плашка «Premium».
     //
     // Сервер отдавал срок и источник с 21.07.2026, а панель рисовала только
@@ -2976,11 +2979,31 @@ function renderUsersList() {
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>
+    ${_reconcileLine()}
     ${deletedAccounts && deletedAccounts.accounts ? `<div style="margin-top:8px;font-size:11px;color:#9aa" title="spend of deleted accounts — their cost records are kept under an email fingerprint, without the address">🗑 Deleted accounts · ${deletedAccounts.accounts} · <span style="color:#f2a3a3;font-weight:600">$${Number(deletedAccounts.spent_usd || 0).toFixed(4)}</span></div>` : ''}
   `;
 
   // Restore expanded sections
   restoreExpandedUsers();
+}
+
+//: 10.12.2026: строка сверки под таблицей — Spent и Wallets одни и те же деньги (одна дверь трат на сервере).
+//: Журнал за месяц = аккаунты через дверь + не в списке + без аккаунта; мимо двери и сбои книги — красным.
+function _reconcileLine() {
+  const r = spendReconcile;
+  if (!r) return `<div style="margin-top:8px;font-size:11px;color:#9aa">Reconcile: ${statsOk ? 'not computed' : 'stats unavailable'}</div>`;
+  const usd = v => '$' + Number(v || 0).toFixed(4);
+  const d = r.since.slice(8, 10) + '.' + r.since.slice(5, 7);
+  //: сверка ещё не началась (первый полный день двери трат впереди) — не «✅ $0»
+  if (r.since > new Date().toISOString().slice(0, 10)) return `<div style="margin-top:8px;font-size:11px;color:#9aa">Reconcile starts ${d} — first full day of the spend door</div>`;
+  const parts = `accounts ${usd(r.accounts_usd)}` + (Math.abs(r.not_in_list_usd) >= 0.0001 ? ` + not in list ${usd(r.not_in_list_usd)}` : '')
+    + ` + no account ${usd(r.no_account_usd)} = journal ${usd(r.journal_usd)}`;
+  const беды = [];
+  if (Math.abs(r.bypass_usd) >= 0.001) беды.push(`${usd(r.bypass_usd)} spent past the door`);
+  if (r.ledger_fail) беды.push(`${r.ledger_fail} account write(s) failed`);
+  if (r.not_in_list_usd <= -0.001) беды.push(`accounts exceed journal by ${usd(-r.not_in_list_usd)}`);
+  const at = spendReconcileAt ? ' · checked ' + spendReconcileAt.toTimeString().slice(0, 5) : '';
+  return `<div style="margin-top:8px;font-size:11px;color:${r.ok ? '#9aa' : '#f2a3a3'}">${r.ok ? '✅' : '🔴'} This month since ${d}: ${parts}${беды.length ? ' · ' + беды.join(' · ') : ''}${at}</div>`;
 }
 
 // Track which user detail-rows are expanded in the dense table.

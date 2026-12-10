@@ -43,5 +43,16 @@ check('плашки 💰 в столбике Account нет', !/spentBadge/.test
 const раскрытие = (html.match(/<tr id="row-\$\{rid\}"[\s\S]*?<td colspan="(\d+)"/) || [])[1];
 check('раскрытая строка на всю ширину', +раскрытие === столбцы.length, раскрытие + ' vs ' + столбцы.length);
 
+// 10.12.2026: сверка Spent ↔ Wallets — строка под таблицей из reconcile сервера; «за месяц» в подсказке Spent;
+// ⓘ объясняет, что это одни и те же деньги
+check('строка сверки под таблицей', html.includes('${_reconcileLine()}') && /function _reconcileLine\(\)/.test(html)
+  && /spent past the door/.test(html) && /account write\(s\) failed/.test(html));
+check('сверка до первого дня — «starts», не «✅ $0»', /if \(r\.since > new Date\(\)\.toISOString\(\)\.slice\(0, 10\)\) return/.test(html));
+check('сверка — только из полной загрузки', /if \(!light\) \{ spendReconcile = sdata\.reconcile \|\| null;/.test(html));
+check('у Spent подсказка «this month»', /title="this month: \$\{typeof st\.month_usd === 'number'/.test(html));
+const ИНФО = require('../admin-info.js').ТЕКСТЫ;
+check('ⓘ Users: те же деньги, что Wallets, и сверка', /Те же деньги, что в Wallets/.test(ИНФО['users-card']) && /сверка/.test(ИНФО['users-card']));
+check('ⓘ Wallets: по аккаунтам — Spent', /Spent in Registered Users/.test(ИНФО['wallets-card']));
+
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);

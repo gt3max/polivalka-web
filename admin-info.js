@@ -26,7 +26,7 @@
       //: 04.12.2026 (этап 3 кошелька): текст из макета, одобренного владельцем (сторож — ≤ 320 знаков)
       'Green — money we hold or pay for, red — spent. Spent: section → purpose → model, from our journal since 04.12. ' +
       'Limits — our caps; reached → paid models stop till next day/month; ✎ Edit: admin only, logged, push. ' +
-      'Key limit — OpenRouter\'s cap, set on openrouter.ai.',
+      'Key limit — OpenRouter\'s cap, set on openrouter.ai. Per account — Spent in Registered Users (same money).',
     'turso-card':
       'База каталога: три учётки, L1 — боевая. В строке — худший из пяти счётчиков учётки, ⛔ — Turso её закрыл. С 80 % каталог переезжает на запасную. Reload — обновить сейчас.',
     'cloudinary-card':
@@ -68,10 +68,9 @@
     'waitlist-card':
       'Очередь на устройство: кто нажал «Join Waitlist» в письме об отказе в привязке.',
     'users-card':
-      'Все учётки: тир, расход, растения, устройства.\n\n' +
-      'Кнопка «💰 Finance» у строки показывает траты этого человека. У ВАШЕЙ строки ' +
-      'она показывает другое — общий кошелёк проекта: остатки OpenRouter, Plant.id и ' +
-      'SerpAPI, из которых платят все.',
+      'Spent — всё, что потрачено на аккаунт за всё время (наведи — за этот месяц). Те же деньги, что в Wallets, ' +
+      'в разрезе по аккаунтам: каждый платный вызов пишется сразу в оба. Строка под таблицей — сверка за месяц: ' +
+      'аккаунты + без аккаунта = журнал Wallets. С поставщиком (not in journal) сверяет Wallets.',
     'archived-card':
       'Устройства, убранные из основного списка, но ЖИВЫЕ: если включены, данные ' +
       'продолжают приходить. Restore — вернуть в список.',
