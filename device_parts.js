@@ -12,7 +12,7 @@
  *   d.j8       { state: 'absent'|'none'|'unknown'|'uncal'|'water'|'empty', lastRead: bool }
  *              uncal (firmware 1.1.12+): connected - not calibrated, dry-run protection off
  *   d.pump1    { running: bool|null }   (no dose in the details: sub-plan C)
- *   d.pump2    { type: 'Pump'|'Valve'|'Fan'|…|null, running: bool|null }
+ *   d.pump2    { type: 'None'|'Pump'|'Valve'|'Fan'|…|null, running: bool|null }   ('None' = Not connected, sub-plan D)
  *   d.power    { ac: bool|null, pct: number|null, v: number|null }
  */
 (function (root) {
@@ -31,9 +31,11 @@
   function j5Type(d) { return (d.pump2 && d.pump2.type) || 'Pump'; }
   // J5's name — ONE copy for the site, byte-equal to the board's components/website/ui_guard.js (checked by
   // Polivalka scripts/device_contracts_check.py); j5ShowName fills every .p2-name of a page (tail 2c).
-  function j5DisplayName(t) { return !t || t === 'Pump' ? 'Pump 2' : t === 'Other' ? 'Output 2' : String(t); }
+  function j5DisplayName(t) { return !t || t === 'Pump' || t === 'None' ? 'Pump 2' : t === 'Other' ? 'Output 2' : String(t); }
   function j5ShowName(t) { document.querySelectorAll('.p2-name').forEach(function (e) { e.textContent = j5DisplayName(t); }); return j5DisplayName(t); }
-  function j5DisplayIcon(t) { return !t || t === 'Pump' ? '🚰' : '🔌'; }
+  function j5DisplayIcon(t) { return !t || t === 'Pump' || t === 'None' ? '🚰' : '🔌'; }
+  // Pump 2 (J5) "Not connected" (stored "None", sub-plan D): the board refuses a start and the timer with this text
+  var J5_NOT_CONNECTED = 'Pump 2 (J5): not connected';
   function j5Name(d) { return j5DisplayName(j5Type(d)); }
   function j5Icon(d) { return j5DisplayIcon(j5Type(d)); }
   function title(part, d) {
@@ -101,6 +103,7 @@
     }
     if (part === 'pump2') {
       var p2 = d.pump2 || {};
+      if (j5Type(d) === 'None') return view === 'row' ? '' : j5Icon(d) + ' ' + j5Name(d) + ' (J5): ' + NOT_CONNECTED;   // sub-plan D
       // offline: the cloud may still hold "running" from the last message — the row must agree with the details ("—")
       if (view === 'row') return d.online !== false && p2.running && j5Type(d) !== 'Valve' ? j5Icon(d) + ' ' + j5Name(d) : '';
       return j5Icon(d) + ' ' + j5Name(d) + ' (J5)' + (j5Type(d) === 'Valve' ? '' : ': ' + pumpState(d, p2.running));
@@ -145,4 +148,5 @@
   root.j5DisplayName = j5DisplayName;   // pages call these two directly, as on the board
   root.j5ShowName = j5ShowName;
   root.j5DisplayIcon = j5DisplayIcon;
+  root.J5_NOT_CONNECTED = J5_NOT_CONNECTED;
 })(typeof window !== 'undefined' ? window : globalThis);

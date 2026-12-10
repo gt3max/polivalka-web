@@ -471,6 +471,10 @@ function p2TimerBadge(d, style) {
   if (d.pump2_timer !== true) return '';
   return ` <span data-k="pump2" class="mode-badge mode-timer"${style ? ` style="${style}"` : ''}>⏰ ${escapeHtml(DP.j5Name({pump2: {type: d.pump2_type || 'Pump'}}))} (J5)</span>`;
 }
+// Pump 2 (J5) "Not connected" (sub-plan D, registry rules.j5_types): no Pump 2 Start; DP.pairs frames no pair 2
+function j5Connected(d) {
+  return (d.pump2_type || 'Pump') !== 'None';
+}
 function pumpLabel(deviceId, pump) {
   if (pump !== 2) return 'Pump 1';
   const d = allDevices.find(x => x.device_id === deviceId) || {};
@@ -1123,7 +1127,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       <div class="device-actions">
         <button onclick="event.stopPropagation(); refreshSensor(${jsArg(device.device_id)})" class="btn-secondary">🔄 Refresh</button>
         <button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
-        <button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${escapeHtml(pumpLabel(device.device_id, 2))} Start</button>
+        ${j5Connected(device) ? `<button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${escapeHtml(pumpLabel(device.device_id, 2))} Start</button>` : ''}
         <button onclick="event.stopPropagation(); stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
         <button onclick="event.stopPropagation(); viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
         <button onclick="event.stopPropagation(); viewTrends(${jsArg(device.device_id)})">📊 Trends</button>
@@ -1289,7 +1293,7 @@ function createDeviceCard(device) {
     <div class="device-actions">
       <button onclick="refreshSensor(${jsArg(device.device_id)})" class="btn-primary">🔄 Refresh</button>
       <button onclick="startPump(${jsArg(device.device_id)}, event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
-      <button onclick="startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${escapeHtml(pumpLabel(device.device_id, 2))} Start</button>
+      ${j5Connected(device) ? `<button onclick="startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${escapeHtml(pumpLabel(device.device_id, 2))} Start</button>` : ''}
       <button onclick="stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
       <button onclick="viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
       <button onclick="viewTrends(${jsArg(device.device_id)})">📊 Trends</button>

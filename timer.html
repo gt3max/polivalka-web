@@ -61,7 +61,8 @@ const outName = o => o === 2 ? j5DisplayName(J5T) + ' (J5)' : 'Pump 1 (J4)';
 async function loadJ5Type(){ try { const s = await API.get('/pump2/status');   // stored in the cloud: no command to the board
   J5T = s.type || null; } catch(e) {}
   J5T_READ = true;
-  j5ShowName(J5T); const o = document.getElementById('out2-opt'); if (o) o.textContent = outName(2); }
+  j5ShowName(J5T); const o = document.getElementById('out2-opt');
+  if (o) { o.textContent = J5T === 'None' ? J5_NOT_CONNECTED : outName(2); o.disabled = J5T === 'None'; } }   // sub-plan D
 // Firmware 1.1.6+ pushes pump2_timer with its timer config; the cloud returns it with the schedules.
 // No field → older firmware (or not sent yet) → the Pump 2 option stays hidden. No command on page view.
 const P2 = {cap: false, on: null};
