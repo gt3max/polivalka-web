@@ -45,7 +45,7 @@ check('раскрытая строка на всю ширину', +раскры�
 
 // 10.12.2026: сверка Spent ↔ Wallets — строка под таблицей из reconcile сервера; «за месяц» в подсказке Spent;
 // ⓘ объясняет, что это одни и те же деньги
-check('Assigned — сразу после админов', /if \(r\.is_admin\) return 1[^\n]*\n\s*if \(hasDevice\(email\)\) return 2;\n\s*if \(r\.is_test\) return 3;/.test(html));
+check('порядок: админы → Assigned → премиум → служебные', /if \(r\.is_admin\) return 1[^\n]*\n\s*if \(hasDevice\(email\)\) return 2;[\s\S]{0,200}\.tier === 'premium'\)\) return 3;\n\s*if \(r\.is_test\) return 4;/.test(html));
 check('строка сверки под таблицей', html.includes('${_reconcileLine()}') && /function _reconcileLine\(\)/.test(html)
   && /spent past the door/.test(html) && /account write\(s\) failed/.test(html));
 check('сверка до первого дня — «starts», не «✅ $0»', /if \(r\.since > new Date\(\)\.toISOString\(\)\.slice\(0, 10\)\) return/.test(html));
