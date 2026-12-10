@@ -782,7 +782,7 @@ async function loadPendingClaims() {
     return pendingData;
   } catch (e) {
     console.error('[Admin] Error loading claims:', e);
-    pendingData = { claims: [] };
+    pendingData = { claims: [], error: true };   // 10.12.2026: сбой ≠ «заявок нет»
     return pendingData;
   }
 }
@@ -1126,6 +1126,14 @@ async function loadPendingClaimsUI() {
   await loadPendingClaims();
 
   const allClaims = pendingData?.claims || [];
+  if (pendingData?.error) {
+    countBadge.textContent = '?';
+    container.innerHTML = '<div style="color:#f2a3a3">Claims unavailable — server did not answer</div>';
+    const wc = document.getElementById('waitlist-count'), wl = document.getElementById('waitlist-list');
+    if (wc) wc.textContent = '?';
+    if (wl) wl.innerHTML = '<div style="color:#f2a3a3">Waitlist unavailable — server did not answer</div>';
+    return;
+  }
   // Filter: only pending claims for this section
   const claims = allClaims.filter(c => !c.status || c.status === 'pending');
   countBadge.textContent = claims.length;
@@ -1137,10 +1145,8 @@ async function loadPendingClaimsUI() {
     container.innerHTML = '<div class="muted">No pending claims</div>';
   } else {
     container.innerHTML = claims.map((c, idx) => {
-      // Find original index in allClaims for approve/reject functions
-      const origIdx = allClaims.indexOf(c);
       const date = new Date(c.created_at || c.timestamp);
-      const dateStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      const dateStr = isNaN(date) ? '—' : _ddmmyyyy(date) + ' ' + String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
 
       return `
         <div style="padding:12px;background:#1a1a2e;border-radius:8px;margin-bottom:8px">
@@ -1151,8 +1157,8 @@ async function loadPendingClaimsUI() {
               <div class="muted" style="font-size:12px;margin-top:2px">Requested: ${dateStr}</div>
             </div>
             <div style="display:flex;gap:8px">
-              <button onclick="approveClaim(${origIdx})" style="background:#4caf50;color:#fff;border-color:#4caf50;font-size:12px;padding:6px 12px">✓ Approve</button>
-              <button onclick="rejectClaim(${origIdx})" style="background:#f44;color:#fff;border-color:#f44;font-size:12px;padding:6px 12px">✗ Reject</button>
+              <button onclick="approveClaim(${jsArg(c.claim_id)})" style="background:#4caf50;color:#fff;border-color:#4caf50;font-size:12px;padding:6px 12px">✓ Approve</button>
+              <button onclick="rejectClaim(${jsArg(c.claim_id)})" style="background:#f44;color:#fff;border-color:#f44;font-size:12px;padding:6px 12px">✗ Reject</button>
             </div>
           </div>
         </div>
@@ -1220,8 +1226,11 @@ async function deleteWaitlistEntry(claimId) {
   }
 }
 
-async function approveClaim(index) {
-  const claim = pendingData.claims[index];
+//: 10.12.2026: заявка — по claim_id, не по номеру в списке (список перечитывается — номер уезжает)
+function _claimById(id) { return ((pendingData && pendingData.claims) || []).find(c => c.claim_id === id); }
+
+async function approveClaim(claimIdArg) {
+  const claim = _claimById(claimIdArg);
   if (!claim) return;
 
   if (!confirm(`Approve claim?\n\nDevice: ${claim.device_id}\nUser: ${claim.email}\n\nThis will grant device access and assign the device.`)) return;
@@ -1264,9 +1273,11 @@ async function approveClaim(index) {
   renderUsersList();
 }
 
-async function rejectClaim(index) {
-  const claim = pendingData.claims[index];
+async function rejectClaim(claimIdArg) {
+  const claim = _claimById(claimIdArg);
   if (!claim) return;
+  //: 10.12.2026: отказ уходит человеку письмом — только после подтверждения, как Approve
+  if (!confirm(`Reject claim?\n\nDevice: ${claim.device_id}\nUser: ${claim.email}\n\nThe user gets an email with a «Join Waitlist» link.`)) return;
 
   const claimId = claim.claim_id;
   if (!claimId) return;
