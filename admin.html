@@ -628,8 +628,8 @@ details[open]>.aws-sum::before{content:'▾'}
 </button>
 </div>
 <p class="muted" style="margin-top:12px;font-size:12px">
-<b>Archive:</b> Hides from Fleet, device keeps working.<br>
-<b>Delete:</b> Deactivates certificate, device cannot connect to cloud.
+<b>Archive:</b> Hides it from Fleet for everyone, including its owner. Keeps working. Restore in Archived Devices.<br>
+<b>Delete:</b> Deactivates the certificate — cannot connect to cloud. Record and history kept. Restore in Deleted Devices.
 </p>
     </div>
   </div>
@@ -3539,7 +3539,7 @@ async function archiveDevice() {
   }
 
   const shortId = selectedDeviceId.replace('Polivalka-', '');
-  if (!confirm(`Archive device ${shortId}?\n\nDevice will be hidden from Fleet.\nYou can restore it anytime from Archived Devices.`)) {
+  if (!confirm(`Archive device ${shortId}?\n\nDevice will be hidden from Fleet for everyone, including its owner.\nYou can restore it anytime from Archived Devices.`)) {
     return;
   }
 
@@ -3579,7 +3579,7 @@ async function deleteDevice() {
   const shortId = selectedDeviceId.replace('Polivalka-', '');
 
   // Double confirmation with ID input
-  const confirmId = prompt(`⚠️ DELETE DEVICE\n\nThis will deactivate the certificate and the device will no longer be able to connect to the cloud.\n\nTo confirm, type the device ID: ${shortId}`);
+  const confirmId = prompt(`⚠️ DELETE DEVICE\n\nThis will deactivate the certificate and the device will no longer be able to connect to the cloud.\nRecord and history are kept. Restore in Deleted Devices.\n\nTo confirm, type the device ID: ${shortId}`);
 
   if (confirmId !== shortId) {
     if (confirmId !== null) alert('Device ID does not match. Deletion cancelled.');
