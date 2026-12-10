@@ -46,7 +46,7 @@ const adapter = fs.readFileSync(path.join(ROOT, 'api-adapter.js'), 'utf8');
 check('выход стирает ответ сервера', /removeItem\('user_email'\);[\s\S]{0,120}removeItem\('admin_role'\)/.test(adapter));
 const admin = fs.readFileSync(path.join(ROOT, 'admin.html'), 'utf8');
 check('админка: без ответа сервера сначала спрашивает, потом решает',
-  /if \(localStorage\.getItem\('user_email'\) && !adminRoleKnown\(\)\) await refreshAdminRole\(\);\s*if \(checkAdminAccess\(\)\) _startAdmin\(\);/.test(admin));
+  /if \(localStorage\.getItem\('user_email'\) && \(!adminRoleKnown\(\) \|\| !isAdmin\(\)\)\) await refreshAdminRole\(\);\s*if \(checkAdminAccess\(\)\) _startAdmin\(\);/.test(admin));
 const common = fs.readFileSync(path.join(ROOT, 'common.js'), 'utf8');
 check('роль спрашивается у /user/role', common.includes('/user/role'));
 

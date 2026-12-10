@@ -2866,12 +2866,11 @@ function renderUsersList() {
     const usageTxt = (isAppUser && lim)
       ? ` <span style="color:#999;font-size:10px;white-space:nowrap" title="this month · plants — saved now">${uslot(mi('camera_alt'), fmtUsage(usedId, lim.identify))}${uslot(mi('eco'), fmtUsage(usedPlants, lim.plants))}${uslot(mi('medical_services'), fmtUsage(usedDoc, lim.doctor))}</span>`
       : (isAdmin ? '' : ` <span style="color:#666;font-size:11px">—</span>`);
-    // Lifetime spend badge — visible for EVERY user right in the collapsed row
-    // (не только при открытии Finance). Source: ledger debit (same as Finance panel).
+    //: 10.12.2026 (владелец): всё, что потрачено на аккаунт за всё время, — своим столбиком Spent, крайним справа, у
+    //: каждого (и нули). Источник — книга расходов (тот же итог, что «Spent» в Finance). Статистики нет — «—».
     const spentVal = (typeof st.spent_usd === 'number') ? st.spent_usd : null;
-    const spentBadge = (spentVal !== null && spentVal > 0)
-      ? ` <span title="Total spent — lifetime (all paid AI calls: Haiku, Plant.id, …)" style="background:#3a1f1f;color:#f2a3a3;padding:2px 9px;border-radius:11px;font-weight:600;font-size:10px;white-space:nowrap">💰 $${spentVal.toFixed(4)}</span>`
-      : '';
+    const spentCell = spentVal === null ? '<span style="color:#666">—</span>'
+      : `<span style="color:${spentVal > 0 ? '#f2a3a3' : '#777'}">$${spentVal.toFixed(4)}</span>`;
     // 🔴 Подписка целиком, а не одна плашка «Premium».
     //
     // Сервер отдавал срок и источник с 21.07.2026, а панель рисовала только
@@ -2918,7 +2917,7 @@ function renderUsersList() {
         subBadge += ` <span title="purchase id: ${esc(u.sub_txn)} — the same id on two accounts means they share one subscription" style="background:#20262e;color:#7a8b9a;padding:2px 8px;border-radius:11px;font-size:10px;font-family:monospace">#${esc(String(u.sub_txn).slice(-6))}</span>`;
       }
     }
-    const appBadge = `${sourcePill}${rolePill}${subBadge}${usageTxt}${spentBadge}`;
+    const appBadge = `${sourcePill}${rolePill}${subBadge}${usageTxt}`;
     // Expanded-panel quota line: only for app users (web users have no app usage yet; admins none).
     const pidLine = (lim && lim.plantid > 0) ? ` &nbsp; <span title="Plant.id — this month">${ICONS.plantid} <b>${fmtUsage(usedPid, lim.plantid)}/mo</b></span>` : '';
     const quotaLine = !isAppUser
@@ -2944,7 +2943,7 @@ function renderUsersList() {
         <td style="padding:6px 8px;color:#fff;vertical-align:top">${esc(email)}${isFake ? ' <span style="background:#4a3a6b;color:#d1c4e9;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600">🧪 service</span>' : ''}${statusBadge ? ' ' + statusBadge : ''}<div class="muted" style="font-size:10px">Last login: ${lastLogin}</div></td>
         <td style="padding:6px 8px;vertical-align:top"><div style="display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center">${appBadge}</div></td>
         <td style="padding:6px 8px;white-space:nowrap;vertical-align:top">${devPill}</td>
-        <td style="padding:6px 8px;text-align:right;color:#888;vertical-align:top"><span id="chev-${rid}">${open ? '▾' : '▸'}</span></td>
+        <td class="mono" title="spent on this account — lifetime, all paid calls" style="padding:6px 8px;text-align:right;white-space:nowrap;vertical-align:top">${spentCell} <span id="chev-${rid}" style="color:#888">${open ? '▾' : '▸'}</span></td>
       </tr>
       <tr id="row-${rid}" style="display:${open ? 'table-row' : 'none'};background:${isFake ? '#1a1526' : '#14141f'}">
         <td colspan="4" style="padding:8px 14px">
@@ -2973,7 +2972,7 @@ function renderUsersList() {
         <th style="padding:6px 8px;font-weight:600">Email</th>
         <th style="padding:6px 8px;font-weight:600">Account · source / plan / app-usage</th>
         <th style="padding:6px 8px;font-weight:600">Device</th>
-        <th style="padding:6px 8px"></th>
+        <th style="padding:6px 8px;font-weight:600;text-align:right" title="lifetime, all paid calls">Spent</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>
@@ -3629,7 +3628,8 @@ if (urlDeviceId) {
 //: 10.12.2026: кто админ — ответ сервера (GET /user/role). Первый заход без сохранённого ответа: сначала спросить,
 //: потом решать — иначе владелец увидел бы «Access Denied».
 (async function () {
-  if (localStorage.getItem('user_email') && !adminRoleKnown()) await refreshAdminRole();
+  //: сохранённого ответа нет или он «нет» — переспросить: роль могли выдать (один запрос; «да» не переспрашиваем)
+  if (localStorage.getItem('user_email') && (!adminRoleKnown() || !isAdmin())) await refreshAdminRole();
   if (checkAdminAccess()) _startAdmin();
 })();
 

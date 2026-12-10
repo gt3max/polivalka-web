@@ -34,5 +34,14 @@ check('id строк без склеек', !/replace\(\/\[@\.\]\/g, '_'\)/.test(
 check('бан того, кого нет в белом списке — добавлением', /whitelistData\.users\?\.\[email\]\s*\? await updateUserInWhitelist\(email, \{ status: 'banned'/.test(html)
   && /: await addUserToWhitelist\(email, \{ status: 'banned'/.test(html));
 
+// 10.12.2026: столбик Spent — крайний справа, итог за всё время у каждой строки (и нули), плашки 💰 в Account нет
+const шапка = (html.slice(html.indexOf('function renderUsersList()')).match(/<thead><tr[^>]*>([\s\S]*?)<\/tr><\/thead>/) || [])[1] || '';
+const столбцы = [...шапка.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map(м => м[1].trim());
+check('столбики: … Device · Spent (Spent последний)', столбцы[столбцы.length - 1] === 'Spent' && столбцы[2] === 'Device', JSON.stringify(столбцы));
+check('Spent у каждой строки, и нули; нет статистики — «—»', /const spentCell = spentVal === null \? '<span style="color:#666">—<\/span>'/.test(html) && html.includes('$${spentVal.toFixed(4)}'));
+check('плашки 💰 в столбике Account нет', !/spentBadge/.test(html));
+const раскрытие = (html.match(/<tr id="row-\$\{rid\}"[\s\S]*?<td colspan="(\d+)"/) || [])[1];
+check('раскрытая строка на всю ширину', +раскрытие === столбцы.length, раскрытие + ' vs ' + столбцы.length);
+
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);
