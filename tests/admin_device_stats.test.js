@@ -22,7 +22,8 @@ check('поля настроек возвращаются к значению с
 check('очистка — до запроса данных', грузит.indexOf('_clearDeviceFields()') > 0
   && грузит.indexOf('_clearDeviceFields()') < грузит.indexOf('await fetch('));
 check('нет «Ready for preset changes»', !html.includes('Ready for preset changes'));
-check('нет данных — «never» / «no data»', грузит.includes("'Last update: never'") && грузит.includes("'no data'"));
+//: 10.12.2026: «Last seen:» is in the markup — the value is just «never» (was «Last seen: Last update: never»)
+check('нет данных — «never» / «no data»', грузит.includes("textContent = 'never'") && грузит.includes("'no data'"));
 const j5 = stats.slice(stats.indexOf('(J5)</div>'), stats.indexOf('Level Switch (J8)</div>'));
 check('заголовок J5 — по типу (p2-name)', /<span class="p2-name">Pump 2<\/span> \(J5\)<\/div>/.test(stats) && грузит.includes('j5ShowName(device.pump2_type)'));
 check('Level Switch (J8) — своим разделом, не внутри J5', j5.length > 0 && !j5.includes('stat-tank') && stats.indexOf('id="stat-tank"') > stats.indexOf('Level Switch (J8)</div>'));

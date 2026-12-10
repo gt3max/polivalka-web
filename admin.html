@@ -326,7 +326,7 @@ details[open]>.aws-sum::before{content:'▾'}
 <div id="device-sections" style="display:none">
 <div class="turso-row dev-sec" id="device-stats-card" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#e8e8f0">📊 Stats</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#d8d8e4">📊 Stats</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <div class="info-list">
@@ -340,11 +340,11 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="section-header" style="margin-top:16px">Restarts</div>
 <div class="info-list">
 <div class="info-row">
-  <span class="info-label">Total</span>
+  <span class="info-label">Total (all time)</span>
   <span class="info-value" id="stat-reboot-count" style="font-weight:600">—</span>
 </div>
 <div class="info-row" style="padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:12px">Total since the last reset</span>
+  <span class="muted" style="font-size:12px">Historical total since device first boot</span>
 </div>
 <div class="info-row">
   <span class="info-label">Planned restarts</span>
@@ -390,7 +390,7 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 <div class="turso-row dev-sec" id="dev-periodic" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#e8e8f0">📊 Periodic Telemetry</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#d8d8e4">📊 Periodic Telemetry</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <p class="muted">Intervals are hardcoded in firmware (app_main.c). To change, reflash device.</p>
@@ -403,24 +403,25 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 <div class="turso-row dev-sec" id="dev-event" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#e8e8f0">⚡ Event Telemetry</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#d8d8e4">⚡ Event Telemetry</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
-<p class="muted">Sent by the device on its own, outside the hourly schedule.</p>
+<p class="muted">Events published to AWS IoT when triggered (not configurable).</p>
 <div class="info-list">
-<div class="info-row"><span class="info-label">Pump 1 (J4) / Pump 2 (J5)</span><span class="info-value">Start / stop</span></div>
-<div class="info-row"><span class="info-label">Sensor</span><span class="info-value">Watering start / end</span></div>
+<div class="info-row"><span class="info-label">Pump Events</span><span class="info-value">On start/stop</span></div>
+<div class="info-row"><span class="info-label">Config Changes</span><span class="info-value">On save</span></div>
+<div class="info-row"><span class="info-label">Command Responses</span><span class="info-value">On command</span></div>
+<div class="info-row"><span class="info-label">Level Switch (J8)</span><span class="info-value">In system publish</span></div>
 <div class="info-row"><span class="info-label">Battery</span><span class="info-value">Charger in / out</span></div>
-<div class="info-row"><span class="info-label">System</span><span class="info-value">Mode change</span></div>
-<div class="info-row"><span class="info-label">Config</span><span class="info-value">Settings change</span></div>
 <div class="info-row"><span class="info-label">Status</span><span class="info-value">Online / offline</span></div>
-<div class="info-row"><span class="info-label">Command Responses</span><span class="info-value">Every command</span></div>
+<div class="info-row"><span class="info-label">Sensor</span><span class="info-value">Watering start / end</span></div>
+<div class="info-row"><span class="info-label">System</span><span class="info-value">Mode change</span></div>
 </div>
   </div>
 </div>
 <div class="turso-row dev-sec" id="dev-presets" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#e8e8f0">📋 Factory Presets</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#d8d8e4">📋 Factory Presets</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <p class="muted">Default values for uncalibrated devices. User's physical calibration (Calibration page) takes priority.</p>
@@ -433,7 +434,6 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="row" style="margin-top:8px">
 <button onclick="savePumpPreset()">Set Pump 1 (J4) Preset</button>
 </div>
-<div class="muted" id="preset-pump-state" style="font-size:12px;margin-top:4px">—</div>
 
 <div class="section-header" style="margin-top:20px">Capacitive Sensor 1 (J7) Preset (3-point)</div>
 <div class="toggle-desc" style="margin:4px 0 8px">Defaults are for sensor <b>v2.0</b>. Sensor <b>v1.2</b>: Water 900 · Dry Soil 2060 · Air 2060 — type them before Set.</div>
@@ -452,7 +452,6 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="row" style="margin-top:8px">
 <button onclick="saveSensorPreset()">Set Capacitive Sensor 1 (J7) Preset</button>
 </div>
-<div class="muted" id="preset-j7-state" style="font-size:12px;margin-top:4px">—</div>
 
 <div class="section-header" style="margin-top:20px">Capacitive Sensor 2 (J6) Preset (3-point)</div>
 <div class="toggle-desc" style="margin:4px 0 8px">Defaults are for sensor <b>v2.0</b>. Sensor <b>v1.2</b>: Water 900 · Dry Soil 2060 · Air 2060 — type them before Set.</div>
@@ -471,48 +470,52 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="row" style="margin-top:8px">
 <button onclick="saveSensor2Preset()">Set Capacitive Sensor 2 (J6) Preset</button>
 </div>
-<div class="muted" id="preset-j6-state" style="font-size:12px;margin-top:4px">—</div>
   </div>
 </div>
 <div class="turso-row dev-sec" id="dev-wifi" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#e8e8f0">📶 WiFi</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#d8d8e4">📶 WiFi</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
-<p class="muted">While Wi-Fi is lost, the board keeps retrying its saved network, and additionally restarts a full connect attempt every N hours.</p>
+<p class="muted">WiFi reconnect behavior when connection is lost.</p>
 
-<div class="section-header">Full reconnect interval</div>
+<div class="section-header">Phase 2: Periodic Scan</div>
 <div class="toggle-row">
-<div><div class="toggle-label">Interval</div><div class="toggle-desc">Full connect attempt while disconnected <span class="mono">(wifi_scan_interval_hours)</span></div></div>
+<div><div class="toggle-label">Scan Interval</div><div class="toggle-desc">How often to scan for saved WiFi when disconnected <span class="mono">(wifi_scan_interval_hours)</span></div></div>
 <div class="row"><input type="number" id="wifi-scan-interval" min="1" max="168" value="6" style="width:80px"><span class="muted">hours</span></div>
 </div>
 <div class="row" style="margin-top:8px">
 <button onclick="saveWifiSettings()">Set WiFi Settings</button>
 </div>
+<div class="muted" style="margin-top:12px;font-size:12px">
+💡 Phase 1 (immediate): keeps retrying the saved network<br>
+💡 Phase 2 (long-term): full reconnect every N hours until WiFi returns
+</div>
   </div>
 </div>
 <div class="turso-row dev-sec" id="dev-lpm" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#e8e8f0">🔋 Low Power Mode</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#d8d8e4">🔋 Low Power Mode</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
-<p class="muted">Sleeps when battery is at 10% or below, or under 3.5 V. Wakes every N hours or when the charger is plugged in; goes back to sleep until battery is at least 20% and 3.7 V.</p>
+<p class="muted">When battery drops to 10% (or below 3.5 V), device enters deep sleep to protect battery.</p>
 
 <div class="toggle-row">
-<div><div class="toggle-label">Wake Interval</div><div class="toggle-desc">Firmware default; the device does not report the current value <span class="mono">(lpm_wake_interval_hours)</span></div></div>
+<div><div class="toggle-label">Wake Interval</div><div class="toggle-desc">How often to wake up and check battery <span class="mono">(lpm_wake_interval_hours)</span></div></div>
 <div class="row"><input type="number" id="lpm-wake-interval" min="1" max="168" value="4" style="width:80px"><span class="muted">hours</span></div>
 </div>
 <div class="row" style="margin-top:8px">
 <button onclick="saveLpmSettings()">Set LPM Settings</button>
 </div>
 <div class="muted" style="margin-top:12px;font-size:12px">
+💡 Device also wakes immediately when charger is connected<br>
 💡 Longer interval = more battery life in low power mode
 </div>
   </div>
 </div>
 <div class="turso-row dev-sec" id="dev-microprime" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#e8e8f0">💧 Microprime</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#d8d8e4">💧 Microprime</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
 <p class="muted">Short pump pulse to prevent water stagnation in tubing. Runs during 09:00-23:00.</p>
@@ -533,7 +536,7 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 <div class="turso-row dev-sec" id="device-history-card" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px;display:none">
   <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#e8e8f0">📜 History</div><span class="chev">▾</span>
+    <div class="mono" style="font-size:14px;color:#d8d8e4">📜 History</div><span class="chev">▾</span>
   </div>
   <div class="more" style="margin-top:8px">
   <div id="device-history-list">
@@ -869,7 +872,6 @@ function _clearDeviceFields() {
     //: 09.12.2026 (вечер): поля настроек — к значению самой страницы (как при открытии), не пустыми: пустые сломали
     //: WiFi / Low Power / Microprime, где число в окне было всегда.
     .forEach(id => { const e = document.getElementById(id); e.value = e.defaultValue; });
-  ['preset-pump-state', 'preset-j7-state', 'preset-j6-state'].forEach(id => { document.getElementById(id).textContent = '—'; });
   j5ShowName(null);
 }
 
@@ -929,10 +931,9 @@ async function loadDeviceConfig() {
         j5ShowName(device.pump2_type);
         // Pump 1 preset: the stored admin preset; before one is stored — the working value (as before)
         // F8: no invented 1.0 — empty field when the device reported nothing
-        //: 10.12.2026: no stored preset → firmware default 1.0 ml/s (pump.c CALIBRATION_DEFAULT), never the
-        //: person's calibration (pump_calibration is the working value, a different thing)
-        document.getElementById('calib-pump-mlsec').value = device.pump_preset || 1.0;
-        _presetState('preset-pump-state', device.pump_preset);
+        const pumpCalib = device.pump_preset || device.pump_calibration || '';
+        document.getElementById('calib-pump-mlsec').value = pumpCalib;
+        console.log('[Admin] Loaded pump preset:', pumpCalib, device.pump_preset ? '(stored preset)' : '(no stored preset)');
 
         // Factory Presets: the admin preset stored for THIS device (cloud copy of the device's
         // NVS preset, see iot_rule_response.py), never the user calibration.
@@ -941,21 +942,23 @@ async function loadDeviceConfig() {
         document.getElementById('calib-adc-water').value = p1.water;
         document.getElementById('calib-adc-dry').value = p1.dry_soil;
         document.getElementById('calib-adc-air').value = p1.air;
-        _presetState('preset-j7-state', device.sensor_preset);
+        console.log('[Admin] J7 preset loaded:', p1, device.sensor_preset ? '(stored)' : '(factory defaults)');
 
         // Capacitive Sensor 2 (J6) sensor (3-point, mirror of J7)
         const p2 = device.sensor2_preset || {water: 1200, dry_soil: 2400, air: 2800};
         document.getElementById('calib-s2-water').value = p2.water;
         document.getElementById('calib-s2-dry').value = p2.dry_soil;
         document.getElementById('calib-s2-air').value = p2.air;
-        _presetState('preset-j6-state', device.sensor2_preset);
+        console.log('[Admin] J6 preset loaded:', p2, device.sensor2_preset ? '(stored)' : '(factory defaults)');
 
         // Show last seen info
         if (device.last_update) {
           const lastSeen = new Date(device.last_update * 1000);
-          document.getElementById('selected-device-lastseen').textContent = 'Last update: ' + lastSeen.toLocaleString();
+          //: 10.12.2026: «Last seen:» is already in the markup; date as everywhere in the panel
+          document.getElementById('selected-device-lastseen').textContent = isNaN(lastSeen) ? 'never'
+            : _ddmmyyyy(lastSeen) + ' ' + String(lastSeen.getHours()).padStart(2, '0') + ':' + String(lastSeen.getMinutes()).padStart(2, '0');
         } else {
-          document.getElementById('selected-device-lastseen').textContent = 'Last update: never';
+          document.getElementById('selected-device-lastseen').textContent = 'never';
         }
 
         // Load WiFi scan interval from device data (from system telemetry)
@@ -966,8 +969,8 @@ async function loadDeviceConfig() {
         }
 
         // Load microprime interval from sensor config
-        const microprimeInterval = device.microprime_interval_hours || device.sensor_config?.microprime_interval_hours;
-        if (microprimeInterval !== undefined) {
+        const microprimeInterval = device.microprime_interval_hours ?? device.sensor_config?.microprime_interval_hours;
+        if (microprimeInterval !== undefined && microprimeInterval !== null) {
           document.getElementById('microprime-interval').value = microprimeInterval;
           console.log('[Admin] Loaded microprime_interval:', microprimeInterval);
         }
@@ -1034,7 +1037,7 @@ async function loadDeviceHistoryUI(deviceId) {
 
   //: 10.12.2026: a failed load is not "no history"
   if (events.error) {
-    container.innerHTML = '<div style="color:#ef5350">Could not load history: ' + esc(events.error) + '</div>';
+    container.innerHTML = '<div class="muted">Could not load history: ' + esc(events.error) + '</div>';
     return;
   }
   if (events.length === 0) {
@@ -1049,9 +1052,10 @@ async function loadDeviceHistoryUI(deviceId) {
   const formatEvent = (e) => {
     const date = new Date(e.timestamp);
     const dateStr = isNaN(date) ? '—' : _ddmmyyyy(date) + ' ' + String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
-    let icon = '❔';
+    let icon = '📝';
     let text = 'Unknown event: ' + esc(e.event);
     const d = (e.details && typeof e.details === 'object') ? e.details : {};
+    const part = (word, v) => v ? ` ${word} ${esc(v)}` : '';   // missing in an old record → the part is not shown
     // Lambda returns user_email, old format used to/from/by
     const email = esc(e.user_email || e.to || e.from || e.by || 'unknown');
     if (e.event === 'assigned') {
@@ -1089,13 +1093,13 @@ async function loadDeviceHistoryUI(deviceId) {
       text = `Plant detached: <span style="color:#999">${esc(e.details || 'Unknown')}</span> by ${email}`;
     } else if (e.event === 'transferred') {
       icon = '➡️';
-      text = `Transferred from <span style="color:#ff9800">${email}</span> to <span style="color:#4caf50">${esc(d.transferred_to || '?')}</span>`;
+      text = `Transferred from ${email}${part('to', d.transferred_to)}`;
     } else if (e.event === 'revoked') {
       icon = '⛔';
-      text = `Revoked from <span style="color:#ff9800">${email}</span> by ${esc(d.revoked_by || '?')}`;
+      text = `Revoked from ${email}${part('by', d.revoked_by)}`;
     } else if (e.event === 'reclaimed') {
       icon = '↩️';
-      text = `Reclaimed by <span style="color:#4caf50">${email}</span> from ${esc(d.reclaimed_from || '?')}`;
+      text = `Reclaimed by ${email}${part('from', d.reclaimed_from)}`;
     } else if (e.event === 'archived') {
       icon = '📦';
       text = `Device archived by ${email}`;
@@ -1348,32 +1352,19 @@ function refreshDeviceAfterPreset(deviceId) {
   }, 3000);
 }
 
-//: 10.12.2026: every Devices button waits for the DEVICE's answer (API.commandAndWait) — "✓" only when the device
-//: confirmed; otherwise the device's own refusal, or "not answered yet". Guard: tests/admin_devices_block.test.js.
-async function deviceCommand(deviceId, command, params, okText) {
+//: 10.12.2026: Set waits for the DEVICE's answer (API.commandAndWait, like the pump preset): the old "✓" text only
+//: when the device confirmed; refusal — "Failed: <device's text>"; silence — "Sent, device has not answered yet".
+async function _setAndWait(deviceId, command, params, okText) {
   try {
     const r = await API.commandAndWait(command, params, deviceId);
-    if (r.status === 'success') alert('✓ ' + okText + ' (device confirmed)');
-    else if (r.status === 'pending') alert('Sent; the device has not answered yet (offline?)');
+    if (r.status === 'success') alert(okText);
+    else if (r.status === 'pending') alert(r.message);
     else alert('Failed: ' + r.message);
     return r;
   } catch (e) {
-    alert('Error: ' + e.message);
-    return {status: 'error', message: e.message};
+    alert('Failed: ' + e.message);   // server refused (non-200) — the old "Failed: …"
+    return { status: 'error' };
   }
-}
-
-//: preset stored on the device (cloud copy) or firmware default — shown under each preset
-function _presetState(id, stored) {
-  document.getElementById(id).textContent = stored ? 'Stored on device' : 'Not stored — firmware default';
-}
-
-//: capacitive sensor: wetter = lower ADC. The firmware checks only 0–4095 (device terminal, 10.12.2026), so the order
-//: is checked here until the device checks it.
-function _presetOrderError(water, dry, air) {
-  if ([water, dry, air].some(v => isNaN(v) || v < 0 || v > 4095)) return 'ADC values must be between 0 and 4095';
-  if (!(water < dry && dry <= air)) return 'Order must be Water < Dry Soil ≤ Air';
-  return '';
 }
 
 // Save pump preset (factory default)
@@ -1391,9 +1382,20 @@ async function savePumpPreset() {
     return;
   }
 
-  const r = await deviceCommand(selectedDeviceId, 'set_pump_preset', { ml_per_sec: mlPerSec },
-                                `Pump 1 (J4) preset set to ${mlPerSec} ml/sec`);
-  if (r.status === 'success') { _presetState('preset-pump-state', true); refreshDeviceAfterPreset(selectedDeviceId); }
+  try {
+    const r = await API.commandAndWait('set_pump_preset', { ml_per_sec: mlPerSec }, selectedDeviceId);
+    if (r.status === 'success') {
+      const v = r.result && r.result.factory_ml_per_sec;
+      alert(`✓ Pump preset set to ${typeof v === 'number' ? v : mlPerSec} ml/sec`);
+      refreshDeviceAfterPreset(selectedDeviceId);
+    } else if (r.status === 'pending') {
+      alert(r.message);
+    } else {
+      alert('Failed: ' + r.message);
+    }
+  } catch(e) {
+    alert('Error: ' + e.message);
+  }
 }
 
 // Save sensor preset (factory defaults)
@@ -1407,12 +1409,16 @@ async function saveSensorPreset() {
   const adcWater = parseInt(document.getElementById('calib-adc-water').value);
   const adcDry = parseInt(document.getElementById('calib-adc-dry').value);
   const adcAir = parseInt(document.getElementById('calib-adc-air').value);
-  const ошибка = _presetOrderError(adcWater, adcDry, adcAir);
-  if (ошибка) { alert(ошибка); return; }
 
-  const r = await deviceCommand(selectedDeviceId, 'set_sensor_preset', { adc_water: adcWater, adc_dry_soil: adcDry, adc_air: adcAir },
-                                `Capacitive Sensor 1 (J7) preset saved: water=${adcWater}, dry=${adcDry}, air=${adcAir}`);
-  if (r.status === 'success') { _presetState('preset-j7-state', true); refreshDeviceAfterPreset(selectedDeviceId); }
+  if ([adcWater, adcDry, adcAir].some(v => isNaN(v) || v < 0 || v > 4095)) {
+    alert('ADC values must be between 0 and 4095');
+    return;
+  }
+
+  const r = await _setAndWait(selectedDeviceId, 'set_sensor_preset',
+    { adc_water: adcWater, adc_dry_soil: adcDry, adc_air: adcAir },
+    `✓ Capacitive preset saved: water=${adcWater}, dry=${adcDry}, air=${adcAir}`);
+  if (r.status === 'success') refreshDeviceAfterPreset(selectedDeviceId);
 }
 
 // Save Capacitive Sensor 2 (J6) sensor preset (3-point, mirror of J7)
@@ -1426,12 +1432,16 @@ async function saveSensor2Preset() {
   const adcWater = parseInt(document.getElementById('calib-s2-water').value);
   const adcDry = parseInt(document.getElementById('calib-s2-dry').value);
   const adcAir = parseInt(document.getElementById('calib-s2-air').value);
-  const ошибка = _presetOrderError(adcWater, adcDry, adcAir);
-  if (ошибка) { alert(ошибка); return; }
 
-  const r = await deviceCommand(selectedDeviceId, 'set_sensor2_preset', { adc_water: adcWater, adc_dry_soil: adcDry, adc_air: adcAir },
-                                `Capacitive Sensor 2 (J6) preset saved: water=${adcWater}, dry=${adcDry}, air=${adcAir}`);
-  if (r.status === 'success') { _presetState('preset-j6-state', true); refreshDeviceAfterPreset(selectedDeviceId); }
+  if ([adcWater, adcDry, adcAir].some(v => isNaN(v) || v < 0 || v > 4095)) {
+    alert('ADC values must be between 0 and 4095');
+    return;
+  }
+
+  const r = await _setAndWait(selectedDeviceId, 'set_sensor2_preset',
+    { adc_air: adcAir, adc_water: adcWater, adc_dry_soil: adcDry },
+    `✓ Capacitive Sensor 2 (J6) preset saved: air=${adcAir}, water=${adcWater}, dry=${adcDry}`);
+  if (r.status === 'success') refreshDeviceAfterPreset(selectedDeviceId);
 }
 
 // WiFi settings
@@ -1448,8 +1458,8 @@ async function saveWifiSettings() {
     return;
   }
 
-  await deviceCommand(selectedDeviceId, 'set_wifi_config', { wifi_scan_interval_hours: scanInterval },
-                      `WiFi: full reconnect every ${scanInterval} hours`);
+  await _setAndWait(selectedDeviceId, 'set_wifi_config', { wifi_scan_interval_hours: scanInterval },
+    `✓ WiFi settings saved: scan every ${scanInterval} hours`);
 }
 
 // Low Power Mode settings
@@ -1466,8 +1476,8 @@ async function saveLpmSettings() {
     return;
   }
 
-  await deviceCommand(selectedDeviceId, 'set_lpm_config', { lpm_wake_interval_hours: wakeInterval },
-                      `Low Power Mode: wake every ${wakeInterval} hours`);
+  await _setAndWait(selectedDeviceId, 'set_lpm_config', { lpm_wake_interval_hours: wakeInterval },
+    `✓ LPM settings saved: wake every ${wakeInterval} hours`);
 }
 
 // Microprime settings
@@ -1484,9 +1494,9 @@ async function saveMicroprimeSettings() {
     return;
   }
 
-  //: 10.12.2026: the device command is `sensor_set` (device terminal); `set_sensor_config` was unknown to the device
-  await deviceCommand(selectedDeviceId, 'sensor_set', { microprime_interval_hours: interval },
-                      interval === 0 ? 'Microprime disabled' : `Microprime every ${interval} hours`);
+  //: 10.12.2026: the device's command is `sensor_set`; `set_sensor_config` was unknown to the device
+  await _setAndWait(selectedDeviceId, 'sensor_set', { microprime_interval_hours: interval },
+    interval === 0 ? '✓ Microprime disabled' : `✓ Microprime set to every ${interval} hours`);
 }
 
 // Reset device stats by group
@@ -1506,19 +1516,27 @@ async function resetStats(group) {
     return;
   }
 
-  //: 10.12.2026: the cloud zeroes its copy at once; the device's own counters — by its answer. The numbers are
-  //: re-read from the server, not painted 0 by the page.
-  let r;
   try {
-    r = await API.commandAndWait('reset_stats', { group: group }, selectedDeviceId);
-  } catch (e) {
-    alert('Error: ' + e.message);
-    return;
+    //: 10.12.2026: the server zeroes the cloud at once and asks the device (command_id) — the numbers go to 0 as
+    //: before; the device's answer decides only the message. A server refusal throws → "Failed: …" as before.
+    const r = await API.commandAndWait('reset_stats', { group: group }, selectedDeviceId);
+    alert(r.status === 'success' ? `✓ ${labels[group]} reset to 0`
+      : `✓ ${labels[group]} reset to 0 in cloud; device: ${r.status === 'pending' ? 'no answer yet' : r.message}`);
+    // Update UI immediately
+    if (group === 'restarts') {
+      document.getElementById('stat-reboot-count').textContent = '0';
+      document.getElementById('stat-clean-restarts').textContent = '0';
+      document.getElementById('stat-unexpected-restarts').textContent = '0';
+    } else if (group === 'pump') {
+      document.getElementById('stat-total-water').textContent = '0 ml';
+      document.getElementById('stat-pump-runtime').textContent = '0 sec';
+    } else if (group === 'pump2') {
+      document.getElementById('stat-total-water2').textContent = '0 ml';
+      document.getElementById('stat-pump2-runtime').textContent = '0 sec';
+    }
+  } catch(e) {
+    alert('Failed: ' + e.message);
   }
-  if (r.status === 'success') alert(`✓ ${labels[group]} reset to 0 (device confirmed)`);
-  else if (r.status === 'pending') alert(`${labels[group]}: cloud reset to 0; the device has not answered yet (offline?)`);
-  else alert(`${labels[group]}: cloud reset to 0; device: ${r.message}`);
-  await loadDeviceConfig();
 }
 
 
