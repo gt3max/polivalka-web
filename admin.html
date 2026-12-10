@@ -585,7 +585,7 @@ details[open]>.aws-sum::before{content:'▾'}
       <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
     </div>
     <div class="more" style="margin-top:8px">
-<p class="muted">Hidden from Fleet but still receiving data if online</p>
+<p class="muted">Hidden from Fleet and the admin device list, still sending data if online. Restore brings it back to both.</p>
 <div id="archived-list" style="margin-top:12px">
 <div class="muted">Loading...</div>
 </div>
@@ -3475,7 +3475,7 @@ async function loadArchivedDevices() {
 
     container.innerHTML = devices.map(d => {
       const shortId = d.device_id.replace('Polivalka-', '');
-      const date = d.archived_at ? new Date(d.archived_at * 1000).toLocaleDateString() : '—';
+      const date = d.archived_at ? _ddmmyyyy(Number(d.archived_at) * 1000) : '—';   //: 10.12.2026: DD.MM.YYYY
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #333">
           <div>
@@ -3483,12 +3483,14 @@ async function loadArchivedDevices() {
             <span class="muted" style="margin-left:8px">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
             <div class="muted" style="font-size:12px">Archived: ${date}</div>
           </div>
-          <button onclick="restoreArchived('${esc(d.device_id)}')" style="font-size:12px;padding:4px 8px">Restore</button>
+          <button onclick="restoreArchived(${jsArg(d.device_id)})" style="font-size:12px;padding:4px 8px">Restore</button>
         </div>
       `;
     }).join('');
   } catch(e) {
-    container.innerHTML = '<div class="danger">Error loading archived devices</div>';
+    //: 10.12.2026: сбой ≠ «архив пуст» — «?» в шапке, как у Claims/Waitlist
+    const c = document.getElementById('archived-count'); if (c) c.textContent = '?';
+    container.innerHTML = '<div style="color:#f2a3a3">Archived devices unavailable — server did not answer</div>';
   }
 }
 
