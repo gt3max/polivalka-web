@@ -94,13 +94,13 @@ details[open]>.aws-sum::before{content:'▾'}
    пикового процента. Отдельная строка-переключатель посреди карточки читалась
    как сломанная подпись, а не как кнопка. */
 .turso-row .chev { transition: transform .15s ease; display: inline-block;
-                   color: #7f879c; font-size: 10px; margin-left: 6px; }
+                   color: #7f879c; font-size:12px; margin-left: 6px; }
 .turso-row.open .chev { transform: rotate(180deg); }
 .turso-row .more { display: none; }
 .turso-row.open .more { display: block; }
 .turso-row .head { cursor: pointer; }
 /* 09.12.2026: группы страницы и разделы внутри Devices (вложенные строки раскрываются сами по себе) */
-.admin-group { font-size: 11px; letter-spacing: .08em; color: #8a8aa0; margin: 22px 4px 6px; }
+.admin-group { font-size:12px; letter-spacing: .08em; color: #8a8aa0; margin: 22px 4px 6px; }
 #devices-card .turso-row:not(.open) .more { display: none; }
 #devices-card .turso-row:not(.open) .chev { transform: none; }
 /* 💳 Wallets: строки внутри свёрнутой карточки раскрываются каждая сама (29.11.2026) */
@@ -135,9 +135,9 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="header">
 <div style="display:flex;align-items:center;gap:12px">
   <a id="back-link" href="/fleet" style="color:#fff;text-decoration:none;font-size:14px">← Fleet</a>
-  <div><h1 style="margin:0">🔧 Admin Panel</h1><div style="font-size:11px;opacity:0.8">AWS IoT Configuration</div></div>
+  <div><h1 style="margin:0">🔧 Admin Panel</h1><div style="font-size:12px;opacity:0.8">AWS IoT Configuration</div></div>
 </div>
-<div class="header-info"><div class="mono" style="font-size:11px"><span class="status-dot" id="aws-status-dot"></span><span id="aws-status">Checking...</span></div></div>
+<div class="header-info"><div class="mono" style="font-size:12px"><span class="status-dot" id="aws-status-dot"></span><span id="aws-status">Checking...</span></div></div>
 </div>
 
 <div class="container">
@@ -152,13 +152,13 @@ details[open]>.aws-sum::before{content:'▾'}
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div id="jobs-state-summary" class="mono" style="font-size:13px;color:#e8e8f0">⏱ Automatic tasks <span class="muted">loading…</span></div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="jobs-state-refresh-btn" onclick="event.stopPropagation();loadJobsState()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+        <button id="jobs-state-refresh-btn" onclick="event.stopPropagation();loadJobsState()" style="font-size:12px;padding:4px 10px">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
     <div class="more" style="margin-top:8px" id="jobs-state-list"></div>
   </div>
-  <div id="jobs-state-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+  <div id="jobs-state-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
 </div>
 
 <!-- AWS spend — сколько облако стоит: текущий месяц, прогноз и история.
@@ -172,7 +172,7 @@ details[open]>.aws-sum::before{content:'▾'}
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div id="wallets-summary" class="mono" style="font-size:13px;color:#e8e8f0">💳 Wallets <span class="muted">loading…</span></div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets(true);loadAwsSpend()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+        <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets(true);loadAwsSpend()" style="font-size:12px;padding:4px 10px">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -186,11 +186,11 @@ details[open]>.aws-sum::before{content:'▾'}
           <div id="aws-spend-bar"></div>
           <div id="aws-spend-payer"></div>
           <div id="aws-spend-history" style="margin-top:8px"></div>
-          <div id="aws-spend-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+          <div id="aws-spend-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
         </div>
       </div>
       <div id="wallets-rows" style="margin-top:6px"><div class="muted">Loading…</div></div>
-      <div id="wallets-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+      <div id="wallets-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
     </div>
   </div>
 </div>
@@ -203,7 +203,7 @@ details[open]>.aws-sum::before{content:'▾'}
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div id="modules-summary" class="mono" style="font-size:13px;color:#e8e8f0">🧩 Modules <span class="muted">loading…</span></div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="modules-refresh-btn" onclick="event.stopPropagation();loadModules()" style="font-size:11px;padding:4px 10px">↻ Reload</button>
+        <button id="modules-refresh-btn" onclick="event.stopPropagation();loadModules()" style="font-size:12px;padding:4px 10px">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -219,13 +219,13 @@ details[open]>.aws-sum::before{content:'▾'}
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div id="turso-summary" class="mono" style="font-size:13px;color:#e8e8f0">🗄️ Turso <span class="muted">loading…</span></div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="turso-refresh-btn" onclick="event.stopPropagation();loadTursoUsage(true)" style="font-size:11px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+        <button id="turso-refresh-btn" onclick="event.stopPropagation();loadTursoUsage(true)" style="font-size:12px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
     <div class="more" style="margin-top:8px">
       <div id="turso-usage"><div class="muted">Loading…</div></div>
-      <div id="turso-updated" style="font-size:10px;color:#667;margin-top:6px"></div>
+      <div id="turso-updated" style="font-size:12px;color:#667;margin-top:6px"></div>
     </div>
   </div>
 </div>
@@ -236,13 +236,13 @@ details[open]>.aws-sum::before{content:'▾'}
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div id="cloudinary-summary" class="mono" style="font-size:13px;color:#e8e8f0">☁️ Cloudinary <span class="muted">loading…</span></div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="cloudinary-refresh-btn" onclick="event.stopPropagation();loadCloudinaryUsage(true)" style="font-size:11px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+        <button id="cloudinary-refresh-btn" onclick="event.stopPropagation();loadCloudinaryUsage(true)" style="font-size:12px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
     <div class="more" style="margin-top:8px">
       <div id="cloudinary-usage"><div class="muted">Loading…</div></div>
-      <div id="cloudinary-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+      <div id="cloudinary-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
     </div>
   </div>
 </div>
@@ -256,13 +256,13 @@ details[open]>.aws-sum::before{content:'▾'}
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div id="imagekit-summary" class="mono" style="font-size:13px;color:#e8e8f0">🖼 ImageKit <span class="muted">loading…</span></div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="imagekit-refresh-btn" onclick="event.stopPropagation();loadImagekitUsage(true)" style="font-size:11px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+        <button id="imagekit-refresh-btn" onclick="event.stopPropagation();loadImagekitUsage(true)" style="font-size:12px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
     <div class="more" style="margin-top:8px">
       <div id="imagekit-usage"><div class="muted">Loading…</div></div>
-      <div id="imagekit-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+      <div id="imagekit-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
     </div>
   </div>
 </div>
@@ -273,13 +273,13 @@ details[open]>.aws-sum::before{content:'▾'}
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div id="catalog-growth-summary" class="mono" style="font-size:13px;color:#e8e8f0">📚 Library growth <span class="muted">loading…</span></div>
       <div style="display:flex;align-items:center;gap:8px">
-        <button id="catalog-growth-refresh-btn" onclick="event.stopPropagation();loadCatalogGrowth(true)" style="font-size:11px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+        <button id="catalog-growth-refresh-btn" onclick="event.stopPropagation();loadCatalogGrowth(true)" style="font-size:12px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
     <div class="more" style="margin-top:8px">
       <div id="catalog-growth"><div class="muted">Loading…</div></div>
-      <div id="catalog-growth-updated" style="font-size:10px;color:#999;margin-top:6px"></div>
+      <div id="catalog-growth-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
     </div>
   </div>
 </div>
@@ -313,7 +313,7 @@ details[open]>.aws-sum::before{content:'▾'}
   <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <div class="mono" style="font-size:13px;color:#e8e8f0">📱 Devices <span class="muted" id="devices-head"></span></div>
-      <div style="display:flex;align-items:center;gap:8px"><button id="devices-refresh-btn" onclick="event.stopPropagation();reloadDevices()" style="font-size:11px;padding:4px 10px">↻ Reload</button><span class="chev">▾</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><button id="devices-refresh-btn" onclick="event.stopPropagation();reloadDevices()" style="font-size:12px;padding:4px 10px">↻ Reload</button><span class="chev">▾</span></div>
     </div>
     <div class="more" style="margin-top:8px">
 <select id="device-select" onchange="loadDeviceConfig()">
@@ -333,7 +333,7 @@ details[open]>.aws-sum::before{content:'▾'}
 <div class="info-row"><span class="info-label">Firmware</span><span class="info-value" id="stat-firmware">—</span></div>
 <div class="info-row"><span class="info-label">Plant</span><span class="info-value" id="stat-plant" style="color:#81c784">—</span></div>
 <div class="info-row" id="stat-plant-details" style="display:none;padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:11px" id="stat-plant-extra"></span>
+  <span class="muted" style="font-size:12px" id="stat-plant-extra"></span>
 </div>
 </div>
 
@@ -344,21 +344,21 @@ details[open]>.aws-sum::before{content:'▾'}
   <span class="info-value" id="stat-reboot-count" style="font-weight:600">—</span>
 </div>
 <div class="info-row" style="padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:11px">Historical total since device first boot</span>
+  <span class="muted" style="font-size:12px">Historical total since device first boot</span>
 </div>
 <div class="info-row">
   <span class="info-label">Planned restarts</span>
   <span class="info-value" id="stat-clean-restarts">—</span>
 </div>
 <div class="info-row" style="padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:11px">OTA updates, reboot commands</span>
+  <span class="muted" style="font-size:12px">OTA updates, reboot commands</span>
 </div>
 <div class="info-row">
   <span class="info-label">Unplanned restarts</span>
   <span class="info-value" id="stat-unexpected-restarts" style="color:#ff9800">—</span>
 </div>
 <div class="info-row" style="padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:11px">USB flash, power loss, crash, watchdog</span>
+  <span class="muted" style="font-size:12px">USB flash, power loss, crash, watchdog</span>
 </div>
 </div>
 <div class="row" style="margin-top:8px">
@@ -627,7 +627,7 @@ details[open]>.aws-sum::before{content:'▾'}
 🗑️ Delete Device
 </button>
 </div>
-<p class="muted" style="margin-top:12px;font-size:11px">
+<p class="muted" style="margin-top:12px;font-size:12px">
 <b>Archive:</b> Hides from Fleet, device keeps working.<br>
 <b>Delete:</b> Deactivates certificate, device cannot connect to cloud.
 </p>
@@ -1092,7 +1092,7 @@ async function loadDeviceHistoryUI(deviceId) {
       <div id="older-history" style="display:none">
         ${olderEvents.map(formatEvent).join('')}
       </div>
-      <button onclick="toggleOlderHistory()" id="btn-older-history" style="font-size:11px;padding:4px 8px;margin-top:8px">
+      <button onclick="toggleOlderHistory()" id="btn-older-history" style="font-size:12px;padding:4px 8px;margin-top:8px">
         Show ${olderEvents.length} older events ▼
       </button>
     `;
@@ -1148,7 +1148,7 @@ async function loadPendingClaimsUI() {
             <div>
               <div style="color:#fff;font-size:14px">📱 <span class="mono" style="color:#4caf50">${esc(c.device_id)}</span></div>
               <div style="color:#ccc;font-size:13px;margin-top:4px">User: <strong>${esc(c.email)}</strong></div>
-              <div class="muted" style="font-size:11px;margin-top:2px">Requested: ${dateStr}</div>
+              <div class="muted" style="font-size:12px;margin-top:2px">Requested: ${dateStr}</div>
             </div>
             <div style="display:flex;gap:8px">
               <button onclick="approveClaim(${origIdx})" style="background:#4caf50;color:#fff;border-color:#4caf50;font-size:12px;padding:6px 12px">✓ Approve</button>
@@ -1192,10 +1192,10 @@ function renderWaitlist(allClaims) {
       <div style="padding:10px 12px;background:#1a1a2e;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
         <div>
           <div style="color:#fff;font-size:13px">${esc(c.email)}</div>
-          <div class="muted" style="font-size:11px;margin-top:2px">${c.source === 'landing_page' ? '<span style="color:#ffd54f">Landing page</span>' : 'Device: <span class="mono" style="color:#90caf9">' + esc(c.device_id) + '</span>'}</div>
+          <div class="muted" style="font-size:12px;margin-top:2px">${c.source === 'landing_page' ? '<span style="color:#ffd54f">Landing page</span>' : 'Device: <span class="mono" style="color:#90caf9">' + esc(c.device_id) + '</span>'}</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
-          <span class="muted" style="font-size:11px">${dateStr}</span>
+          <span class="muted" style="font-size:12px">${dateStr}</span>
           <button onclick="deleteWaitlistEntry('${esc(c.claim_id)}')" title="Delete entry" style="background:#f44;color:#fff;border:1px solid #f44;font-size:13px;line-height:1;padding:5px 9px;border-radius:6px;cursor:pointer">&#128465;</button>
         </div>
       </div>
@@ -1727,7 +1727,7 @@ async function loadUserLedger(email) {
     const b = d.balance || {};
     const rows = (d.items || []).map(it => `
       <tr>
-        <td class="mono" style="font-size:10px">${(it.ts || '').replace('T', ' ').slice(0, 16)}</td>
+        <td class="mono" style="font-size:12px">${(it.ts || '').replace('T', ' ').slice(0, 16)}</td>
         <td>${it.type === 'credit' ? '➕' : '➖'} ${esc(it.service || '')}</td>
         <td style="text-align:right">${it.units || 0}</td>
         <td class="mono" style="text-align:right;color:${it.type === 'credit' ? '#4caf50' : '#f88'}">$${Number(it.cost_usd || 0).toFixed(4)}</td>
@@ -1738,7 +1738,7 @@ async function loadUserLedger(email) {
         <div>Credit: <span class="mono" style="color:#4caf50">$${Number(b.credit_usd || 0).toFixed(2)}</span></div>
         <div>Balance: <span class="mono">$${Number(b.balance_usd || 0).toFixed(2)}</span></div>
       </div>
-      <table style="width:100%;font-size:11px;border-collapse:collapse;color:#ddd">
+      <table style="width:100%;font-size:12px;border-collapse:collapse;color:#ddd">
         <thead><tr><th style="text-align:left;color:#9aa;border-bottom:1px solid #33334d">When</th><th style="text-align:left;color:#9aa;border-bottom:1px solid #33334d">Service</th><th style="color:#9aa;border-bottom:1px solid #33334d">u</th><th style="color:#9aa;border-bottom:1px solid #33334d">$</th></tr></thead>
         <tbody>${rows || '<tr><td colspan=4 class="muted">No events yet</td></tr>'}</tbody>
       </table>`;
@@ -1940,7 +1940,7 @@ function renderJobsStateOld(d){
         // Имя — светлым: раньше оно наследовало тусклый цвет и не читалось.
         return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #333;padding:4px 0">'
           +'<span style="color:#e8e8f0"><span style="color:'+цвет+'">●</span> '+esc(j.name)
-          +(числа?'<span class="muted" style="font-size:11px"> · '+числа+'</span>':'')+'</span>'
+          +(числа?'<span class="muted" style="font-size:12px"> · '+числа+'</span>':'')+'</span>'
           +'<span style="color:'+(спал?'#8a8aa0':(j.trouble?'#ff8a80':'#aab'))+';text-align:right;font-size:12px">'
           +esc(когда)+esc(хвост)+'</span></div>';
       }).join('')
@@ -1969,9 +1969,9 @@ function renderModules(d){
     +(d.lambda_version?' · <span class="muted">server v'+esc(String(d.lambda_version))+'</span>':'');
   const row=(n,sub)=>{
     const bad=off.includes(n)||rb[n], ver=String(mods[n]);
-    const nameSt=sub?'color:#9aa3b5;font-size:11px;padding-left:4px':'font-weight:700;color:#fff;font-size:13px';
-    const verSt=sub?'color:#9aa3b5;font-size:11px':'font-weight:700;color:#e8e8f0';
-    const whatSt=sub?'color:#8a90a0;font-size:11px':'';
+    const nameSt=sub?'color:#9aa3b5;font-size:12px;padding-left:4px':'font-weight:700;color:#fff;font-size:13px';
+    const verSt=sub?'color:#9aa3b5;font-size:12px':'font-weight:700;color:#e8e8f0';
+    const whatSt=sub?'color:#8a90a0;font-size:12px':'';
     return '<div class="rt-row mod-row"><span class="rt-name" style="'+nameSt+'">'+(sub?'&nbsp;&nbsp;└ ':'')+esc(n)+'</span>'
       +'<span class="rt-status" style="grid-column:2;text-align:right;'+verSt+(bad?';color:#f44':'')+'">'+esc(ver)+'</span>'
       +'<span class="rt-main" style="grid-column:3;'+whatSt+'">'+esc(panel[n]||'')
@@ -1982,7 +1982,7 @@ function renderModules(d){
     +'<span class="rt-main" style="grid-column:3">what it does</span></div>'
     +roots.map(r=>row(r,false)+names.filter(n=>parent[n]===r).sort().map(n=>row(n,true)).join('')).join('')
     +'</div></div>'
-    +'<div class="muted" style="font-size:11px;margin-top:6px">App: not in the App Store yet — app numbers appear after release</div>';
+    +'<div class="muted" style="font-size:12px;margin-top:6px">App: not in the App Store yet — app numbers appear after release</div>';
 }
 
 async function loadModules(){
@@ -2352,10 +2352,10 @@ function renderAwsSpend(d){
       +hist.map(x=>'<div style="display:flex;justify-content:space-between" title="'
         +(x.source==='budget'?'from the AWS budget (free)':'from Cost Explorer')
         +(x.amount_before!=null?' · before month close: '+_usd(x.amount_before):'')+'"><span>'+esc(x.month)+'</span><span>'
-        +_usd(x.amount)+(x.amount_before!=null?' <span class="muted" style="font-size:11px">(was '+_usd(x.amount_before)+')</span>':'')+'</span></div>').join('')
+        +_usd(x.amount)+(x.amount_before!=null?' <span class="muted" style="font-size:12px">(was '+_usd(x.amount_before)+')</span>':'')+'</span></div>').join('')
       +'</div></details>';
   }
-  more.innerHTML=полоса+(h||'<div class="muted" style="font-size:11px">details appear within a day</div>');
+  more.innerHTML=полоса+(h||'<div class="muted" style="font-size:12px">details appear within a day</div>');
   upd.textContent = d.updated_at ? ('updated '+_tursoAgo(d.updated_at)) : '';
 }
 
@@ -2440,8 +2440,8 @@ function renderTursoCascade(d){
       const p=capv?100*val/capv:0, c=_tursoColor(p);
       return `<div style="margin-top:7px">
         <div style="display:flex;justify-content:space-between;align-items:baseline">
-          <span style="font-size:11px;color:#b9c0d0">${label}</span>
-          <span class="mono" style="font-size:11px;color:${c}">${fmt(val)} / ${fmt(capv)}</span>
+          <span style="font-size:12px;color:#b9c0d0">${label}</span>
+          <span class="mono" style="font-size:12px;color:${c}">${fmt(val)} / ${fmt(capv)}</span>
         </div>
         <div style="position:relative;height:6px;background:#222;border-radius:3px;overflow:hidden;margin-top:3px">
           <div style="height:100%;width:${Math.min(100,Math.max(0,p))}%;background:${c}"></div>
@@ -2470,15 +2470,15 @@ function renderTursoCascade(d){
                + meter('Total Databases',  dbs, dbCap, (n)=>String(Math.round(n)), 0);
     const bar = meter('Reads', read, cap, _tursoNum, thrPct)
               + `<div class="more">${rest}</div>`;
-    const roleBad = o.missing_url ? ' <span style="color:#f44;font-size:10px">⛔ role unset in env</span>' : '';
-    const noUsage = (!o.has_usage && !o.missing_url) ? ' <span class="muted" style="font-size:10px">· no usage snapshot</span>' : '';
-    const benchedTag = o.benched ? ' <span style="color:#c98; font-size:10px">💤 benched (no cascade role)</span>' : '';
+    const roleBad = o.missing_url ? ' <span style="color:#f44;font-size:12px">⛔ role unset in env</span>' : '';
+    const noUsage = (!o.has_usage && !o.missing_url) ? ' <span class="muted" style="font-size:12px">· no usage snapshot</span>' : '';
+    const benchedTag = o.benched ? ' <span style="color:#c98; font-size:12px">💤 benched (no cascade role)</span>' : '';
     return `<div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid ${o.benched?'#3a3320':'#2c2c44'};border-radius:8px;${o.benched?'opacity:.72':''}">
       <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center">
-        <span><b style="color:#6fb0e8">${esc(o.role||'')}</b> · <span style="color:#dfe3ee;font-weight:600">${esc(o.org||'(unset)')}</span>${blocked?' <span style="color:#f44;font-size:10px">⛔ blocked</span>':''}${eligible?' <span style="color:#ff9800;font-size:10px">⟳ rotation-eligible</span>':''}${roleBad}${benchedTag}</span>
+        <span><b style="color:#6fb0e8">${esc(o.role||'')}</b> · <span style="color:#dfe3ee;font-weight:600">${esc(o.org||'(unset)')}</span>${blocked?' <span style="color:#f44;font-size:12px">⛔ blocked</span>':''}${eligible?' <span style="color:#ff9800;font-size:12px">⟳ rotation-eligible</span>':''}${roleBad}${benchedTag}</span>
         <span class="mono" style="font-size:12px;color:${col}"><b>${worst.toFixed(1)}%</b> peak<span class="chev">▾</span></span>
       </div>
-      ${bar}${noUsage?`<div style="font-size:10px;color:#9aa;margin-top:5px">${noUsage}</div>`:''}
+      ${bar}${noUsage?`<div style="font-size:12px;color:#9aa;margin-top:5px">${noUsage}</div>`:''}
     </div>`;
   }).join('');
   // 2026-07-06: честный баннер деградации — два role-слота на одной орге = нет
@@ -2536,23 +2536,23 @@ function renderImagekitUsage(d){
   };
   const body=acc.map(a=>{
     // 29.11.2026: роль — короткая метка prod / spare (что лежит — подсказкой при наведении), колонку не растягивает
-    const head=td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td style="padding:6px 8px;border-bottom:1px solid #26263a;max-width:170px;overflow-wrap:anywhere;font-size:11px;color:#dfe3ee">${esc(a.email||'')}</td>`
-      +td(`<span class="muted" style="font-size:10px">${esc(a.id||a.cloud||'')}</span>`);
+    const head=td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td style="padding:6px 8px;border-bottom:1px solid #26263a;max-width:170px;overflow-wrap:anywhere;font-size:12px;color:#dfe3ee">${esc(a.email||'')}</td>`
+      +td(`<span class="muted" style="font-size:12px">${esc(a.id||a.cloud||'')}</span>`);
     if(a.error){
-      return `<tr>${head}<td colspan="3" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:10px">${esc(a.error)}</td></tr>`;
+      return `<tr>${head}<td colspan="3" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:12px">${esc(a.error)}</td></tr>`;
     }
     return `<tr>
       ${head}
       ${td(пара(a.bandwidth_bytes,a.bandwidth_limit),'right')}
       ${td(пара(a.storage_bytes,a.storage_limit)
-           + (a.files!=null?`<div class="muted" style="font-size:10px">${a.files} files</div>`:''),'right')}
+           + (a.files!=null?`<div class="muted" style="font-size:12px">${a.files} files</div>`:''),'right')}
       ${td(_tursoBytes(Number(a.cache_bytes)||0),'right','#9aa')}
     </tr>`;
   }).join('');
   box.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;color:#ddd">
     <thead><tr style="color:#9aa">${th('Account')}${th('Role')}${th('Email')}${th('ID')}${th('Bandwidth','right')}${th('Media library','right')}${th('Origin cache','right')}</tr></thead>
     <tbody>${body}</tbody></table></div>`
-    + '<div class="muted" style="font-size:10px;margin-top:6px">'
+    + '<div class="muted" style="font-size:12px;margin-top:6px">'
     + 'Origin cache = ImageKit storing pulled originals (paid feature, off — hence 0). '
     + 'CDN edge caching works regardless: verified 06.09.2026, s-maxage 1 year, '
     + 'so each URL costs Cloudinary one origin pull and then nothing.'
@@ -2591,7 +2591,7 @@ async function loadImagekitUsage(fresh){
 // и «что лежит» — из реестра облаков сервера (`shared/clouds.json`), почты — с сервера (в коде страницы их нет).
 function _cloudRole(a){
   const prod=a.role==='prod';
-  return `<span title="${esc(a.stores||'')}" style="padding:1px 7px;border-radius:9px;font-size:11px;${prod?'background:#16361f;color:#5cd98a':'background:#2a2a3e;color:#9aa'}">${esc(a.role||'?')}</span>`;
+  return `<span title="${esc(a.stores||'')}" style="padding:1px 7px;border-radius:9px;font-size:12px;${prod?'background:#16361f;color:#5cd98a':'background:#2a2a3e;color:#9aa'}">${esc(a.role||'?')}</span>`;
 }
 function _cloudFooter(id,d){
   const u=document.getElementById(id+'-updated');
@@ -2671,7 +2671,7 @@ function renderCatalogGrowth(d){
     }
     return `<div class="turso-row" style="padding:8px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px;margin-top:6px">
       <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <span class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:#ff9800">●</span> <i>${esc(x.scientific||'')}</i> <span class="muted" style="font-size:11px">${stage} · ${from}</span></span>
+        <span class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:#ff9800">●</span> <i>${esc(x.scientific||'')}</i> <span class="muted" style="font-size:12px">${stage} · ${from}</span></span>
         <span class="mono" style="display:flex;gap:8px;align-items:center;white-space:nowrap"><b style="font-size:13px;color:#ff9800">${esc(_growthDays(x.since))}</b><span class="chev">▾</span></span>
       </div>
       <div class="more" style="margin-top:6px">${body}</div>
@@ -2689,9 +2689,9 @@ function renderCloudinary(d){
   const th=(t,align)=>`<th style="padding:6px 8px;font-weight:600;text-align:${align||'left'};border-bottom:2px solid #444;white-space:nowrap">${t}</th>`;
   const td=(v,align,color)=>`<td style="padding:6px 8px;text-align:${align||'left'};border-bottom:1px solid #26263a;white-space:nowrap;${color?'color:'+color:''}">${v}</td>`;
   const body=accounts.map(a=>{
-    const head=td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td style="padding:6px 8px;border-bottom:1px solid #26263a;max-width:170px;overflow-wrap:anywhere;font-size:11px;color:#dfe3ee">${esc(a.email||'')}</td>`
-      +td(`<span class="muted" style="font-size:10px">${esc(a.cloud||'')}</span>`);
-    if(a.error) return `<tr>${head}<td colspan="3" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:10px">${esc(a.error)}</td></tr>`;
+    const head=td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td style="padding:6px 8px;border-bottom:1px solid #26263a;max-width:170px;overflow-wrap:anywhere;font-size:12px;color:#dfe3ee">${esc(a.email||'')}</td>`
+      +td(`<span class="muted" style="font-size:12px">${esc(a.cloud||'')}</span>`);
+    if(a.error) return `<tr>${head}<td colspan="3" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:12px">${esc(a.error)}</td></tr>`;
     const cr=a.credits||{}, used=Number(cr.usage)||0, lim=Number(cr.limit)||0, pct=_cloudPct(a);
     const credCell=`<span class="mono" style="color:${_tursoColor(pct)}">${used.toFixed(2)} / ${lim||'?'} <b>${pct.toFixed(1)}%</b></span>${pct>=100?' ⛔':''}${_tursoBar(pct)}`;
     return `<tr>${head}${td(credCell,'left')}${td(_tursoBytes((a.bandwidth||{}).usage),'right','#9aa')}${td(_tursoBytes((a.storage||{}).usage),'right','#9aa')}</tr>`;
@@ -2704,6 +2704,39 @@ function renderCloudinary(d){
 }
 
 // Render users list with current whitelist data
+//: 10.12.2026: источник регистрации, даты, сводка новых, фильтр — блок Registered Users
+const SOURCE_NAME = { app: 'App', apple: 'Apple', google: 'Google', web: 'Web' };
+function _sourceName(src) { return SOURCE_NAME[String(src || 'web').toLowerCase()] || esc(String(src)); }
+function _ddmmyyyy(iso) {
+  const d = new Date(iso); if (isNaN(d)) return '—';
+  return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
+}
+let usersFilter = 'all';
+function _needsLook(u) { return !!u.verified && !u.last_login && !u.is_admin && !u.is_test; }
+function _userPasses(u, f) {
+  if (f === 'all') return true;
+  if (f === 'look') return _needsLook(u);
+  return String(u.registration_source || 'web').toLowerCase() === f;
+}
+function summary0() {
+  const now = Date.now(), d7 = now - 7 * 864e5, d30 = now - 30 * 864e5, по = { 7: {}, 30: {} }, всего = { 7: 0, 30: 0 };
+  allUsersData.forEach(u => {
+    const t = Date.parse(u.created_at || ''); if (isNaN(t)) return;
+    const src = String(u.registration_source || 'web').toLowerCase();
+    if (t >= d30) { всего[30]++; по[30][src] = (по[30][src] || 0) + 1; }
+    if (t >= d7) { всего[7]++; по[7][src] = (по[7][src] || 0) + 1; }
+  });
+  return { d7: всего[7], d30: всего[30], по };
+}
+function _usersSummary() {
+  const s0 = summary0();
+  const by = d => ['app', 'apple', 'google', 'web'].map(k => `${SOURCE_NAME[k]} ${s0.по[d][k] || 0}`).join(' · ');
+  const count = f => allUsersData.filter(u => _userPasses(u, f)).length;
+  const chip = (f, label) => `<span onclick="event.stopPropagation();usersFilter='${f}';renderUsersList()" style="padding:2px 10px;border-radius:11px;border:1px solid ${usersFilter === f ? '#6fb0e8' : '#33334d'};color:${usersFilter === f ? '#e8e8f0' : '#9aa'};font-size:12px;margin-right:4px;cursor:pointer;white-space:nowrap">${label} ${count(f)}</span>`;
+  return { html: `<div style="font-size:12px;color:#9aa;margin-bottom:6px">New sign-ups — 7 days: <b style="color:#ddd">${s0.d7}</b> (${by(7)}) · 30 days: <b style="color:#ddd">${s0.d30}</b> (${by(30)})</div>
+    <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px 0">${chip('all', 'All')}${chip('app', 'App')}${chip('apple', 'Apple')}${chip('google', 'Google')}${chip('web', 'Web')}${chip('look', '⚠ Needs a look')}</div>` };
+}
+
 function renderUsersList() {
   const container = document.getElementById('users-list');
   const whitelistUsers = whitelistData?.users || {};
@@ -2722,14 +2755,17 @@ function renderUsersList() {
     if (r.is_test) return 4;
     return 5;
   };
-  { const c = document.getElementById('users-count'); if (c) c.textContent = allUsersData.length + ' accounts'; }
+  { const c = document.getElementById('users-count'); if (c) c.textContent = `${allUsersData.length} accounts · new 7d: ${summary0().d7} · 30d: ${summary0().d30}`; }
   const sortedUsers = [...allUsersData].sort((a, b) => {
     const ra = rankUser(a.email), rb = rankUser(b.email);
     if (ra !== rb) return ra - rb;
     return a.email.localeCompare(b.email);
   });
 
-  const rows = sortedUsers.map(u => {
+  //: 10.12.2026: сводка новых и фильтр по источнику (при 1000+ учёток — сразу видно, откуда пришли)
+  const summary = _usersSummary(whitelistUsers);
+  const shown = sortedUsers.filter(u => _userPasses(u, usersFilter));
+  const rows = shown.map(u => {
     const email = u.email;
     const rid = _rid(email);
     const isWhitelisted = !!whitelistUsers[email];
@@ -2772,10 +2808,10 @@ function renderUsersList() {
     const appActions = isAdmin
       ? '<span class="muted">Full access (admin)</span>'
       : (isProtected ? '<span class="muted">Service account — protected</span>'
-      : `<button onclick="event.stopPropagation();deleteUser(${jsArg(email)})" style="font-size:11px;padding:4px 8px;background:#f44;color:#fff;border-color:#f44">🗑 Delete account</button>`);
+      : `<button onclick="event.stopPropagation();deleteUser(${jsArg(email)})" style="font-size:12px;padding:4px 8px;background:#f44;color:#fff;border-color:#f44">🗑 Delete account</button>`);
     // Device-axis: device / whitelist access.
     let deviceActions;
-    const B = (fn, label, extra) => `<button onclick="event.stopPropagation();${fn}(${jsArg(email)})" style="font-size:11px;padding:4px 8px${extra || ''}">${label}</button>`;
+    const B = (fn, label, extra) => `<button onclick="event.stopPropagation();${fn}(${jsArg(email)})" style="font-size:12px;padding:4px 8px${extra || ''}">${label}</button>`;
     const RED = ';background:#f44;color:#fff;border-color:#f44';
     if (isDeviceOwner) {
       deviceActions = B('toggleUserDevices', `All devices (${allDevicesData.length})`);
@@ -2817,22 +2853,25 @@ function renderUsersList() {
             return `
             <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
               <span class="mono" style="color:#4caf50">📱 ${shortId}</span>
-              <button onclick="unassignDevice(${jsArg(email)}, ${jsArg(devId)})" style="font-size:10px;padding:2px 6px">Unassign</button>
+              <button onclick="unassignDevice(${jsArg(email)}, ${jsArg(devId)})" style="font-size:12px;padding:2px 6px">Unassign</button>
             </div>
           `}).join('')}
-          <button onclick="showAssignDeviceDialog(${jsArg(email)})" style="font-size:11px;padding:4px 8px;margin-top:8px">+ Assign device</button>
+          <button onclick="showAssignDeviceDialog(${jsArg(email)})" style="font-size:12px;padding:4px 8px;margin-top:8px">+ Assign device</button>
         </div>
       `;
     } else if (canHaveDevices) {
       devicesSection = `
         <div id="devices-${_rid(email)}" style="display:none;margin-top:8px;padding:8px;background:#1a1a2e;border-radius:8px">
           <div class="muted">No devices assigned</div>
-          <button onclick="showAssignDeviceDialog(${jsArg(email)})" style="font-size:11px;padding:4px 8px;margin-top:8px">+ Assign device</button>
+          <button onclick="showAssignDeviceDialog(${jsArg(email)})" style="font-size:12px;padding:4px 8px;margin-top:8px">+ Assign device</button>
         </div>
       `;
     }
 
-    const lastLogin = u.last_login ? new Date(u.last_login).toLocaleDateString() : 'Never';
+    const lastLogin = u.last_login ? _ddmmyyyy(u.last_login) : 'never';
+    const joined = u.created_at ? _ddmmyyyy(u.created_at) : '—';
+    //: 10.12.2026: подтвердил почту, но ни разу не входил — пометка (и в фильтр «Needs a look»)
+    const neverSigned = !!u.verified && !u.last_login && !isAdmin && !isFake;   // служебные — не боты
 
     // ===== Two axes as colored pills =====
     const pill = (bg, fg, txt, extra) => `<span style="background:${bg};color:${fg};padding:2px 9px;border-radius:11px;font-weight:600;white-space:nowrap;${extra || ''}">${txt}</span>`;
@@ -2855,13 +2894,6 @@ function renderUsersList() {
     //: у кого есть расход, — пользователь приложения, откуда бы ни зарегистрировался
     const usedAny = (st.doctor_count || 0) + (st.identify_count || 0) + (st.plants_count || 0) + (st.plantid_count || 0) > 0;
     const isAppUser = ['app', 'apple', 'google'].includes(regSource) || usedAny;
-    const SRC_NAME = { apple: ' · Apple', google: ' · Google' };
-    const SRC_W = 'display:inline-block;min-width:74px;text-align:center';
-    // Admin is neither a web nor an app end-user → no source pill.
-    const sourcePill = isAdmin ? ''
-      : (isAppUser ? pill('#16263a', '#6fb0e8', '📱 App' + (SRC_NAME[regSource] || (regSource === 'web' ? ' · web signup' : '')), SRC_W)
-                   : pill('#2a2520', '#d9ad6b', '🌐 Web', SRC_W));
-
     // App-axis: role pill (Admin / Premium / Free). Detailed usage goes in the expanded panel.
     const usedDoc = st.doctor_count || 0, usedId = st.identify_count || 0, usedPlants = st.plants_count || 0, usedPid = st.plantid_count || 0;
     let rolePill;
@@ -2871,10 +2903,6 @@ function renderUsersList() {
     else                        rolePill = pill('#2a2a2a', '#bbb', '🆓 Free', ROLE_W);
     // Usage counters: ONLY for app-registered users (free + premium), always shown for them —
     // even at zero. Plants = ЖИВОЙ saved-count (backend active_count), не monthly. Premium doctor — дневной кап.
-    const uslot = (ic, txt) => `<span style="display:inline-block;min-width:58px">${ic} ${txt}</span>`;
-    const usageTxt = (isAppUser && lim)
-      ? ` <span style="color:#999;font-size:10px;white-space:nowrap" title="this month · plants — saved now">${uslot(mi('camera_alt'), fmtUsage(usedId, lim.identify))}${uslot(mi('eco'), fmtUsage(usedPlants, lim.plants))}${uslot(mi('medical_services'), fmtUsage(usedDoc, lim.doctor))}</span>`
-      : (isAdmin ? '' : ` <span style="color:#666;font-size:11px">—</span>`);
     //: 10.12.2026 (владелец): всё, что потрачено на аккаунт за всё время, — своим столбиком Spent, крайним справа, у
     //: каждого (и нули). Источник — книга расходов (тот же итог, что «Spent» в Finance). Статистики нет — «—».
     const spentVal = (typeof st.spent_usd === 'number') ? st.spent_usd : null;
@@ -2898,7 +2926,7 @@ function renderUsersList() {
     //: 10.12.2026: плашка подписки — по САМОЙ подписке (u.tier из /admin/users), не по действующему тарифу: сервер
     //: просроченный премиум уже считает free, и тревога «платит, а премиума нет» не загоралась никогда.
     if (u.tier === 'premium' && u.sub_lifetime) {
-      subBadge += ` <span title="granted without end date" style="background:#1f2a3a;color:#9ab7d4;padding:2px 8px;border-radius:11px;font-size:10px;white-space:nowrap">♾ lifetime</span>`;
+      subBadge += ` <span title="granted without end date" style="background:#1f2a3a;color:#9ab7d4;padding:2px 8px;border-radius:11px;font-size:12px;white-space:nowrap">♾ lifetime</span>`;
     } else if (u.tier === 'premium') {
       const exp = u.sub_expires ? new Date(u.sub_expires) : null;
       const истёк = exp && exp.getTime() < Date.now();
@@ -2908,36 +2936,35 @@ function renderUsersList() {
       // «Без срока» — тоже тревога: сервер такую запись считает бесплатной
       // (fail-closed), значит человек платит и премиума не получает.
       const тревога = истёк || !exp;
-      subBadge += ` <span title="${esc(u.sub_expires || 'expiry not recorded')}" style="background:${тревога ? '#3a1f1f' : '#1f2a3a'};color:${тревога ? '#f2a3a3' : '#9ab7d4'};padding:2px 8px;border-radius:11px;font-size:10px;white-space:nowrap">${тревога ? '⚠' : '⏳'} ${истёк ? 'expired ' + когда.replace('until ', '') : когда}</span>`;
+      subBadge += ` <span title="${esc(u.sub_expires || 'expiry not recorded')}" style="background:${тревога ? '#3a1f1f' : '#1f2a3a'};color:${тревога ? '#f2a3a3' : '#9ab7d4'};padding:2px 8px;border-radius:11px;font-size:12px;white-space:nowrap">${тревога ? '⚠' : '⏳'} ${истёк ? 'expired ' + когда.replace('until ', '') : когда}</span>`;
       const src = u.sub_provider || '—';
       const ручной = src !== 'apple' && src !== 'stripe';
       //: код источника — в подсказке; на плашке словами: оплачено (Apple/Stripe) или выдано нами
       //: `manual` и `manual_test` для сервера одно и то же (премиум выдан нами до срока) — одно имя
       const ИСТОЧНИК = { apple: 'Apple', stripe: 'Stripe' };
-      subBadge += ` <span title="payment source: ${esc(src)} — Granted = premium given by us, not paid" style="background:${ручной ? '#3a3000' : '#20262e'};color:${ручной ? '#ffd700' : '#9ab'};padding:2px 8px;border-radius:11px;font-size:10px;white-space:nowrap">${ручной ? '🛠 Granted' : (ИСТОЧНИК[src] || esc(src))}</span>`;
+      subBadge += ` <span title="payment source: ${esc(src)} — Granted = premium given by us, not paid" style="background:${ручной ? '#3a3000' : '#20262e'};color:${ручной ? '#ffd700' : '#9ab'};padding:2px 8px;border-radius:11px;font-size:12px;white-space:nowrap">${ручной ? '🛠 Granted' : (ИСТОЧНИК[src] || esc(src))}</span>`;
       // 🔴 Когда сервер последний раз спрашивал Apple про этот чек. Возврат денег
       // ловится суточным проходом, и без этой метки непонятно, доступ ещё не сняли
       // или проверка вообще перестала ходить.
       if (u.sub_provider === 'apple') {
         const п = u.apple_checked_at ? String(u.apple_checked_at).slice(0, 10) : null;
-        subBadge += ` <span title="last receipt re-check with Apple${п ? '' : ' — never'}" style="background:${п ? '#20262e' : '#3a1f1f'};color:${п ? '#9ab' : '#f2a3a3'};padding:2px 8px;border-radius:11px;font-size:10px;white-space:nowrap">🍎 ${п || 'never checked'}</span>`;
+        subBadge += ` <span title="last receipt re-check with Apple${п ? '' : ' — never'}" style="background:${п ? '#20262e' : '#3a1f1f'};color:${п ? '#9ab' : '#f2a3a3'};padding:2px 8px;border-radius:11px;font-size:12px;white-space:nowrap">🍎 ${п || 'never checked'}</span>`;
       }
       if (u.sub_txn) {
-        subBadge += ` <span title="purchase id: ${esc(u.sub_txn)} — the same id on two accounts means they share one subscription" style="background:#20262e;color:#7a8b9a;padding:2px 8px;border-radius:11px;font-size:10px;font-family:monospace">#${esc(String(u.sub_txn).slice(-6))}</span>`;
+        subBadge += ` <span title="purchase id: ${esc(u.sub_txn)} — the same id on two accounts means they share one subscription" style="background:#20262e;color:#7a8b9a;padding:2px 8px;border-radius:11px;font-size:12px;font-family:monospace">#${esc(String(u.sub_txn).slice(-6))}</span>`;
       }
     }
-    const appBadge = `${sourcePill}${rolePill}${subBadge}${usageTxt}`;
+    const appBadge = `${rolePill}${subBadge}`;   // 10.12.2026: источник — свой столбик, цифры — в развёртке словами
     // Expanded-panel quota line: only for app users (web users have no app usage yet; admins none).
-    const pidLine = (lim && lim.plantid > 0) ? ` &nbsp; <span title="Plant.id — this month">${ICONS.plantid} <b>${fmtUsage(usedPid, lim.plantid)}/mo</b></span>` : '';
-    const quotaLine = !isAppUser
-      ? (isAdmin ? '' : `<span style="font-size:11px;color:#9aa">🌐 Web signup — no app usage yet · Plan: <b style="color:#ddd">${tier || 'unknown'}</b></span>`)
-      : !lim ? `<span style="font-size:11px;color:#f2a3a3">usage: stats unavailable</span>`
-      : (`<span style="font-size:11px;color:#9aa;white-space:nowrap">`
-      + `Plan: <b style="color:#ddd">${tier}</b> &nbsp;·&nbsp; `
-      + `<span title="Identify scans — this month">${mi('camera_alt')} <b>${fmtUsage(usedId, lim.identify)}/mo</b></span>`
-      + ` &nbsp; <span title="Plants saved — live total (all time)">${mi('eco')} <b>${fmtUsage(usedPlants, lim.plants)}</b> <span style="color:#667;font-size:9px">live</span></span>`
-      + ` &nbsp; <span title="AI Doctor diagnoses — this month">${mi('medical_services')} <b>${fmtUsage(usedDoc, lim.doctor)}/mo</b></span>${pidLine}`
-      + `</span>`);
+    //: 10.12.2026 (владелец): цифры использования — одной строкой словами, лимит словами только где он есть
+    const lim2 = (tierLimits && tierLimits[tier]) || null;
+    const сколько = (n, мес, день) => (мес > 0 ? `${n} of ${мес}` : (день > 0 ? `${n} (limit ${день}/day)` : `${n}`));
+    const quotaLine = isAdmin ? ''
+      : !lim2 ? `<span style="font-size:12px;color:#f2a3a3">usage: stats unavailable</span>`
+      : `<span style="font-size:12px;color:#9aa">Plan: <b style="color:#ddd">${tier}</b> · this month: `
+        + `Scans ${сколько(usedId, lim2.identify_month, lim2.identify_day)} · Doctor ${сколько(usedDoc, lim2.doctor_month, lim2.doctor_day)}`
+        + (lim2.plantid_month !== 0 ? ` · Plant.id ${сколько(usedPid, lim2.plantid_month, 0)}` : '')
+        + ` · Plants saved ${сколько(usedPlants, lim2.plants_cap, 0)}</span>`;
 
     // Device-axis: owner = Maxim only; everyone else with an assigned device = "Assigned"; none = "—".
     // (App-role ≠ device-role: an app-admin like Maria is a device USER here.)
@@ -2949,19 +2976,20 @@ function renderUsersList() {
     const open = expandedRows.has(email);
     return `
  <tr onclick="toggleUserRow(${jsArg(email)})" style="cursor:pointer;border-bottom:1px solid #2a2a2a${isFake ? ';background:#201a30' : ''}">
-        <td style="padding:6px 8px;color:#fff;vertical-align:top">${esc(email)}${isFake ? ' <span style="background:#4a3a6b;color:#d1c4e9;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600">🧪 service</span>' : ''}${statusBadge ? ' ' + statusBadge : ''}<div class="muted" style="font-size:10px">Last login: ${lastLogin}</div></td>
+        <td style="padding:6px 8px;color:#fff;vertical-align:top">${esc(email)}${isFake ? ' <span style="background:#4a3a6b;color:#d1c4e9;padding:1px 6px;border-radius:8px;font-size:12px;font-weight:600">🧪 service</span>' : ''}${statusBadge ? ' ' + statusBadge : ''}${neverSigned ? ' <span style="color:#f0b860;font-size:12px;white-space:nowrap">⚠ never signed in</span>' : ''}<div class="muted" style="font-size:12px">Joined ${joined} · Last login ${lastLogin}</div></td>
+        <td style="padding:6px 8px;vertical-align:top;color:#c8c8d4;white-space:nowrap">${_sourceName(regSource)}</td>
         <td style="padding:6px 8px;vertical-align:top"><div style="display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center">${appBadge}</div></td>
         <td style="padding:6px 8px;white-space:nowrap;vertical-align:top">${devPill}</td>
         <td class="mono" title="spent on this account — lifetime, all paid calls" style="padding:6px 8px;text-align:right;white-space:nowrap;vertical-align:top">${spentCell} <span id="chev-${rid}" style="color:#888">${open ? '▾' : '▸'}</span></td>
       </tr>
       <tr id="row-${rid}" style="display:${open ? 'table-row' : 'none'};background:${isFake ? '#1a1526' : '#14141f'}">
-        <td colspan="4" style="padding:8px 14px">
+        <td colspan="5" style="padding:8px 14px">
           <!-- App block: header + quota + actions on one wrapping row -->
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
             <span style="color:#6fb0e8;font-weight:600">📱 App</span>
             ${quotaLine}
             ${appActions}
- <button onclick="event.stopPropagation();toggleUserFinance(${jsArg(email)})" style="font-size:11px;padding:4px 8px">💰 Finance</button>
+ <button onclick="event.stopPropagation();toggleUserFinance(${jsArg(email)})" style="font-size:12px;padding:4px 8px">💰 Finance</button>
           </div>
           <div id="finance-${rid}" style="display:none;margin-bottom:8px;padding:12px;background:#1d1d2e;border:1px solid #33334d;border-radius:10px"></div>
           <!-- Device block: header + actions on one wrapping row -->
@@ -2976,17 +3004,19 @@ function renderUsersList() {
   }).join('');
 
   container.innerHTML = `
+    ${summary.html}
     <table style="width:100%;border-collapse:collapse;font-size:12px">
       <thead><tr style="color:#9aa;text-align:left;border-bottom:2px solid #444">
         <th style="padding:6px 8px;font-weight:600">Email</th>
-        <th style="padding:6px 8px;font-weight:600">Account · source / plan / app-usage</th>
+        <th style="padding:6px 8px;font-weight:600" title="where the account signed up">Source</th>
+        <th style="padding:6px 8px;font-weight:600">Plan</th>
         <th style="padding:6px 8px;font-weight:600">Device</th>
         <th style="padding:6px 8px;font-weight:600;text-align:right" title="lifetime, all paid calls">Spent</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>
     ${_reconcileLine()}
-    ${deletedAccounts && deletedAccounts.accounts ? `<div style="margin-top:8px;font-size:11px;color:#9aa" title="spend of deleted accounts — their cost records are kept under an email fingerprint, without the address">🗑 Deleted accounts · ${deletedAccounts.accounts} · <span style="color:#f2a3a3;font-weight:600">$${Number(deletedAccounts.spent_usd || 0).toFixed(4)}</span></div>` : ''}
+    ${deletedAccounts && deletedAccounts.accounts ? `<div style="margin-top:8px;font-size:12px;color:#9aa" title="spend of deleted accounts — their cost records are kept under an email fingerprint, without the address">🗑 Deleted accounts · ${deletedAccounts.accounts} · <span style="color:#f2a3a3;font-weight:600">$${Number(deletedAccounts.spent_usd || 0).toFixed(4)}</span></div>` : ''}
   `;
 
   // Restore expanded sections
@@ -2997,11 +3027,11 @@ function renderUsersList() {
 //: Журнал за месяц = аккаунты через дверь + не в списке + без аккаунта; мимо двери и сбои книги — красным.
 function _reconcileLine() {
   const r = spendReconcile;
-  if (!r) return `<div style="margin-top:8px;font-size:11px;color:#9aa">Reconcile: ${statsOk ? 'not computed' : 'stats unavailable'}</div>`;
+  if (!r) return `<div style="margin-top:8px;font-size:12px;color:#9aa">Reconcile: ${statsOk ? 'not computed' : 'stats unavailable'}</div>`;
   const usd = v => '$' + Number(v || 0).toFixed(4);
   const d = r.since.slice(8, 10) + '.' + r.since.slice(5, 7);
   //: сверка ещё не началась (первый полный день двери трат впереди) — не «✅ $0»
-  if (r.since > new Date().toISOString().slice(0, 10)) return `<div style="margin-top:8px;font-size:11px;color:#9aa">Reconcile starts ${d} — first full day of the spend door</div>`;
+  if (r.since > new Date().toISOString().slice(0, 10)) return `<div style="margin-top:8px;font-size:12px;color:#9aa">Reconcile starts ${d} — first full day of the spend door</div>`;
   const parts = `accounts ${usd(r.accounts_usd)}` + (Math.abs(r.not_in_list_usd) >= 0.0001 ? ` + not in list ${usd(r.not_in_list_usd)}` : '')
     + ` + no account ${usd(r.no_account_usd)} = journal ${usd(r.journal_usd)}`;
   const беды = [];
@@ -3009,7 +3039,7 @@ function _reconcileLine() {
   if (r.ledger_fail) беды.push(`${r.ledger_fail} account write(s) failed`);
   if (r.not_in_list_usd <= -0.001) беды.push(`accounts exceed journal by ${usd(-r.not_in_list_usd)}`);
   const at = spendReconcileAt ? ' · checked ' + spendReconcileAt.toTimeString().slice(0, 5) : '';
-  return `<div style="margin-top:8px;font-size:11px;color:${r.ok ? '#9aa' : '#f2a3a3'}">${r.ok ? '✅' : '🔴'} This month since ${d}: ${parts}${беды.length ? ' · ' + беды.join(' · ') : ''}${at}</div>`;
+  return `<div style="margin-top:8px;font-size:12px;color:${r.ok ? '#9aa' : '#f2a3a3'}">${r.ok ? '✅' : '🔴'} This month since ${d}: ${parts}${беды.length ? ' · ' + беды.join(' · ') : ''}${at}</div>`;
 }
 
 // Track which user detail-rows are expanded in the dense table.
@@ -3434,7 +3464,7 @@ async function loadArchivedDevices() {
           <div>
             <span class="mono" style="color:#ff9800">${shortId}</span>
             <span class="muted" style="margin-left:8px">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
-            <div class="muted" style="font-size:11px">Archived: ${date}</div>
+            <div class="muted" style="font-size:12px">Archived: ${date}</div>
           </div>
           <button onclick="restoreArchived('${esc(d.device_id)}')" style="font-size:12px;padding:4px 8px">Restore</button>
         </div>
@@ -3469,7 +3499,7 @@ async function loadDeletedDevices() {
           <div>
             <span class="mono" style="color:#f44">${shortId}</span>
             <span class="muted" style="margin-left:8px">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
-            <div class="muted" style="font-size:11px">Deleted: ${date}</div>
+            <div class="muted" style="font-size:12px">Deleted: ${date}</div>
           </div>
           <button onclick="restoreDeleted('${esc(d.device_id)}')" style="font-size:12px;padding:4px 8px">Restore</button>
         </div>

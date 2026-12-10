@@ -18,7 +18,8 @@ check('роли не из списков почт страницы', !/ADMIN_EMA
 check('роль — из ответа сервера (_role → is_admin/is_owner/is_test/protected)',
   /function _role\(email\)[\s\S]{0,400}is_owner: !!u\.is_owner[\s\S]{0,200}protected: !!u\.protected/.test(html));
 check('своей копии пределов нет, пределы — limits сервера', !/TIER_LIMITS/.test(html) && /tierLimits = sdata\.limits/.test(html));
-check('доктор — за месяц, без «/day»', !/doctorDaily/.test(html) && /fmtUsage\(usedDoc, lim\.doctor\)\}\/mo/.test(html));
+check('использование — словами одной строкой, лимит словами', /Doctor \$\{сколько\(usedDoc, lim2\.doctor_month, lim2\.doctor_day\)\}/.test(html)
+  && /limit \$\{день\}\/day/.test(html) && !/doctorDaily/.test(html));
 check('статистика не ответила — без чужих чисел', /const st = statsOk \? \(statsMap\[email\] \|\| \{\}\) : \{\}/.test(html) && html.includes('stats unavailable'));
 check('Apple/Google — приложение', /\['app', 'apple', 'google'\]\.includes\(regSource\)/.test(html));
 check('плашка подписки — по самой подписке (u.tier), lifetime без тревоги', /if \(u\.tier === 'premium' && u\.sub_lifetime\)/.test(html) && /\} else if \(u\.tier === 'premium'\) \{/.test(html));
@@ -26,7 +27,7 @@ check('дата проверки Apple — из /admin/users', html.includes('St
 check('забаненному не назначить устройство', html.includes('(isWhitelisted && !isBanned)'));
 check('защищённые: нет удаления, бана, приостановки', /_role\(email\)\.protected\) \{ showToast\('Protected account[^']*not deleted/.test(html)
   && /async function banUser\(email\) \{\n  if \(_role\(email\)\.protected\)/.test(html) && /async function suspendUser\(email\) \{\n  if \(_role\(email\)\.protected\)/.test(html));
-check('число в шапке — при каждой отрисовке', /function renderUsersList\(\)[\s\S]{0,1200}users-count'\); if \(c\) c\.textContent = allUsersData\.length/.test(html));
+check('число в шапке — при каждой отрисовке', /function renderUsersList\(\)[\s\S]{0,1400}users-count'\); if \(c\) c\.textContent = `\$\{allUsersData\.length\} accounts · new 7d/.test(html));
 check('удаление чистит и statsMap', html.includes('delete statsMap[email];'));
 const блок = html.slice(html.indexOf('function renderUsersList()'), html.indexOf('function toggleUserRow('));
 check('в onclick блока — jsArg, не \'${esc(…)}\'', !/onclick="[^"]*'\$\{esc\(/.test(блок) && /jsArg\(email\)/.test(блок));
@@ -37,7 +38,7 @@ check('бан того, кого нет в белом списке — доба�
 // 10.12.2026: столбик Spent — крайний справа, итог за всё время у каждой строки (и нули), плашки 💰 в Account нет
 const шапка = (html.slice(html.indexOf('function renderUsersList()')).match(/<thead><tr[^>]*>([\s\S]*?)<\/tr><\/thead>/) || [])[1] || '';
 const столбцы = [...шапка.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map(м => м[1].trim());
-check('столбики: … Device · Spent (Spent последний)', столбцы[столбцы.length - 1] === 'Spent' && столбцы[2] === 'Device', JSON.stringify(столбцы));
+check('столбики: Email · Source · Plan · Device · Spent', JSON.stringify(столбцы) === JSON.stringify(['Email', 'Source', 'Plan', 'Device', 'Spent']), JSON.stringify(столбцы));
 check('Spent у каждой строки, и нули; нет статистики — «—»', /const spentCell = spentVal === null \? '<span style="color:#666">—<\/span>'/.test(html) && html.includes('$${spentVal.toFixed(4)}'));
 check('плашки 💰 в столбике Account нет', !/spentBadge/.test(html));
 const раскрытие = (html.match(/<tr id="row-\$\{rid\}"[\s\S]*?<td colspan="(\d+)"/) || [])[1];
@@ -54,6 +55,14 @@ check('у Spent подсказка «this month»', /title="this month: \$\{type
 const ИНФО = require('../admin-info.js').ТЕКСТЫ;
 check('ⓘ Users: те же деньги, что Wallets, и сверка', /Те же деньги, что в Wallets/.test(ИНФО['users-card']) && /сверка/.test(ИНФО['users-card']));
 check('ⓘ Wallets: по аккаунтам — Spent', /Spent in Registered Users/.test(ИНФО['wallets-card']));
+
+// 10.12.2026: откуда пришёл, когда, сводка новых, фильтр, «never signed in», шрифт не меньше 12 px
+check('Source — обычным текстом из registration_source', /\$\{_sourceName\(regSource\)\}<\/td>/.test(html) && /const SOURCE_NAME = \{ app: 'App', apple: 'Apple', google: 'Google', web: 'Web' \}/.test(html));
+check('Joined и Last login под почтой', /Joined \$\{joined\} · Last login \$\{lastLogin\}/.test(html));
+check('«never signed in» — подтвердил, ни разу не входил', /const neverSigned = !!u\.verified && !u\.last_login && !isAdmin && !isFake;/.test(html));
+check('сводка новых за 7 и 30 дней по источникам', /New sign-ups — 7 days:/.test(html) && /function summary0\(\)/.test(html));
+check('фильтры All/App/Apple/Google/Web/Needs a look', ["'all', 'All'", "'app', 'App'", "'apple', 'Apple'", "'google', 'Google'", "'web', 'Web'", "'look', '⚠ Needs a look'"].every(x => html.includes(x)));
+check('шрифт на админке не меньше 12 px', !/font-size:\s*(9|10|11)px/.test(html) && !/font:[^;'"]*\b(9|10|11)px/.test(html));
 
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);
