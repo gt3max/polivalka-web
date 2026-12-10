@@ -1205,7 +1205,7 @@ updateDose();
   }catch(e){}
 }
 // Pump 1 dose next to Duration (owner 29.11.2026): seconds × flow × speed / 100 — the same formula and the same
-// flow (calibration if set, else preset; GET /pump/status ml_per_sec) as Fleet's "Start ≈ X ml".
+// flow (calibration if set, else preset; GET /pump/status ml_per_sec) as Fleet's running Pump 1 button ("<s> s = <ml> ml").
 let PUMP_MLPS=null;
 function updateDose(){const el=document.getElementById('manual-dose');if(!el)return;const d=parseFloat(document.getElementById('manual-duration').value)||0;const sec=d*(document.getElementById('manual-unit').value==='min'?60:1);const sp=parseInt(document.getElementById('speed-slider').value)||0;el.textContent=(PUMP_MLPS&&sec>0)?'≈ '+Math.round(sec*PUMP_MLPS*sp)+' ml':'≈ — ml';}
 ['manual-duration','manual-unit','speed-slider'].forEach(id=>{const e=document.getElementById(id);if(e){e.addEventListener('input',updateDose);e.addEventListener('change',updateDose);}});

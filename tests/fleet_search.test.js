@@ -40,7 +40,7 @@ function блокПоиска() {
 // canonBoardText (common.js) is what fleetWarnings uses (the "warnings" filter counts the board's own warning, tail 7)
 const общий = fs.readFileSync(path.join(__dirname, '..', 'common.js'), 'utf8');
 const канон = общий.slice(общий.indexOf('\nfunction canonBoardText('), общий.indexOf('\n}\n', общий.indexOf('\nfunction canonBoardText(')) + 3);
-const код = [блокПоиска(), канон, функция('fleetWarnings', true), функция('timerWetWarn', true), функция('filterDevices', true),
+const код = [блокПоиска(), канон, функция('fleetWarnings', true), функция('fleetHasWarnings', true), функция('filterDevices', true),
   функция('applyFilters', false)].join('\n');
 
 function прогнать(devices, filters) {

@@ -428,7 +428,7 @@ function fleetModel(d, isOnline) {
     j7: reported ? {on: j7Pct(d) !== null, pct: j7Pct(d), adc: d.adc_raw} : null,
     j6: reported ? {on: j6Pct(d) !== null, pct: j6Pct(d), adc: d.sensor2_adc} : null,
     j8: {state: j8, lastRead: !!(lvl && lvl.sig === -1)},
-    pump1: {running: !!(d.pump_running || pumpRunningDevices.has(d.device_id)), flow: fleetFlow(d), sec: maxWateringTime},
+    pump1: {running: !!(d.pump_running || pumpRunningDevices.has(d.device_id))},
     pump2: {type: d.pump2_type || 'Pump', running: !!(d.pump2_running || pumpRunningDevices.has(pumpKey(d.device_id, 2)))},
     power: {ac: batteryOnPower({on_power: d.battery_on_power, charging: d.battery_charging}), pct: d.battery_pct,
             v: d.battery_voltage, noData: d.battery_no_data === true}
@@ -1168,13 +1168,16 @@ function switchView(view) {
   applyFilters();
 }
 
-// Timer mode + wet soil: the device is watering by schedule while a sensor reads
-// high moisture (informational — the device still waters; the firmware raises the
-// on-device warning). J7 = moisture_pct, J6 = sensor2_percent (either counts).
-function timerWetWarn(d) {
-  return d.mode === 'timer' && (
-    (d.moisture_pct != null && d.moisture_pct >= 80) ||
-    (d.sensor2_percent != null && d.sensor2_percent >= 80));
+// One rule for ⚠️ and red (sub-plan C, 10.12.2026; registry rules.board_warnings): ⚠️ = the cloud's warnings
+// (generate_warnings: battery <= 10 %, moisture below the board's own Start) and the board's own warning (Timer's
+// "Wet: Moisture 1 (J7) 85% — watered" comes from the board itself; Fleet's own copy of its 80 % gave ⚠️ with an
+// empty box, Fable C #4); red = battery <= 10 % only. No own numbers here — the contracts guard runs both on the
+// registry's cases.
+function fleetHasWarnings(d) {
+  return fleetWarnings(d).length > 0;
+}
+function fleetCritical(d) {
+  return typeof d.battery_pct === 'number' && d.battery_pct <= 10;
 }
 
 function createDeviceCard(device) {
@@ -1184,8 +1187,8 @@ function createDeviceCard(device) {
   // Fallback to local calculation if device.online is missing (shouldn't happen)
   const isOnline = device.online !== undefined ? device.online :
                    ((Date.now() - (device.last_update < 10000000000 ? device.last_update * 1000 : device.last_update)) < 90 * 60 * 1000);
-  const hasWarnings = fleetWarnings(device).length > 0 || timerWetWarn(device);
-  const isCritical = (device.battery_pct !== null && device.battery_pct < 10) || (device.moisture_pct !== null && device.moisture_pct < 15);
+  const hasWarnings = fleetHasWarnings(device);
+  const isCritical = fleetCritical(device);
 
   let cardClass = 'device-card';
   if (!isOnline) cardClass += ' offline';
@@ -1332,8 +1335,7 @@ function updateStats(devices) {
   const total = devices.length;
   // Use device.online from API (Lambda calculates with 90 min threshold)
   const online = devices.filter(d => d.online === true).length;
-  // Warning threshold: 20% moisture (matches backend generate_warnings), 10% battery
-  const warnings = devices.filter(d => d.warnings.length > 0 || (d.battery_pct !== null && d.battery_pct < 10) || (d.moisture_pct !== null && d.moisture_pct < 20)).length;
+  const warnings = devices.filter(fleetHasWarnings).length;   // the cards' own rule (sub-plan C)
   const watering = devices.filter(d => d.state === 'PULSE' || d.state === 'WATERING').length;
 
   document.getElementById('stat-total').textContent = total;
@@ -1401,7 +1403,7 @@ function deviceMatchesFilters(device, f, words) {
 
   // Status filter - use API's online flag (consistent with device cards)
   const isOnline = device.online === true;
-  const hasWarnings = fleetWarnings(device).length > 0 || (device.battery_pct !== null && device.battery_pct < 10) || (device.moisture_pct !== null && device.moisture_pct < 20) || timerWetWarn(device);
+  const hasWarnings = fleetHasWarnings(device);
   if (f.status === 'online' && !isOnline) return false;
   if (f.status === 'offline' && isOnline) return false;
   if (f.status === 'warning' && !hasWarnings) return false;
@@ -1740,6 +1742,15 @@ async function toggleAutomation(deviceId, enable) {
   }
 }
 
+// The running button (sub-plan C, owner 09.12.2026): "<s> s = <ml> ml" — seconds so far × the board's own flow
+// (fleetFlow: speed and calibration included, the Device page's dose formula); flow unknown (Pump 2 (J5) has none in
+// Fleet's data, or an old board) → "<s> s" alone.
+function pumpRunText(deviceId, pump, elapsed) {
+  const d = pump === 1 ? (allDevices.find(x => x.device_id === deviceId) || {}) : null;
+  const flow = d ? fleetFlow(d) : null;
+  return elapsed + ' s' + (typeof flow === 'number' && flow > 0 ? ' = ' + Math.round(elapsed * flow) + ' ml' : '');
+}
+
 function updatePumpButton(deviceId, isRunning, elapsed = 0, total = maxWateringTime, pump = 1) {
   // Find and update this output's Start button for this device (both cards)
   const name = pumpLabel(deviceId, pump);
@@ -1747,7 +1758,7 @@ function updatePumpButton(deviceId, isRunning, elapsed = 0, total = maxWateringT
   buttons.forEach(btn => {
     if (isRunning) {
       btn.classList.add('active');
-      btn.textContent = `${name} running ${elapsed}s / ${total}s`;
+      btn.textContent = pumpRunText(deviceId, pump, elapsed);
       btn.disabled = true;
     } else {
       btn.classList.remove('active');

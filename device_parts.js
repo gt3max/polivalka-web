@@ -11,7 +11,7 @@
  *   d.j7, d.j6 { on: bool, pct: number|null (float), adc: number|null } | null (no data at all)
  *   d.j8       { state: 'absent'|'none'|'unknown'|'uncal'|'water'|'empty', lastRead: bool }
  *              uncal (firmware 1.1.12+): connected - not calibrated, dry-run protection off
- *   d.pump1    { running: bool|null, flow: number|null (effective ml/s), sec: number (that page's button) }
+ *   d.pump1    { running: bool|null }   (no dose in the details: sub-plan C)
  *   d.pump2    { type: 'Pump'|'Valve'|'Fan'|…|null, running: bool|null }
  *   d.power    { ac: bool|null, pct: number|null, v: number|null }
  */
@@ -75,7 +75,7 @@
   /** text(part, view, d) — view: 'row' (Fleet/Hub collapsed; '' = not shown), 'detail' (Fleet/Hub expanded),
    *  'card' (Device page value block, lines joined by \n). */
   function text(part, view, d) {
-    var pr, j8, p1, sec, ml;
+    var pr, j8, p1;
     if (part === 'j7' || part === 'j6') {
       pr = probe(d, part);
       var on = !!(pr && pr.on && num(pr.pct));
@@ -94,10 +94,10 @@
     }
     if (part === 'pump1') {
       p1 = d.pump1 || {};
-      sec = p1.sec || 60;
-      ml = num(p1.flow) && p1.flow > 0 ? String(Math.round(sec * p1.flow)) : '—';
       if (view === 'row') return '';
-      return ICON.pump + ' Pump 1 (J4): ' + pumpState(d, p1.running) + ' · Start ≈' + ml + ' ml / ' + sec + ' s';
+      // sub-plan C (owner 09.12.2026): no dose here — Device and Calibration show it; the running Start button
+      // shows "<s> s = <ml> ml" (fleet.html pumpRunText)
+      return ICON.pump + ' Pump 1 (J4): ' + pumpState(d, p1.running);
     }
     if (part === 'pump2') {
       var p2 = d.pump2 || {};
