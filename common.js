@@ -709,7 +709,10 @@ function canonBoardText(t) {
                 'Capacitive Sensor 1 (J7): readings not changing — check probe')
        .replace(/^Capacitive Sensor \(J7\):/, 'Capacitive Sensor 1 (J7):')
        .replace(/^Capacitive Sensor \(J6\):/, 'Capacitive Sensor 2 (J6):')
-       .replace(/^Sensor not connected \(J7\)$/, 'Capacitive Sensor 1 (J7): not connected');
+       .replace(/^Sensor not connected \(J7\)$/, 'Capacitive Sensor 1 (J7): not connected')
+       .replace(/^High moisture \(J7 (\d+)%, J6 (\d+)%\) - watering by timer$/, 'Wet: Moisture 1 (J7) $1%, Moisture 2 (J6) $2% — watered')
+       .replace(/^High moisture \(J7 (\d+)%\) - watering by timer$/, 'Wet: Moisture 1 (J7) $1% — watered')
+       .replace(/^High moisture \(J6 (\d+)%\) - watering by timer$/, 'Wet: Moisture 2 (J6) $1% — watered');
   // Sensor warning texts of firmware before tail 7 (05.12.2026) → the exact texts the new firmware sends
   // (registry names, no raw numbers)
   t = t.replace(/^J7 sensor not detected \(mean=\d+, span=\d+\)$/, 'Capacitive Sensor 1 (J7): not connected — Sensor mode off')

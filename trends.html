@@ -760,7 +760,7 @@ function renderHealthStats(data) {
   const warnings = data.filter(d => d.warning_active && d.warning_msg);
   const warningsEl = document.getElementById('health-warnings');
   if (warnings.length > 0) {
-    const uniqueWarnings = [...new Set(warnings.map(d => d.warning_msg))];
+    const uniqueWarnings = [...new Set(warnings.map(d => canonBoardText(d.warning_msg)))];   // old boards / history in today's names
     warningsEl.innerHTML = uniqueWarnings.map(w =>
       `<div style="padding:8px;background:#fff3cd;border-radius:8px;border:1px solid #ffc107;margin-bottom:8px;font-size:13px;color:#856404">⚠️ ${escapeHtml(w)}</div>`
     ).join('');

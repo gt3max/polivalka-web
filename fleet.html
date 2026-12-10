@@ -420,8 +420,8 @@ function fleetModel(d, isOnline) {
   // cal 0 (firmware 1.1.12+, the cloud's level_summary decides by version): connected - not calibrated
   const j8 = lvl ? (lvl.cal === 0 ? 'uncal' : lvl.liquid === 1 ? 'water' : lvl.liquid === 0 ? 'empty' : 'unknown')
                  : (fwAtLeast(d.firmware_version, '1.1.0') ? 'none' : 'absent');
-  // One rule for both probes (30.11): the board never reported (cloud last_update empty) → "—";
-  // it reported but the probe gives no value (the cloud empties an ADC outside 100..4000) → "— (not connected)"
+  // One rule for both probes (30.11): no value → "—" alone (sub-plan B, 09.12) — the board never reported (cloud
+  // last_update empty) or the probe gives no value (the cloud empties an ADC outside 100..4000)
   const reported = d.last_update !== undefined && d.last_update !== null;
   return {
     online: isOnline,
@@ -913,6 +913,7 @@ function renderInstructions(container) {
     <p>Only one mode at a time drives Pump 1 (J4). The device on J5 has its own timer (switch on its card).</p>
 
     <h4>Good to Know</h4>
+    <p><strong>—</strong> in place of a value: the part is not connected, or the board has not sent that value yet (a new board, or one not online yet), or the Level Switch (J8) is set up but has no confirmed reading yet.</p>
     <p><strong>Water container:</strong> Keep the water level at or below the pot. If the container is higher, water may flow by gravity even when the pump is off.</p>
     <p><strong>Level Switch (J8):</strong> Optional switch at the water container. Calibrate it once (Calibration) — <strong>Dry-run protection</strong> works only after that. With protection on for a pump (switch on its card) and no water at the switch, that pump does not start and a running pump stops — automatic and manual runs alike. Fleet shows a red <strong>No water</strong>; an orange <strong>Not calibrated</strong> means the switch is connected but protection is off.</p>
     <p><strong>Power:</strong> The device works best when always plugged in. The battery (if fitted) is a backup for short outages, not for standalone use.</p>
@@ -920,7 +921,7 @@ function renderInstructions(container) {
     <p><strong>Hub (no internet):</strong> One board can show and control the others without internet: open it at 192.168.4.1 → <strong>Hub</strong> → Enable Hub Mode → 🔍 Scan → open a found board → 🔐 Add Device → the password from its card. The list updates every 30 s; 🔄 on a board updates it now.</p>
 
     <h4>Troubleshooting</h4>
-    <p><strong>Moisture shows — (not connected)?</strong> — Check the sensor cable and that the sensor is in the soil. If values look wrong, run <strong>Calibration</strong> (Calibration page).</p>
+    <p><strong>Moisture shows —?</strong> — Check the sensor cable and that the sensor is in the soil. If values look wrong, run <strong>Calibration</strong> (Calibration page).</p>
     <p><strong>Device offline?</strong> — Make sure it's powered and connected to a 2.4 GHz WiFi network (5 GHz is not supported).</p>
     <p><strong>Factory Reset:</strong> Connect to device WiFi (Polivalka-XXXXXX) → open 192.168.4.1 → Settings → <strong>Reset to Factory Defaults</strong>.</p>
   `;
@@ -961,8 +962,8 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   // battery_no_data = true: no telemetry received yet (device new/offline)
   let batteryDisplay, batteryDisplayLong;
   if (device.battery_no_data === true) {
-    batteryDisplay = '— (no data)';
-    batteryDisplayLong = '🔋 Battery: no data';
+    batteryDisplay = '—';
+    batteryDisplayLong = '🔋 Battery: —';
   } else {
     batteryDisplay = formatBattery(device.battery_pct, device.battery_voltage, onPower);
     batteryDisplayLong = batteryDisplay.indexOf('⚡ AC') === 0 ? '⚡ AC Power' : ('🔋 Battery: ' + batteryDisplay.replace(/^🔋\s*/, ''));

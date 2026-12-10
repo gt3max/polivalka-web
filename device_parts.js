@@ -20,7 +20,7 @@
   var PROBE_MIN = 100, PROBE_MAX = 4000;                   // board sensor.c SENSOR_DISCONNECT_LOW/HIGH
   var RED = '#c62828', GREEN = '#2e7d32', GREY = '#666';
   var ICON = { j7: '💧', j6: '💧', j8: '🫙', pump: '🚰' };   // J5's icon: j5DisplayIcon
-  var NOT_CONNECTED = '— (not connected)';
+  var NOT_CONNECTED = '—';   // "—" alone; Fleet's description says it means not connected (owner 09.12, sub-plan B)
 
   function num(x) { return typeof x === 'number' && isFinite(x); }
   function probeOn(adc) { return num(adc) && adc >= PROBE_MIN && adc <= PROBE_MAX; }
@@ -53,7 +53,7 @@
   // ── power: the single battery rule (was three copies: common.js, hub.html, home.html) ──
   function powerShort(pw) {
     if (!pw) return '🔋 —';
-    if (pw.noData) return '— (no data)';                   // no telemetry yet (new / never connected board)
+    if (pw.noData) return '—';                   // no telemetry yet (new / never connected board)
     if (!num(pw.pct) || pw.pct < 0 || pw.pct === 255) return pw.ac ? '⚡ AC' : '🔋 —';
     var p = Math.round(pw.pct);
     if (!pw.ac) return '🔋 ' + p + '%';
@@ -61,7 +61,7 @@
     return '⚡ AC';
   }
   function powerLong(pw) {
-    if (pw && pw.noData) return '🔋 Battery: no data';
+    if (pw && pw.noData) return '🔋 Battery: —';
     var s = powerShort(pw);
     return s === '⚡ AC' ? '⚡ AC Power' : '🔋 Battery: ' + s.replace(/^🔋\s*/, '');
   }
@@ -69,7 +69,7 @@
   function probe(d, part) { return d[part] || null; }
   function pumpState(d, running) { return d.online === false || running === null || running === undefined ? '—' : (running ? 'Running' : 'Standby'); }
 
-  var J8_WORD = { absent: '—', none: NOT_CONNECTED, unknown: '— (unknown)', uncal: 'connected — not calibrated',
+  var J8_WORD = { absent: NOT_CONNECTED, none: NOT_CONNECTED, unknown: '—', uncal: 'connected — not calibrated',
                   water: 'water', empty: 'no water' };
 
   /** text(part, view, d) — view: 'row' (Fleet/Hub collapsed; '' = not shown), 'detail' (Fleet/Hub expanded),
@@ -81,7 +81,7 @@
       var on = !!(pr && pr.on && num(pr.pct));
       var tag = part === 'j7' ? '1 (J7)' : '2 (J6)';
       if (view === 'row') return on ? ICON[part] + pctInt(pr.pct) + '%' : '';
-      if (view === 'detail') return ICON[part] + ' Moisture ' + tag + ': ' + (on ? pct1(pr.pct) + '% (ADC: ' + pr.adc + ')' : (pr ? NOT_CONNECTED : '—'));
+      if (view === 'detail') return ICON[part] + ' Moisture ' + tag + ': ' + (on ? pct1(pr.pct) + '% (ADC: ' + pr.adc + ')' : NOT_CONNECTED);
       if (view === 'card') return on ? 'ADC: ' + pr.adc + '\nMoisture: ' + pct1(pr.pct) + '%' : 'ADC: —\nMoisture: —\n⚠️ Sensor not connected';
     }
     if (part === 'j8') {
