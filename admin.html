@@ -601,7 +601,7 @@ details[open]>.aws-sum::before{content:'▾'}
       <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
     </div>
     <div class="more" style="margin-top:8px">
-<p class="muted">Certificate deactivated, cannot connect to cloud</p>
+<p class="muted">Certificate deactivated, cannot connect to cloud. Record and history are kept; Restore turns the certificate back on.</p>
 <div id="deleted-list" style="margin-top:12px">
 <div class="muted">Loading...</div>
 </div>
@@ -3512,7 +3512,7 @@ async function loadDeletedDevices() {
 
     container.innerHTML = devices.map(d => {
       const shortId = d.device_id.replace('Polivalka-', '');
-      const date = d.deleted_at ? new Date(d.deleted_at * 1000).toLocaleDateString() : '—';
+      const date = d.deleted_at ? _ddmmyyyy(Number(d.deleted_at) * 1000) : '—';   //: 10.12.2026: DD.MM.YYYY
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #333">
           <div>
@@ -3520,12 +3520,14 @@ async function loadDeletedDevices() {
             <span class="muted" style="margin-left:8px">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
             <div class="muted" style="font-size:12px">Deleted: ${date}</div>
           </div>
-          <button onclick="restoreDeleted('${esc(d.device_id)}')" style="font-size:12px;padding:4px 8px">Restore</button>
+          <button onclick="restoreDeleted(${jsArg(d.device_id)})" style="font-size:12px;padding:4px 8px">Restore</button>
         </div>
       `;
     }).join('');
   } catch(e) {
-    container.innerHTML = '<div class="danger">Error loading deleted devices</div>';
+    //: 10.12.2026: сбой ≠ «удалённых нет» — «?» в шапке
+    const c = document.getElementById('deleted-count'); if (c) c.textContent = '?';
+    container.innerHTML = '<div style="color:#f2a3a3">Deleted devices unavailable — server did not answer</div>';
   }
 }
 
