@@ -152,6 +152,12 @@ device selector and the selected device's sections: Stats, Periodic/Event Teleme
 Mode, Microprime, History; then Pending Claims, Waitlist, Archived, Deleted) → Danger Zone. Every block and section is
 collapsed by default, each has an ⓘ (`admin-info.js`). Guard: `tests/admin_order_collapsed.test.js`.
 
+Devices (10.12.2026): every Set and Reset waits for the device's answer (`API.commandAndWait`, `api-adapter.js`): «✓»
+only when the device confirmed, «Sent, device has not answered yet» when it is silent. Reset zeroes the cloud at once
+(`reset_stats`, server) and asks the device. Fields WiFi and Microprime show the device's own values from `/devices`
+(`wifi_scan_interval_hours`, `microprime_interval_hours`); the LPM interval is not reported by the device — the field
+shows the firmware default 4. Guard: `tests/admin_devices_block.test.js`.
+
 ### 5.2 Home Page (home.html)
 
 ```javascript
