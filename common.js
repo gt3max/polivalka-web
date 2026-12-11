@@ -104,21 +104,21 @@ if (document.readyState === 'loading') {
  */
 function mapStateToDisplay(state, pumpRunning = false) {
   if (pumpRunning) {
-    return { text: 'Watering', emoji: '💧', color: '#1976d2', bg: '#e3f2fd' };
+    return { text: 'Watering', emoji: '💧', color: 'var(--c-stat-water, #1976d2)', bg: 'var(--c-surface-alt, #e3f2fd)' };
   }
 
   const s = (state || '').toUpperCase();
 
   if (s === 'EMERGENCY' || s.includes('ERROR')) {
-    return { text: 'Emergency', emoji: '⚠️', color: '#c62828', bg: '#ffebee' };
+    return { text: 'Emergency', emoji: '⚠️', color: 'var(--c-tox-title, #c62828)', bg: 'var(--c-tox-bg, #ffebee)' };
   }
 
   if (['WATERING', 'PULSE', 'SETTLE', 'CHECK'].includes(s)) {
-    return { text: 'Watering', emoji: '💧', color: '#1976d2', bg: '#e3f2fd' };
+    return { text: 'Watering', emoji: '💧', color: 'var(--c-stat-water, #1976d2)', bg: 'var(--c-surface-alt, #e3f2fd)' };
   }
 
-  if (!s) return { text: '—', emoji: '', color: '#666', bg: '#f5f5f5' };   // no state from the board: no data, not "Standby" (tail 3)
-  return { text: 'Standby', emoji: '💤', color: '#666', bg: '#f5f5f5' };
+  if (!s) return { text: '—', emoji: '', color: 'var(--c-text-secondary, #666)', bg: 'var(--c-track, #f5f5f5)' };   // no state from the board: no data, not "Standby" (tail 3)
+  return { text: 'Standby', emoji: '💤', color: 'var(--c-text-secondary, #666)', bg: 'var(--c-track, #f5f5f5)' };
 }
 
 // ============ Time Formatting ============
@@ -196,10 +196,10 @@ function showToast(message, type = 'info') {
   toast.textContent = canonBoardText(message);   // old boards' texts in today's names (sub-plan A)
 
   const colors = {
-    success: '#28a745',
-    error: '#dc3545',
-    warning: '#ffc107',
-    info: '#17a2b8'
+    success: 'var(--c-accent, #28a745)',
+    error: 'var(--c-destructive, #dc3545)',
+    warning: 'var(--c-gold, #ffc107)',
+    info: 'var(--c-primary, #17a2b8)'
   };
 
   Object.assign(toast.style, {
@@ -209,7 +209,7 @@ function showToast(message, type = 'info') {
     padding: '12px 20px',
     borderRadius: '8px',
     backgroundColor: colors[type] || colors.info,
-    color: type === 'warning' ? '#000' : '#fff',
+    color: type === 'warning' ? 'var(--c-heading, #000)' : 'var(--ob-on-primary, #fff)',
     fontSize: '14px',
     fontWeight: '500',
     boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
@@ -668,7 +668,7 @@ console.log('[Common] Utilities loaded');
       document.body.appendChild(box);
     }
     box.textContent = msg;
-    box.style.background = err ? '#c62828' : '#2e7d32';
+    box.style.background = err ? 'var(--c-destructive, #c62828)' : 'var(--c-primary, #2e7d32)';
     box.style.opacity = '1';
     box.style.display = 'block';
     clearTimeout(timer);

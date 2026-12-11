@@ -3,118 +3,126 @@
 <head>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=4e9cdf9a"></script>
+<script src="common.js?v=3000d6c8"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
+<script src="icons.js?v=30f1bc9f"></script>
+<link rel="stylesheet" href="theme.css?v=2e90d5c3">
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PlantApp Fleet</title>
 <style>
-  /* Reusing styles from local HTML (home.html) */
-  body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%;background:#fafafa}
-  .header{position:sticky;top:0;z-index:1000;background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .header h1{margin:0;font-size:18px}
-  .header-info{font-size:12px;text-align:right;line-height:1.3}
+  /* Maria's look (design toolkit → theme.css). Layout as before; colours from her kit variables only.
+     Value colours shared with the board's Hub (mode badges, working pair, moisture / J8 / power) stay as they are
+     until the Hub takes her look too (stage 2) — the contracts guard keeps Hub = Fleet. */
+  body{margin:0;padding:0;max-width:100%;font-size:15px}
+  .header{position:sticky;top:0;z-index:1000;background:var(--c-background);color:var(--c-text);border-bottom:1px solid var(--c-border);padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .header h1{margin:0;font-size:var(--font-size-lg);font-weight:600;color:var(--c-text)}
+  .header-info{font-size:12px;text-align:right;line-height:1.3;color:var(--c-text)}
+  .header a{color:var(--c-primary)}
   .container{padding:18px;max-width:1200px;margin:0 auto}
-  .card{border:1px solid #ddd;padding:16px;border-radius:12px;margin:12px 0;background:#fff}
+  .card{border:1px solid var(--c-border);padding:16px;border-radius:var(--border-radius-lg);margin:12px 0;background:var(--c-surface)}
+  .card h2,.card h3{color:var(--c-text);font-size:var(--font-size-md);font-weight:700}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .mono{font-family:ui-monospace,monospace}
-  button{padding:8px 12px;border-radius:8px;border:1px solid #888;background:#fafafa;cursor:pointer}
-  button.primary{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
+  button{font-family:inherit;padding:8px 14px;border-radius:var(--border-radius-lg);border:1px solid var(--c-border);background:var(--c-surface);color:var(--c-text);cursor:pointer}
+  button.primary{background:var(--c-primary);color:var(--ob-on-primary);border-color:var(--c-primary);padding:var(--spacing-md) var(--spacing-xl);font-weight:600}
   button:hover{opacity:0.9}
-  .muted{color:#666;font-size:14px}
+  .muted{color:var(--c-text-secondary);font-size:14px}
   .danger{color:#b00;font-weight:600}
   .ok{color:#0a0}
   .warning{color:#f57c00;font-weight:600}
 
   /* Stats dashboard - compact */
   .stats-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-  .stat-card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 16px;text-align:center;flex:1;min-width:80px}
-  .stat-value{font-size:20px;font-weight:600;color:#2c5f2d}
-  .stat-label{font-size:10px;color:#666}
+  .stat-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--border-radius-lg);padding:12px 16px;text-align:center;flex:1;min-width:80px}
+  .stat-value{font-size:22px;font-weight:700;color:var(--c-heading)}
+  .stat-label{font-size:var(--font-size-xs);color:var(--c-text-secondary)}
 
   /* Filters */
   .filters{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-  .filters input{padding:8px 12px;border:1px solid #ccc;border-radius:8px;flex:1;min-width:200px}
-  .filters select{padding:8px 12px;border:1px solid #ccc;border-radius:8px}
+  .filters input,.filters select{font-family:inherit;color:var(--c-text);background:var(--c-surface);padding:var(--spacing-md) var(--spacing-lg);border:1px solid var(--c-border);border-radius:var(--border-radius-md)}
+  .filters input{flex:1;min-width:200px}
+  .filters input:focus,.filters select:focus{outline:none;border:2px solid var(--c-primary);padding:calc(var(--spacing-md) - 1px) calc(var(--spacing-lg) - 1px)}
 
   /* Device cards (grid mode) */
   .device-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:16px}
 
   /* Device list (expandable rows) */
-  .device-list{display:flex;flex-direction:column;gap:2px}
-  .device-list .device-card{border-left:3px solid transparent;padding:0;margin:0}
-  .device-list .device-card.warning{border-left-color:#f57c00}
-  .device-list .device-card.critical{border-left-color:#b00}
+  .device-list{display:flex;flex-direction:column;gap:8px}
+  .device-list .device-card{border-left:3px solid transparent;padding:0;margin:0;overflow:hidden}
+  .device-list .device-card.warning{border-left-color:var(--c-gold)}
+  .device-list .device-card.critical{border-left-color:var(--c-destructive)}
 
   /* Compact row (collapsed) */
   .device-row{display:flex;align-items:center;padding:12px 16px;cursor:pointer;transition:background 0.2s}
-  .device-row:hover{background:#f9f9f9}
-  .device-row.has-warnings{background:#fff9e6}
-  .device-row.blocked{background:#fff3e0;border-left:4px solid #e65100}
-  .blocked-banner{margin:0 16px 10px 44px;padding:8px 12px;background:#fff3e0;border:1px solid #e65100;border-radius:8px;color:#e65100;font-size:12.5px;font-weight:600}
+  .device-row:hover{background:var(--c-surface-alt)}
+  .device-row.has-warnings{background:var(--ob-notice-bg)}
+  .device-row.blocked{background:var(--ob-notice-bg);border-left:4px solid var(--ob-notice-text)}
+  .blocked-banner{margin:0 16px 10px 44px;padding:8px 12px;background:var(--ob-notice-bg);border:1px solid var(--ob-notice-text);border-radius:var(--border-radius-md);color:var(--ob-notice-text);font-size:12.5px;font-weight:600}
   /* iOS-style toggle (same as Device page, compact for the row) */
   .toggle-switch{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0;vertical-align:middle}
   .toggle-switch input{opacity:0;width:0;height:0}
-  .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#ccc;border-radius:24px;transition:0.3s}
-  .toggle-slider:before{position:absolute;content:"";height:20px;width:20px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:0.3s}
-  .toggle-switch input:checked+.toggle-slider{background:#34c759}
+  .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--c-muted);border-radius:24px;transition:0.3s}
+  .toggle-slider:before{position:absolute;content:"";height:20px;width:20px;left:2px;bottom:2px;background:var(--c-surface);border-radius:50%;transition:0.3s}
+  .toggle-switch input:checked+.toggle-slider{background:var(--c-accent-light)}
   .toggle-switch input:checked+.toggle-slider:before{transform:translateX(20px)}
-  .device-row .expand-icon{margin-right:12px;font-size:12px;color:#666;transition:transform 0.2s}
+  .device-row .expand-icon{margin-right:12px;font-size:12px;color:var(--c-text-secondary);transition:transform 0.2s}
   .device-row.expanded .expand-icon{transform:rotate(90deg)}
-  .device-row .warning-badge{color:#b00;font-size:16px;margin-right:8px;animation:pulse 2s infinite}
+  .device-row .warning-badge{color:var(--c-gold);font-size:16px;margin-right:8px;animation:pulse 2s infinite}
   .device-row .device-name{flex:1;font-weight:600;font-size:14px}
   .device-row .device-quick-info{display:flex;gap:12px;align-items:center;font-size:13px;flex-wrap:wrap}
-  .last-watering-badge{font-size:11px;color:#666}
-  .device-row .device-status{font-size:11px;padding:2px 6px;border-radius:6px;background:#e0e0e0;color:#666}
-  .device-row .device-status.online{background:#e8f5e9;color:#2e7d32}
-  .device-row .device-status.offline{background:#ffebee;color:#c62828}
+  .last-watering-badge{font-size:11px;color:var(--c-text-secondary)}
+  .device-row .device-status{font-size:11px;padding:3px 10px;border-radius:var(--border-radius-full);background:var(--c-track);color:var(--c-text-secondary)}
+  .device-row .device-status.online{background:var(--ob-tint-panel);color:var(--c-accent)}
+  .device-row .device-status.offline{background:var(--c-tox-bg);color:var(--c-tox-title)}
 
   /* Expanded details (hidden by default) */
-  .device-details{display:none;padding:0 16px 12px 40px;background:#fafafa}
+  .device-details{display:none;padding:0 16px 12px 40px;background:var(--c-surface)}
   .device-details.expanded{display:block}
   .device-details .detail-row{display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap}
-  .device-details .detail-item{font-size:13px;color:#666}
+  .device-details .detail-item{font-size:13px;color:var(--c-text-secondary)}
   .detail-grid{display:grid;grid-template-columns:auto auto auto;column-gap:16px;row-gap:6px;margin:8px 0;width:max-content;max-width:100%}
-  .detail-grid .pair{display:grid;grid-column:span 2;grid-template-columns:subgrid;column-gap:16px;border-radius:8px;padding:2px 6px}
+  .detail-grid .pair{display:grid;grid-column:span 2;grid-template-columns:subgrid;column-gap:16px;border-radius:var(--border-radius-sm);padding:2px 6px}
   .detail-grid .pair.on{background:#e8f5e9}
-  .detail-grid .cell{font-size:13px;color:#666;padding:2px 0}
+  .detail-grid .cell{font-size:13px;color:var(--c-text-secondary);padding:2px 0}
   @media (max-width:760px){.detail-grid{grid-template-columns:1fr;width:auto}.detail-grid .pair{grid-template-columns:1fr}}
-  .device-details .device-warnings{margin:8px 0;padding:8px;background:#fff3cd;border-radius:6px;font-size:12px}
+  .device-details .device-warnings{margin:8px 0;padding:8px;background:var(--ob-notice-bg);color:var(--ob-notice-text);border-radius:var(--border-radius-md);font-size:12px}
   .device-details .device-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   .device-details .device-actions button{font-size:12px;padding:6px 10px;flex:1;min-width:90px}
-  .btn-primary{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
-  .btn-secondary{background:#f5f5f5;border-color:#ccc}
-  .btn-danger{background:#b00;color:#fff;border-color:#900}
+  .btn-primary{background:var(--c-primary);color:var(--ob-on-primary);border-color:var(--c-primary);font-weight:600}
+  .btn-secondary{background:transparent;border-color:var(--c-primary);color:var(--c-primary)}
+  .btn-danger{background:var(--c-destructive);color:var(--ob-on-primary);border-color:var(--c-destructive)}
 
   /* View toggle */
-  .view-toggle{display:flex;gap:4px;background:#f0f0f0;padding:4px;border-radius:8px;width:fit-content}
-  .view-toggle button{background:transparent;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px}
-  .view-toggle button.active{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
-  .device-card{border:1px solid #ddd;border-radius:12px;padding:16px;background:#fff;position:relative}
-  .device-card.offline{opacity:0.6;border-color:#ccc}
-  .device-card.warning{border-left:4px solid #f57c00}
-  .device-card.critical{border-left:4px solid #b00}
-  .device-card.assigned{border-left:4px solid #1565c0;background:#f5f9ff}
+  .view-toggle{display:flex;gap:4px;background:var(--c-surface-alt);padding:4px;border-radius:12px;width:fit-content}
+  .view-toggle button{background:transparent;border:none;padding:6px 12px;border-radius:var(--border-radius-md);cursor:pointer;font-size:13px;font-weight:600;color:var(--c-text-secondary)}
+  .view-toggle button.active{background:var(--c-surface);color:var(--c-text);box-shadow:var(--ob-surface-shadow)}
+  .device-card{border:1px solid var(--c-border);border-radius:var(--border-radius-lg);padding:16px;background:var(--c-surface);position:relative}
+  .device-card.offline{opacity:0.6;border-color:var(--c-border)}
+  .device-card.warning{border-left:4px solid var(--c-gold)}
+  .device-card.critical{border-left:4px solid var(--c-destructive)}
+  .device-card.assigned{border-left:4px solid var(--c-primary);background:var(--c-surface)}
   .device-header{display:flex;justify-content:space-between;align-items:start;margin-bottom:12px}
-  .device-name{font-size:18px;font-weight:600;color:#2c5f2d}
-  .device-location{font-size:12px;color:#666;margin-top:2px}
-  .device-status{font-size:11px;padding:3px 8px;border-radius:8px;background:#e0e0e0;color:#666}
-  .device-status.online{background:#e8f5e9;color:#2e7d32}
-  .device-status.offline{background:#ffebee;color:#c62828}
+  .device-name{font-size:18px;font-weight:600;color:var(--c-heading)}
+  .device-location{font-size:12px;color:var(--c-text-secondary);margin-top:2px}
+  .device-status{font-size:11px;padding:3px 10px;border-radius:var(--border-radius-full);background:var(--c-track);color:var(--c-text-secondary)}
+  .device-status.online{background:var(--ob-tint-panel);color:var(--c-accent)}
+  .device-status.offline{background:var(--c-tox-bg);color:var(--c-tox-title)}
   .device-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-  .metric{padding:8px;background:#f5f5f5;border-radius:8px}
-  .metric-label{font-size:11px;color:#666}
+  .metric{padding:8px;background:var(--c-surface-alt);border-radius:var(--border-radius-md)}
+  .metric-label{font-size:11px;color:var(--c-text-secondary)}
   .metric-value{font-size:16px;font-weight:600;margin-top:2px}
   .metric-value.low{color:#b00}
   .metric-value.medium{color:#f57c00}
   .metric-value.good{color:#0a0}
-  .device-warnings{margin:8px 0;padding:8px;background:#fff3cd;border-radius:8px;font-size:13px}
-  .device-actions{display:flex;gap:8px;margin-top:12px}
-  .device-actions button{flex:1;font-size:13px;padding:6px 10px}
+  .device-warnings{margin:8px 0;padding:8px;background:var(--ob-notice-bg);color:var(--ob-notice-text);border-radius:var(--border-radius-md);font-size:13px}
+  .device-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .device-actions button{flex:1;font-size:13px;padding:7px 10px;white-space:nowrap;min-width:84px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  .device-actions button .ic{margin:0}
 
-  /* Mode badges */
-  .mode-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600}
+  /* Mode badges — value colours shared with the Hub (stage 2) */
+  .mode-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600}
   .mode-off{background:#fce4ec;color:#c2185b}
   .mode-manual{background:#e0e0e0;color:#616161}
   .mode-timer{background:#e3f2fd;color:#1976d2}
@@ -125,15 +133,15 @@
   .auth-section.active{display:block}
 
   /* Admin controls - compact */
-  .admin-controls{background:#e8eaf6;border:1px solid #3f51b5;border-radius:8px;padding:8px 12px;margin-bottom:12px}
-  .admin-controls h3{margin:0;color:#3f51b5;font-size:14px;display:inline-block;margin-right:12px}
+  .admin-controls{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--border-radius-lg);padding:8px 12px;margin-bottom:12px}
+  .admin-controls h3{margin:0;color:var(--c-heading);font-size:14px;display:inline-block;margin-right:12px}
 
   /* OTA status badge */
-  .ota-badge{display:none;font-size:11px;padding:2px 6px;border-radius:6px;font-weight:600;animation:pulse 1.5s infinite}
-  .ota-badge.sending{display:inline-block;background:#e3f2fd;color:#1976d2}
-  .ota-badge.rebooting{display:inline-block;background:#fff3e0;color:#f57c00}
-  .ota-badge.updated{display:inline-block;background:#e8f5e9;color:#2e7d32;animation:none}
-  .ota-badge.failed{display:inline-block;background:#ffebee;color:#c62828;animation:none}
+  .ota-badge{display:none;font-size:11px;padding:2px 6px;border-radius:var(--border-radius-full);font-weight:600;animation:pulse 1.5s infinite}
+  .ota-badge.sending{display:inline-block;background:var(--c-surface-alt);color:var(--c-stat-water)}
+  .ota-badge.rebooting{display:inline-block;background:var(--ob-notice-bg);color:var(--ob-notice-text)}
+  .ota-badge.updated{display:inline-block;background:var(--ob-tint-panel);color:var(--c-accent);animation:none}
+  .ota-badge.failed{display:inline-block;background:var(--c-tox-bg);color:var(--c-tox-title);animation:none}
 
   /* Animations */
   @keyframes pulse{
@@ -143,46 +151,46 @@
 
   /* Modal */
   .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:3000;padding:20px}
-  .modal-content{background:#fff;border-radius:16px;width:100%;max-width:500px;box-shadow:0 8px 32px rgba(0,0,0,0.2)}
-  .modal-header{padding:16px 20px;border-bottom:1px solid #eee}
+  .modal-content{background:var(--c-surface);border-radius:var(--border-radius-xl);width:100%;max-width:500px;box-shadow:var(--ob-surface-shadow)}
+  .modal-header{padding:16px 20px;border-bottom:1px solid var(--c-border)}
   .modal-body{padding:20px}
-  .modal-footer{padding:16px 20px;border-top:1px solid #eee;display:flex;gap:12px}
+  .modal-footer{padding:16px 20px;border-top:1px solid var(--c-border);display:flex;gap:12px}
 
-  /* Debug Console */
+  /* Debug Console (a code view — kept dark) */
   .debug-console{position:fixed;bottom:0;left:0;right:0;height:250px;background:#1e1e1e;color:#d4d4d4;border-top:2px solid #007acc;font-family:ui-monospace,monospace;font-size:12px;display:flex;flex-direction:column;z-index:2000}
   .console-header{background:#2d2d2d;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3e3e3e}
-  .console-header h4{margin:0;font-size:13px;color:#fff}
+  .console-header h4{margin:0;font-size:13px;color:#d4d4d4}
   .console-body{flex:1;overflow-y:auto;padding:8px}
   .console-line{padding:2px 4px;border-bottom:1px solid #2d2d2d}
   .console-line.error{color:#f48771;background:#3f1a1a}
   .console-line.success{color:#89d185;background:#1a3f1a}
   .console-line.info{color:#75beff}
   .console-timestamp{color:#858585;margin-right:8px}
-  .console-toggle{position:fixed;bottom:260px;right:20px;z-index:2001;background:#007acc;color:#fff;border:none;padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:11px}
+  .console-toggle{position:fixed;bottom:260px;right:20px;z-index:2001;background:#007acc;color:#d4d4d4;border:none;padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:11px}
   .console-toggle.closed{bottom:0;border-radius:8px}
 
   /* Toggle button for Pump 1 / J5 Start */
   .btn-water-toggle{transition:all 0.3s;position:relative}
-  .btn-water-toggle.active{background:#2c5f2d !important;color:#fff !important;border-color:#2c5f2d !important;box-shadow:inset 0 3px 5px rgba(0,0,0,0.3)}
-  .water-hint{font-size:11px;color:#666;margin-left:4px;font-weight:normal}
+  .btn-water-toggle.active{background:var(--c-primary-dark) !important;color:var(--ob-on-primary) !important;border-color:var(--c-primary-dark) !important;box-shadow:var(--ob-button-shadow)}
+  .water-hint{font-size:11px;color:var(--c-text-secondary);margin-left:4px;font-weight:normal}
 
   /* Automation Control Toggle */
-  .automation-control{cursor:pointer;padding:4px 8px;border-radius:4px;transition:all 0.2s;display:inline-block;margin-left:8px;font-size:12px;font-weight:600}
-  .automation-control:hover{background:rgba(0,170,0,0.1)}
+  .automation-control{cursor:pointer;padding:4px 8px;border-radius:var(--border-radius-sm);transition:all 0.2s;display:inline-block;margin-left:8px;font-size:12px;font-weight:600}
+  .automation-control:hover{background:var(--c-surface-alt)}
   .automation-control span{user-select:none}
 
   /* Instructions section */
-  .instructions-toggle{margin-top:24px;padding:14px 20px;background:#fff;border:1px solid #ddd;border-radius:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
-  .instructions-toggle:hover{background:#f9f9f9}
-  .instructions-toggle h3{margin:0;color:#2c5f2d;font-size:16px}
-  .instructions-toggle .arrow{color:#999;font-size:18px;transition:transform 0.2s}
+  .instructions-toggle{grid-column:1/-1;margin-top:24px;padding:14px 20px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--border-radius-lg);cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
+  .instructions-toggle:hover{background:var(--c-surface-alt)}
+  .instructions-toggle h3{margin:0;color:var(--c-heading);font-size:16px;font-weight:600}
+  .instructions-toggle .arrow{color:var(--c-text-secondary);font-size:18px;transition:transform 0.2s}
   .instructions-toggle.open .arrow{transform:rotate(180deg)}
-  .instructions-toggle.open{border-radius:12px 12px 0 0;border-bottom:none}
-  .instructions-body{display:none;padding:0 20px 20px;background:#fff;border:1px solid #ddd;border-top:none;border-radius:0 0 12px 12px}
+  .instructions-toggle.open{border-radius:var(--border-radius-lg) var(--border-radius-lg) 0 0;border-bottom:none}
+  .instructions-body{display:none;padding:0 20px 20px;background:var(--c-surface);border:1px solid var(--c-border);border-top:none;border-radius:0 0 var(--border-radius-lg) var(--border-radius-lg)}
   .instructions-body.open{display:block}
-  .instructions-body h4{margin:16px 0 8px;color:#333;font-size:14px;font-weight:600}
+  .instructions-body h4{margin:16px 0 8px;color:var(--c-heading);font-size:14px;font-weight:600}
   .instructions-body h4:first-child{margin-top:0}
-  .instructions-body p{margin:4px 0;font-size:14px;line-height:1.6;color:#444}
+  .instructions-body p{margin:4px 0;font-size:14px;line-height:1.6;color:var(--c-text)}
 </style>
 </head>
 <body>
@@ -191,7 +199,7 @@
 <div id="auth-section" class="auth-section active">
   <div style="max-width:400px;margin:40px auto;padding:20px">
     <div style="text-align:center;margin-bottom:24px">
-      <h2 style="color:#2c5f2d;margin-bottom:8px">🌱 PlantApp</h2>
+      <h2 style="color:var(--c-primary);margin-bottom:8px">🌱 PlantApp</h2>
       <p class="muted">Smart Plant Watering System</p>
     </div>
 
@@ -201,20 +209,20 @@
       <form onsubmit="handleLogin();return false" autocomplete="on">
       <div style="margin-bottom:12px">
         <label style="display:block;font-size:13px;margin-bottom:4px">Email</label>
-        <input type="email" id="login-email" placeholder="your@email.com" autocomplete="email" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box">
+        <input type="email" id="login-email" placeholder="your@email.com" autocomplete="email" style="width:100%;padding:10px;border:1px solid var(--c-border);border-radius:var(--border-radius-md);box-sizing:border-box">
       </div>
       <div style="margin-bottom:16px">
         <label style="display:block;font-size:13px;margin-bottom:4px">Password</label>
-        <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box">
+        <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" style="width:100%;padding:10px;border:1px solid var(--c-border);border-radius:var(--border-radius-md);box-sizing:border-box">
       </div>
       <button type="submit" class="primary" style="width:100%;padding:12px">Login</button>
       </form>
       <div style="text-align:center;margin-top:16px">
         <span class="muted">Don't have an account?</span>
-        <a href="#" onclick="showRegister();return false" style="color:#2c5f2d;font-weight:600">Register</a>
+        <a href="#" onclick="showRegister();return false" style="color:var(--c-primary);font-weight:600">Register</a>
       </div>
-      <div id="login-error" style="display:none;margin-top:12px;padding:10px;background:#ffebee;color:#c62828;border-radius:8px;font-size:13px"></div>
-      <div id="login-success" style="display:none;margin-top:12px;padding:10px;background:#e8f5e9;color:#2e7d32;border-radius:8px;font-size:13px"></div>
+      <div id="login-error" style="display:none;margin-top:12px;padding:10px;background:var(--c-tox-bg);color:var(--c-tox-title);border-radius:var(--border-radius-md);font-size:13px"></div>
+      <div id="login-success" style="display:none;margin-top:12px;padding:10px;background:var(--ob-tint-panel);color:var(--c-accent);border-radius:var(--border-radius-md);font-size:13px"></div>
     </div>
 
     <!-- Register Form -->
@@ -223,20 +231,20 @@
       <form onsubmit="handleRegister();return false" autocomplete="on">
       <div style="margin-bottom:12px">
         <label style="display:block;font-size:13px;margin-bottom:4px">Email</label>
-        <input type="email" id="register-email" placeholder="your@email.com" autocomplete="email" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box">
+        <input type="email" id="register-email" placeholder="your@email.com" autocomplete="email" style="width:100%;padding:10px;border:1px solid var(--c-border);border-radius:var(--border-radius-md);box-sizing:border-box">
       </div>
       <div style="margin-bottom:16px">
         <label style="display:block;font-size:13px;margin-bottom:4px">Password (min 8 characters)</label>
-        <input type="password" id="register-password" placeholder="••••••••" autocomplete="new-password" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box">
+        <input type="password" id="register-password" placeholder="••••••••" autocomplete="new-password" style="width:100%;padding:10px;border:1px solid var(--c-border);border-radius:var(--border-radius-md);box-sizing:border-box">
       </div>
       <button type="submit" class="primary" style="width:100%;padding:12px">Register</button>
       </form>
       <div style="text-align:center;margin-top:16px">
         <span class="muted">Already have an account?</span>
-        <a href="#" onclick="showLogin();return false" style="color:#2c5f2d;font-weight:600">Login</a>
+        <a href="#" onclick="showLogin();return false" style="color:var(--c-primary);font-weight:600">Login</a>
       </div>
-      <div id="register-error" style="display:none;margin-top:12px;padding:10px;background:#ffebee;color:#c62828;border-radius:8px;font-size:13px"></div>
-      <div id="register-success" style="display:none;margin-top:12px;padding:10px;background:#e8f5e9;color:#2e7d32;border-radius:8px;font-size:13px"></div>
+      <div id="register-error" style="display:none;margin-top:12px;padding:10px;background:var(--c-tox-bg);color:var(--c-tox-title);border-radius:var(--border-radius-md);font-size:13px"></div>
+      <div id="register-success" style="display:none;margin-top:12px;padding:10px;background:var(--ob-tint-panel);color:var(--c-accent);border-radius:var(--border-radius-md);font-size:13px"></div>
     </div>
 
     <!-- Verify Form -->
@@ -245,13 +253,13 @@
       <p class="muted">We sent a 6-digit code to <span id="verify-email-display"></span></p>
       <div style="margin-bottom:16px">
         <label style="display:block;font-size:13px;margin-bottom:4px">Verification Code</label>
-        <input type="text" id="verify-code" placeholder="123456" maxlength="6" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;font-size:24px;text-align:center;letter-spacing:8px">
+        <input type="text" id="verify-code" placeholder="123456" maxlength="6" style="width:100%;padding:10px;border:1px solid var(--c-border);border-radius:var(--border-radius-md);box-sizing:border-box;font-size:24px;text-align:center;letter-spacing:8px">
       </div>
       <button class="primary" style="width:100%;padding:12px" onclick="handleVerify()">Verify</button>
       <div style="text-align:center;margin-top:16px">
-        <a href="#" onclick="showLogin();return false" style="color:#2c5f2d">Back to Login</a>
+        <a href="#" onclick="showLogin();return false" style="color:var(--c-primary)">Back to Login</a>
       </div>
-      <div id="verify-error" style="display:none;margin-top:12px;padding:10px;background:#ffebee;color:#c62828;border-radius:8px;font-size:13px"></div>
+      <div id="verify-error" style="display:none;margin-top:12px;padding:10px;background:var(--c-tox-bg);color:var(--c-tox-title);border-radius:var(--border-radius-md);font-size:13px"></div>
     </div>
 
   </div>
@@ -289,7 +297,7 @@
         <div class="stat-label">Warnings</div>
       </div>
       <div class="stat-card">
-        <div class="stat-value" style="color:#1976d2" id="stat-watering">—</div>
+        <div class="stat-value" style="color:var(--c-stat-water)" id="stat-watering">—</div>
         <div class="stat-label">Watering Now</div>
       </div>
     </div>
@@ -340,7 +348,7 @@
     </div>
 
     <!-- Load error notice (the last real list is still shown) -->
-    <div id="fleet-load-error" class="card muted" style="display:none;margin-bottom:12px;padding:10px 16px;color:#e65100"></div>
+    <div id="fleet-load-error" class="card muted" style="display:none;margin-bottom:12px;padding:10px 16px;color:var(--ob-notice-text)"></div>
 
     <!-- Device Grid -->
     <div id="device-grid" class="device-grid">
@@ -364,7 +372,7 @@ function formatRestarts(device) {
   if (clean !== null && clean !== undefined && unexpected !== null && unexpected !== undefined) {
     const total = clean + unexpected;
     if (unexpected > 0) {
-      return `${escapeHtml(total)} <span style="color:#ff9800">(${escapeHtml(unexpected)} unexpected)</span>`;
+      return `${escapeHtml(total)} <span style="color:var(--c-gold)">(${escapeHtml(unexpected)} unexpected)</span>`;
     }
     return escapeHtml(total);
   }
@@ -651,7 +659,7 @@ function loginSuccess(email) {
   // Show Admin link only for admins (UX only - real security is on backend)
   // Uses isAdmin() from common.js
   if (isAdmin()) {
-    document.getElementById('admin-link').innerHTML = '<a href="/admin" style="color:#fff;text-decoration:none">⚙️ Admin</a> | ';
+    document.getElementById('admin-link').innerHTML = '<a href="/admin" style="color:var(--c-primary);text-decoration:none">⚙️ Admin</a> | ';
     document.getElementById('admin-controls').style.display = 'flex';
     document.getElementById('user-info').textContent = 'Admin Dashboard';
     // Show debug console toggle for admins
@@ -692,7 +700,7 @@ function initUserDisplay() {
     // Show admin features for admins
     try {
       if (typeof isAdmin === 'function' && isAdmin()) {
-        document.getElementById('admin-link').innerHTML = '<a href="/admin" style="color:#fff;text-decoration:none">⚙️ Admin</a> | ';
+        document.getElementById('admin-link').innerHTML = '<a href="/admin" style="color:var(--c-primary);text-decoration:none">⚙️ Admin</a> | ';
         document.getElementById('admin-controls').style.display = 'flex';
         document.getElementById('user-info').textContent = 'Admin Dashboard';
         const consoleToggle = document.getElementById('consoleToggle');
@@ -908,7 +916,7 @@ function renderInstructions(container) {
     <p><strong>5.</strong> Insert Moisture 1 (J7) into the soil — about 2/3 of its length, near the edge of the pot (not next to the stem). A second probe, Moisture 2 (J6), can be plugged in: its moisture is shown on Fleet and on the Device page; automatic watering uses Moisture 1 (J7).</p>
     <p><strong>6.</strong> Connect the silicone tube of Pump 1 (J4): one end into a water container (pump inlet), the other to the plant (pump outlet). The water container should be at the same level or below the pot. A second pump or another 12 V device can be connected to J5: set its type on the Device page.</p>
     <p><strong>7.</strong> Open your device here on Fleet and choose a watering mode: <strong>Sensor</strong> (recommended) or <strong>Timer</strong>.</p>
-    <p style="margin-top:12px;color:#2c5f2d"><strong>Plant Recognition:</strong> Open your device → <strong>🌱 Plant</strong> → take a photo of your plant. We'll recognize the species and set optimal watering parameters automatically!</p>
+    <p style="margin-top:12px;color:var(--c-primary)"><strong>Plant Recognition:</strong> Open your device → <strong>🌱 Plant</strong> → take a photo of your plant. We'll recognize the species and set optimal watering parameters automatically!</p>
 
     <h4>WiFi</h4>
     <p>The device only works with <strong>2.4 GHz</strong> WiFi networks. 5 GHz is not supported.</p>
@@ -985,7 +993,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   const hoursSinceWatering = lastWateringMs ? (Date.now() - lastWateringMs) / (3600 * 1000) : 999999;
   let lastWateringBadge = '';
   if (hoursSinceWatering > 24 && hoursSinceWatering < 999999) {
-    lastWateringBadge = `<span class="last-watering-badge" style="color:#f57c00">🕐 ${Math.floor(hoursSinceWatering / 24)}d ago</span>`;
+    lastWateringBadge = `<span class="last-watering-badge" style="color:var(--c-gold)">🕐 ${Math.floor(hoursSinceWatering / 24)}d ago</span>`;
   } else if (hoursSinceWatering > 12 && hoursSinceWatering < 999999) {
     lastWateringBadge = `<span class="last-watering-badge">🕐 ${Math.floor(hoursSinceWatering)}h ago</span>`;
   }
@@ -1008,7 +1016,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
   if (device.mode === 'sensor') {
     const on = controllerEnabled;
     const lbl = blocked ? '🚫 BLOCKED' : (on ? 'Sensor' : 'Sensor off');
-    const lblCol = blocked ? '#c62828' : (on ? '#0a0' : '#999');
+    const lblCol = blocked ? 'var(--c-destructive)' : (on ? 'var(--c-accent)' : 'var(--c-text-secondary)');
     // Real toggle switch (same as Device page). stopPropagation on the switch so a tap
     // doesn't also expand the row. onchange → correct re-arm endpoints (enable/disable).
     automationControl = `
@@ -1023,7 +1031,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
     // tail 3: unknown mode / controller → "—", not a made-up "Auto OFF"
     const automationText = !device.mode || typeof device.controller_enabled !== 'boolean' ? '—'
       : controllerEnabled && device.mode === 'timer' ? '✅ Auto ON (Timer)' : '⭕ Auto OFF';
-    const automationColor = controllerEnabled && device.mode === 'timer' ? '#0a0' : '#999';
+    const automationColor = controllerEnabled && device.mode === 'timer' ? 'var(--c-accent)' : 'var(--c-text-secondary)';
     automationControl = `<span class="automation-control" style="color:${automationColor};font-weight:600">${automationText}</span>`;
   }
 
@@ -1069,7 +1077,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
     <div class="device-row ${hasWarnings ? 'has-warnings' : ''} ${blocked ? 'blocked' : ''}" data-kgroup="fleet-row" data-dev="${escapeHtml(device.device_id)}" onclick="toggleDeviceExpand(this, ${jsArg(device.device_id)})">
       <span class="expand-icon">▶</span>
       ${hasWarnings ? '<span class="warning-badge">⚠️</span>' : ''}
-      <span class="device-name">🌱 ${escapeHtml(device.device_id)}${isAdmin() && device.owner && device.owner !== 'admin' ? ' <span style="color:#1565c0;font-size:11px;font-weight:600">Assigned</span>' : ''}</span>
+      <span class="device-name">🌱 ${escapeHtml(device.device_id)}${isAdmin() && device.owner && device.owner !== 'admin' ? ' <span style="color:var(--c-primary);font-size:11px;font-weight:600">Assigned</span>' : ''}</span>
       <div class="device-quick-info">
         ${ownName ? `<span style="font-weight:600" data-k="name">${escapeHtml(ownName)}</span>` : ''}
         ${dpRow('j7', m, 'Moisture 1 (J7)')}
@@ -1112,7 +1120,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         <span class="detail-item">Last watering: <span data-k="last_watering">${escapeHtml(device.last_watering_text || '—')}</span></span>
         <span class="detail-item">🔧 Firmware: <span data-k="firmware">${escapeHtml(device.firmware_version || '—')}</span></span>
         <span class="detail-item">🔄 Restarts: <span data-k="restarts">${formatRestarts(device)}</span></span>
-        ${isAdmin() && device.owner && device.owner !== 'admin' ? `<span class="detail-item" style="color:#1565c0">📧 Assigned to: ${escapeHtml(device.owner)}</span>` : ''}
+        ${isAdmin() && device.owner && device.owner !== 'admin' ? `<span class="detail-item" style="color:var(--c-primary)">📧 Assigned to: ${escapeHtml(device.owner)}</span>` : ''}
       </div>
 
       ${hasWarnings ? `
@@ -1209,7 +1217,7 @@ function createDeviceCard(device) {
 
   // Watering status
   const isWatering = device.state === 'PULSE' || device.state === 'WATERING';
-  const wateringBadge = isWatering ? '<span style="color:#1976d2;font-weight:600">💧 Watering...</span>' : '';
+  const wateringBadge = isWatering ? '<span style="color:var(--c-stat-water);font-weight:600">💧 Watering...</span>' : '';
 
   const lastUpdateAgo = timeAgo(device.last_update);
 
@@ -1249,8 +1257,8 @@ function createDeviceCard(device) {
 
     <div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       ${dpModeBadges(device)}
-      <span style="color:${cardControllerEnabled ? '#0a0' : '#999'};font-weight:600">${cardAutoText}</span>
-      <span style="background:#f5f5f5;color:${cardStateColor};padding:2px 6px;border-radius:6px;font-size:11px">${cardStateText}</span>
+      <span style="color:${cardControllerEnabled ? 'var(--c-accent)' : 'var(--c-text-secondary)'};font-weight:600">${cardAutoText}</span>
+      <span style="background:var(--c-track);color:${cardStateColor};padding:3px 10px;border-radius:var(--border-radius-full);font-size:11px">${cardStateText}</span>
       ${wateringBadge}
     </div>
 
@@ -2087,13 +2095,13 @@ async function switchLogsTab(tab) {
   [activityBtn, deviceBtn, criticalBtn].forEach(b => { if (b) { b.style.background = ''; b.style.color = ''; } });
 
   if (tab === 'activity') {
-    activityBtn.style.background = '#4CAF50'; activityBtn.style.color = 'white';
+    activityBtn.style.background = 'var(--c-primary)'; activityBtn.style.color = 'var(--ob-on-primary)';
     await viewActivityLogs(currentLogsDeviceId);
   } else if (tab === 'device') {
-    deviceBtn.style.background = '#2196F3'; deviceBtn.style.color = 'white';
+    deviceBtn.style.background = 'var(--c-primary)'; deviceBtn.style.color = 'var(--ob-on-primary)';
     await viewDeviceLogs(currentLogsDeviceId);
   } else if (tab === 'critical') {
-    criticalBtn.style.background = '#b00'; criticalBtn.style.color = 'white';
+    criticalBtn.style.background = 'var(--c-destructive)'; criticalBtn.style.color = 'var(--ob-on-primary)';
     await viewCriticalLogs(currentLogsDeviceId);
   }
 }
@@ -2446,23 +2454,23 @@ window.addEventListener('beforeunload',()=>{Object.values(pumpTimers).forEach(cl
       <button onclick="closeClaimModal()" style="background:none;border:none;font-size:24px;cursor:pointer;padding:0">×</button>
     </div>
     <div class="modal-body" style="padding:20px">
-      <p style="margin:0 0 16px;color:#666">
+      <p style="margin:0 0 16px;color:var(--c-text-secondary)">
         Enter the 6-character Device ID shown on your device's screen or label.
         <br><br>
-        Example: <code style="background:#f5f5f5;padding:2px 8px;border-radius:4px;font-size:16px">A1B2C3</code>
+        Example: <code style="background:var(--c-surface-alt);padding:2px 8px;border-radius:var(--border-radius-sm);font-size:16px">A1B2C3</code>
       </p>
       <div style="margin-bottom:16px">
         <label style="display:block;font-size:13px;margin-bottom:4px;font-weight:600">Device ID</label>
         <input type="text" id="claim-device-id"
                placeholder="A1B2C3"
                maxlength="10"
-               style="width:100%;padding:14px;border:2px solid #2c5f2d;border-radius:8px;box-sizing:border-box;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:4px;font-family:monospace"
+               style="width:100%;padding:14px;border:2px solid var(--c-primary);border-radius:var(--border-radius-md);box-sizing:border-box;font-size:20px;text-align:center;text-transform:uppercase;letter-spacing:4px;font-family:monospace"
                onkeyup="if(event.key==='Enter') claimDevice()">
       </div>
-      <div id="claim-error" style="display:none;margin-bottom:16px;padding:12px;background:#ffebee;color:#c62828;border-radius:8px;font-size:13px"></div>
-      <div id="claim-success" style="display:none;margin-bottom:16px;padding:12px;background:#e8f5e9;color:#2e7d32;border-radius:8px;font-size:13px"></div>
+      <div id="claim-error" style="display:none;margin-bottom:16px;padding:12px;background:var(--c-tox-bg);color:var(--c-tox-title);border-radius:var(--border-radius-md);font-size:13px"></div>
+      <div id="claim-success" style="display:none;margin-bottom:16px;padding:12px;background:var(--ob-tint-panel);color:var(--c-accent);border-radius:var(--border-radius-md);font-size:13px"></div>
     </div>
-    <div class="modal-footer" style="display:flex;gap:12px;padding:16px;border-top:1px solid #eee">
+    <div class="modal-footer" style="display:flex;gap:12px;padding:16px;border-top:1px solid var(--c-border)">
       <button onclick="closeClaimModal()" class="btn-secondary" style="flex:1;padding:12px">Cancel</button>
       <button onclick="claimDevice()" class="primary" style="flex:2;padding:12px;font-size:16px" id="claim-btn">🌱 Claim Device</button>
     </div>
