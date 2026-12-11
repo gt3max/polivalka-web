@@ -465,11 +465,15 @@ function pumpUrl(deviceId, pump, stop) {
   if (pump === 2) return stop ? `/device/${deviceId}/pump2/stop` : `/device/${deviceId}/pump2?sec=${maxWateringTime}`;
   return stop ? `/device/${deviceId}/pump/stop` : `/device/${deviceId}/pump?sec=${maxWateringTime}`;
 }
-// Pump 2's Timer is its own mode (owner 02.12, variant A): a badge next to Pump 1's mode while it is on.
-// pump2_timer comes with the device list (cloud 1.2.0+); absent → no badge
-function p2TimerBadge(d, style) {
-  if (d.pump2_timer !== true) return '';
-  return ` <span data-k="pump2" class="mode-badge mode-timer"${style ? ` style="${style}"` : ''}>⏰ ${escapeHtml(DP.j5Name({pump2: {type: d.pump2_type || 'Pump'}}))} (J5)</span>`;
+// Each pair's mode as a word (sub-plan E, owner 09.12 5g; the rule: device_parts.js pairModes, registry rules.modes).
+// pump2_timer comes with the device list (cloud 1.2.0+); absent → "2: —"; J5 "Not connected" → no pair 2 badge
+// E2 (owner 11.12): Timer / Sensor with its automation stopped → "… off" (controller_enabled; absent → the word alone)
+function fleetPairModes(d) { return pairModes(d.mode, d.pump2_timer, d.pump2_type, typeof d.controller_enabled === 'boolean' ? d.controller_enabled : null); }
+function dpModeBadges(d, style) {
+  const pm = fleetPairModes(d);
+  let h = `<span data-k="mode" class="mode-badge mode-${escapeHtml(pairModeClass(pm.p1))}" style="${escapeHtml(style || '')}" title="Pair 1: Moisture 1 (J7) + Pump 1 (J4)">1: ${escapeHtml(pm.p1)}</span>`;
+  if (pm.p2) h += ` <span data-k="mode" class="mode-badge mode-${escapeHtml(pairModeClass(pm.p2))}" style="${escapeHtml(style || '')}" title="Pair 2: Moisture 2 (J6) + ${escapeHtml(j5DisplayName(d.pump2_type))} (J5)">2: ${escapeHtml(pm.p2)}</span>`;
+  return h;
 }
 // Pump 2 (J5) "Not connected" (sub-plan D, registry rules.j5_types): no Pump 2 Start; DP.pairs frames no pair 2
 function j5Connected(d) {
@@ -911,10 +915,12 @@ function renderInstructions(container) {
     <p>To change WiFi later: connect to the device's own network (Polivalka-XXXXXX) → 192.168.4.1 → Online.</p>
 
     <h4>Watering Modes</h4>
-    <p><strong>Sensor Mode</strong> (recommended) — the device measures soil moisture and waters automatically when it drops below the threshold. Requires the sensor to be inserted into the soil. Best for most plants.</p>
-    <p><strong>Timer Mode</strong> — watering on a fixed schedule. You set the times and duration, the device does the rest. Works with or without the sensor — simple watering by the clock.</p>
-    <p><strong>Manual Mode</strong> — no automatic watering. If the sensor is inserted, the device will still measure and display moisture — useful for monitoring without automation.</p>
-    <p>Only one mode at a time drives Pump 1 (J4). The device on J5 has its own timer (switch on its card).</p>
+    <p>Modes, per pair (Moisture 1 (J7) + Pump 1 (J4), Moisture 2 (J6) + the device on J5) — the row shows them as "1: Timer", "2: Manual":</p>
+    <p><strong>Manual</strong> — the pump runs only when you press Start.</p>
+    <p><strong>Timer</strong> — waters by the schedules on the Timer page.</p>
+    <p><strong>Sensor</strong> — waters when the pair's moisture falls below its threshold; needs the pair's probe (pair 2 — not built yet).</p>
+    <p><strong>Box</strong> — the whole board on both probes (not built yet).</p>
+    <p>Change a mode on the Device page.</p>
 
     <h4>Good to Know</h4>
     <p><strong>—</strong> in place of a value: the part is not connected, or the board has not sent that value yet (a new board, or one not online yet), or the Level Switch (J8) is set up but has no confirmed reading yet.</p>
@@ -984,15 +990,6 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
     lastWateringBadge = `<span class="last-watering-badge">🕐 ${Math.floor(hoursSinceWatering)}h ago</span>`;
   }
 
-  // Mode badge (с иконками)
-  const modeMap = {
-    'manual': '🔧 Manual',
-    'timer': '⏰ Timer',
-    'sensor': '💧 Sensor',
-    'off': '✋ Manual (legacy)'  // Should not happen (Lambda transforms off→manual), but graceful fallback
-  };
-  const modeName = modeMap[device.mode] || '—';
-  const modeBadgeCompact = modeName ? `<span data-k="mode" class="mode-badge mode-${escapeHtml(device.mode)}" style="font-size:11px;padding:2px 6px">${modeName}</span>` : '';
 
   // Automation control - use controller_enabled, not just mode!
   // mode = selected mode (sensor/timer/manual)
@@ -1078,7 +1075,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         ${dpRow('j7', m, 'Moisture 1 (J7)')}
         ${dpRow('j6', m, 'Moisture 2 (J6)')}
         <span data-k="power" data-kview="row" style="color:${DP.colour('power', 'row', m)}">${escapeHtml(DP.text('power', 'row', m))}</span>
-        ${modeBadgeCompact}${p2TimerBadge(device, 'font-size:11px;padding:2px 6px')}
+        ${dpModeBadges(device, 'font-size:11px;padding:2px 6px')}
         ${automationControl}
         <span class="device-status" style="background:${stateBg};color:${stateColor}">${stateText}</span>
         ${DP.text('pump2', 'row', m) ? `<span class="device-status" data-k="pump2" data-kview="row" style="background:#f57c00;color:#fff" title="Running">${escapeHtml(DP.text('pump2', 'row', m))}</span>` : ''}
@@ -1095,7 +1092,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       <div class="detail-row">
         <span class="detail-item">📍 <span data-k="location">${escapeHtml(device.location || '—')}</span> / <span data-k="room">${escapeHtml(device.room || '—')}</span> / <span data-k="name">${escapeHtml(shownName)}</span></span>
         <span class="detail-item">State: ${stateText}</span>
-        <span class="detail-item" data-k="mode">Mode: ${modeName}</span>
+        <span class="detail-item" data-k="mode">Modes: ${escapeHtml(pairModeText(fleetPairModes(device)))}</span>
       </div>
 
       <div class="detail-grid">
@@ -1209,15 +1206,6 @@ function createDeviceCard(device) {
 
   // Cards mode: full card (original)
 
-  // Mode badge (List view - с иконками, скрываем 'off')
-  const modeMapList = {
-    'manual': '🔧 Manual',
-    'timer': '⏰ Timer',
-    'sensor': '💧 Sensor',
-    'off': ''
-  };
-  const modeNameList = modeMapList[device.mode] || '';
-  const modeBadge = modeNameList ? `<span class="mode-badge mode-${escapeHtml(device.mode)}">${modeNameList}</span>` : '';
 
   // Watering status
   const isWatering = device.state === 'PULSE' || device.state === 'WATERING';
@@ -1260,7 +1248,7 @@ function createDeviceCard(device) {
     </div>
 
     <div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      ${modeBadge}${p2TimerBadge(device)}
+      ${dpModeBadges(device)}
       <span style="color:${cardControllerEnabled ? '#0a0' : '#999'};font-weight:600">${cardAutoText}</span>
       <span style="background:#f5f5f5;color:${cardStateColor};padding:2px 6px;border-radius:6px;font-size:11px">${cardStateText}</span>
       ${wateringBadge}

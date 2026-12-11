@@ -32,7 +32,7 @@
     @keyframes blink{0%,100%{opacity:1} 50%{opacity:0.4}}
 
     /* iOS-style toggle switch */
-    .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0}
+    .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0}.mode-row{display:flex;gap:6px;flex-wrap:wrap}.mode-ic{padding:6px 8px;font-size:12px}.mode-ic.sel{background:#2c5f2d;color:#fff;border-color:#2c5f2d}.mode-ic.grey{opacity:.4}
     .toggle-switch{position:relative;display:inline-block;width:51px;height:31px;flex-shrink:0}
     .toggle-switch input{opacity:0;width:0;height:0}
     .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#ccc;border-radius:31px;transition:0.3s}
@@ -66,7 +66,7 @@
     .plant-details .detail-row{display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap}
     .plant-details .detail-item{font-size:13px;color:#666}
 
-  </style> </head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div id="header-warning" style="display:none;flex:1;text-align:center;padding:0 8px"><div style="background:#ff9800;color:#fff;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600;display:inline-block">⚠️ <span id="warning-text">Warning</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home" class="active">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container" data-kgroup="device-cards"><div class="card" id="mode-timer-card" style="padding:10px 16px"><h3 style="margin:0 0 4px">⏰ Timer</h3><div id="timer-auto-control"><div class="toggle-row" id="timer-toggle-row" style="visibility:hidden;padding:6px 0"><div style="font-size:13px">🚰 Pump 1 (J4)</div><label class="toggle-switch"><input type="checkbox" id="timer-auto-toggle" onchange="toggleTimerAuto(this.checked)"><span class="toggle-slider"></span></label></div><div id="timer-arming-cancel-section" style="display:none;margin-top:8px;padding:8px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">⏰ Timer Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="timer-arming-countdown-display" style="font-weight:600">15</span>s</div></div><button onclick="cancelTimerArming()" style="background:#b00;color:#fff;border-color:#900;padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div><div class="toggle-row" id="p2t-row" style="padding:6px 0;display:none"><div style="font-size:13px"><span class="p2-name">Pump 2</span> (J5)</div><label class="toggle-switch"><input type="checkbox" id="p2t" onchange="p2Timer(this.checked)"><span class="toggle-slider"></span></label></div><div id="p2t-note" class="muted" style="font-size:11px"></div><div id="p2-arming-section" style="display:none;margin-top:8px;padding:8px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">⏰ <span class="p2-name">Pump 2</span> Timer Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="p2-arming-display" style="font-weight:600">15</span>s</div></div><button onclick="p2Cancel()" style="background:#b00;color:#fff;border-color:#900;padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div></div><div class="muted" style="font-size:11px;margin-top:6px"><span id="p2t-wait" style="display:none"><span class="p2-name">Pump 2</span> waits while Pump 1 is watering. </span>Schedules: <a href="#" onclick="navigateTo('/timer');return false">Timer</a> page.</div></div><div class="card" id="mode-sensor-card" style="padding:10px 16px"><h3 style="margin:0 0 4px">💧 Sensor</h3><div id="sensor-auto-control"><div class="toggle-row" id="sensor-toggle-row" style="visibility:hidden;padding:6px 0"><div style="font-size:13px">🚰 Pump 1 (J4)</div><label class="toggle-switch"><input type="checkbox" id="sensor-auto-toggle" onchange="toggleSensorAuto(this.checked)"><span class="toggle-slider"></span></label></div><div id="arming-cancel-section" style="display:none;margin-top:8px;padding:8px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">🚀 Launch Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="arming-countdown-display" style="font-weight:600">60</span>s</div></div><button onclick="cancelArming()" style="background:#b00;color:#fff;border-color:#900;padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div></div><div class="muted" style="font-size:11px;margin-top:6px"><span class="p2-name">Pump 2</span> (J5): not yet. Settings: <a href="#" onclick="navigateTo('/sensor');return false">Sensor</a> page.</div></div><div class="card" id="mode-box-card" style="padding:8px 16px"><span class="muted" style="font-size:13px">📦 Box Mode — not built yet</span></div><div id="plant-card" class="card" style="display:none;background:linear-gradient(135deg,#e8f5e9 0%,#fff 100%)">
+  </style> </head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div id="header-warning" style="display:none;flex:1;text-align:center;padding:0 8px"><div style="background:#ff9800;color:#fff;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600;display:inline-block">⚠️ <span id="warning-text">Warning</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home" class="active">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container" data-kgroup="device-cards"><div class="card" id="pair1-card" style="padding:10px 16px"><h3 style="margin:0 0 6px">Pair 1 · Moisture 1 (J7) + Pump 1 (J4)</h3><div id="sensor-auto-control"><div class="toggle-row" style="padding:2px 0;gap:8px"><div class="mode-row" id="pair1-modes"><button class="mode-ic" data-m="manual" onclick="pickMode(1,'manual')">🔧 Manual</button><button class="mode-ic" data-m="timer" onclick="pickMode(1,'timer')">⏰ Timer</button><button class="mode-ic" data-m="sensor" onclick="pickMode(1,'sensor')">💧 Sensor</button><button class="mode-ic" data-m="box" onclick="pickMode(1,'box')">📦 Box</button></div><label class="toggle-switch" id="pair1-switch-wrap" style="display:none"><input type="checkbox" id="pair1-switch" onchange="pair1Switch(this.checked)"><span class="toggle-slider"></span></label></div><div id="pair1-note" class="muted" style="font-size:12px;min-height:14px"></div><div id="timer-arming-cancel-section" style="display:none;margin-top:8px;padding:8px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">⏰ Timer Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="timer-arming-countdown-display" style="font-weight:600">15</span>s</div></div><button onclick="cancelTimerArming()" style="background:#b00;color:#fff;border-color:#900;padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div><div id="arming-cancel-section" style="display:none;margin-top:8px;padding:8px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">🚀 Launch Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="arming-countdown-display" style="font-weight:600">60</span>s</div></div><button onclick="cancelArming()" style="background:#b00;color:#fff;border-color:#900;padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div></div><div class="muted" style="font-size:11px;margin-top:6px">Settings: <a href="#" onclick="navigateTo('/timer');return false">Timer</a> and <a href="#" onclick="navigateTo('/sensor');return false">Sensor</a> pages.</div></div><div class="card" id="pair2-card" style="padding:10px 16px"><h3 style="margin:0 0 6px">Pair 2 · Moisture 2 (J6) + <span class="p2-name">Pump 2</span> (J5)</h3><div class="toggle-row" style="padding:2px 0;gap:8px"><div class="mode-row" id="pair2-modes"><button class="mode-ic" data-m="manual" onclick="pickMode(2,'manual')">🔧 Manual</button><button class="mode-ic" data-m="timer" onclick="pickMode(2,'timer')">⏰ Timer</button><button class="mode-ic" data-m="sensor" onclick="pickMode(2,'sensor')">💧 Sensor</button><button class="mode-ic" data-m="box" onclick="pickMode(2,'box')">📦 Box</button></div><label class="toggle-switch" id="p2t-row" style="display:none"><input type="checkbox" id="p2t" onchange="p2Timer(this.checked)"><span class="toggle-slider"></span></label></div><div id="pair2-note" class="muted" style="font-size:12px;min-height:14px"></div><div id="p2t-note" class="muted" style="font-size:11px"></div><div id="p2-arming-section" style="display:none;margin-top:8px;padding:8px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">⏰ <span class="p2-name">Pump 2</span> Timer Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="p2-arming-display" style="font-weight:600">15</span>s</div></div><button onclick="p2Cancel()" style="background:#b00;color:#fff;border-color:#900;padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div><div class="muted" style="font-size:11px;margin-top:6px"><span id="p2t-wait" style="display:none"><span class="p2-name">Pump 2</span> waits while Pump 1 is watering. </span>Schedules: <a href="#" onclick="navigateTo('/timer');return false">Timer</a> page.</div></div><div id="plant-card" class="card" style="display:none;background:linear-gradient(135deg,#e8f5e9 0%,#fff 100%)">
 <!-- Compact row (always visible, click to expand) -->
 <div id="plant-row" class="plant-row" onclick="togglePlantExpand()">
 <span id="plant-expand-icon" class="expand-icon">▶</span>
@@ -119,6 +119,54 @@ let lastSensorState = 'DISABLED';
 let lastTimerState = 'DISABLED';
 // Pump 1's mode (board mode: manual = Off / timer / sensor); Pump 2's Timer is its own switch (p2t)
 let P1MODE = 'manual';
+
+/* sub-plan E (owner 09.12, 5a/b/e/f; registry rules.modes): per pair a row of mode icons and ONE switch, as on the board.
+   The mode changes only with the switch off; Manual has no switch; a grey mode says what it needs. Pair 1's switch
+   drives the same commands as before (toggleTimerAuto / toggleSensorAuto: pump_mode, old firmware the old two steps);
+   pair 2's is its timer (p2t, shown once the board has said it has one). A mode picked but not switched on lives on
+   this page only. */
+const MODE_NOTE = {switch_on: 'Switch off to change the mode.', sensor1: 'Sensor needs Capacitive Sensor 1 (J7) connected.',
+  box: 'Box Mode — not built yet: Pump 1 (J4) will water by both probes.',
+  j5: 'Select what is connected to J5 (its card below) to use its modes.'};
+function sensor2Note(){ return 'Sensor for ' + j5DisplayName(J5T) + ' (J5) — not built yet.'; }
+let P1BOARD = null, P1SEL = 'manual', P1ON = false, P2SEL = 'manual', P2HAS = false;
+function modeGrey(p, m){
+  if (m === 'box') return MODE_NOTE.box;
+  if (p === 2 && J5T === 'None') return MODE_NOTE.j5;
+  if (m === 'sensor') return p === 1 ? (sensor1Disconnected ? MODE_NOTE.sensor1 : '') : sensor2Note();
+  return '';
+}
+// E2 (Fable E #4): a mode the board is running stays picked even when it has turned grey (its probe lost)
+function modeRow(p, sel, on){ document.getElementById('pair' + p + '-modes').querySelectorAll('.mode-ic').forEach(function(b){ const g = !!modeGrey(p, b.dataset.m); b.classList.toggle('grey', g); b.classList.toggle('sel', b.dataset.m === sel && (!g || !!on)); }); }
+function p1Render(){
+  modeRow(1, P1SEL, P1ON);
+  document.getElementById('pair1-switch-wrap').style.display = P1SEL === 'manual' ? 'none' : '';
+  const sw = document.getElementById('pair1-switch');
+  if (!sw.disabled) { updatingTimerToggle = true; sw.checked = P1ON; updatingTimerToggle = false; }   // E2 #3: a switch busy with its command is left as pressed
+  const g = P1ON ? modeGrey(1, P1SEL) : '';
+  if (g) modeNote(1, g);   // E2 #4: running but grey → say what it needs
+}
+function p2Render(){ modeRow(2, P2SEL, false); const r = document.getElementById('p2t-row'); if (r) r.style.display = (P2HAS && J5T !== 'None' && P2SEL === 'timer') ? '' : 'none'; }
+function modeNote(p, t){ const n = document.getElementById('pair' + p + '-note'); if (n) n.textContent = t || ''; }
+function pickMode(p, m){
+  const g = modeGrey(p, m);
+  if (g) { modeNote(p, g); return; }
+  // E2 (Fable E #2): pair 1's switch on OR busy with its command (on its way) → the mode stays
+  const sw = document.getElementById(p === 1 ? 'pair1-switch' : 'p2t');
+  const on = p === 1 ? (P1ON || sw.disabled || sw.checked) : sw.checked, cur = p === 1 ? P1SEL : P2SEL;
+  if (on && m !== cur) { modeNote(p, MODE_NOTE.switch_on); return; }
+  modeNote(p, '');
+  if (p === 1) { P1SEL = m; p1Render(); } else { P2SEL = m; p2Render(); }
+}
+// what the old per-mode switch showed: on for this mode only when it is the picked one and pair 1's switch is on
+function p1Checked(m){ return P1SEL === m && document.getElementById('pair1-switch').checked; }
+async function pair1Switch(on){
+  if (updatingTimerToggle) return;   // set by the page itself
+  const sw = document.getElementById('pair1-switch');
+  sw.disabled = true;   // E2 (Fable E #3): busy from the press, before the schedule check, until the command is done
+  try { if (P1SEL === 'timer') await toggleTimerAuto(on); else if (P1SEL === 'sensor') await toggleSensorAuto(on); }
+  finally { sw.disabled = false; p1Render(); }
+}
 
 // Cloud mode: локальный countdown (ESP32 не шлёт countdown каждую секунду - экономия)
 let sensorLaunchStartTime = null;  // timestamp когда увидели LAUNCH
@@ -237,7 +285,7 @@ function lvlCard(l){const v=document.getElementById('lvl-vals'),a=document.getEl
 async function lvlRead(){const b=document.getElementById('lvl-read');if(b)b.disabled=true;try{let x;if(IS_CLOUD){const r=await API.commandAndWait('level_status',{read:1});if(r.status!=='success'){showToast(r.message||'Device did not answer','warning');return;}x=r.result;}else{x=(await fetch('/api/level/status?read=1',{cache:'no-store'}).then(q=>q.json())).lvl;}if(x&&x.configured)x.as_of=Math.floor(Date.now()/1000);lvlRender(x);}catch(e){showToast('Read failed: '+e.message,'error');}finally{if(b)b.disabled=false;}}
 async function lvlProtect(p,on){try{const r=await API.commandAndWait('level_protect',{pump:p,on:on?1:0});if(r.status!=='success'){showToast(r.message||'Device did not answer','warning');lvlRender(LVL);return;}lvlRender(r.result);if(!on&&LVL&&LVL.liq===0)showToast('Pump may run dry and be damaged','warning');}catch(e){showToast('Error: '+e.message,'error');}}
 // Pump 2 timer switch (firmware 1.1.6+ sends pump2_timer with its timer config; older → row stays hidden)
-/* sub-plan F: Pump 2 timer pre-launch countdown (rules.launch_sec), as Pump 1's; CANCEL = switch it off */let P2L=null;function p2Launch(sec){const b=document.getElementById('p2-arming-section'),e=document.getElementById('p2-arming-display');if(P2L){clearInterval(P2L);P2L=null;}if(!b||!e)return;let left=Number(sec)||0;b.style.display=left>0?'block':'none';if(left<=0)return;e.textContent=left;P2L=setInterval(()=>{left--;e.textContent=left;if(left<=0){clearInterval(P2L);P2L=null;b.style.display='none';}},1000);}function p2Cancel(){const c=document.getElementById('p2t');if(c)c.checked=false;p2Launch(0);p2Timer(false);}function p2tShow(d){const row=document.getElementById('p2t-row'),c=document.getElementById('p2t'),n=document.getElementById('p2t-note');if(!row||!d||d.pump2_timer===undefined)return;if(J5T==='None'){row.style.display='none';if(n)n.textContent=J5_NOT_CONNECTED;p2Launch(0);return;}row.style.display='flex';document.getElementById('p2t-wait').style.display='';c.checked=!!d.pump2_timer;n.textContent=d.pump2_note||'';if(d.pump2_launch!==undefined)p2Launch(d.pump2_timer?d.pump2_launch:0);}
+/* sub-plan F: Pump 2 timer pre-launch countdown (rules.launch_sec), as Pump 1's; CANCEL = switch it off */let P2L=null;function p2Launch(sec){const b=document.getElementById('p2-arming-section'),e=document.getElementById('p2-arming-display');if(P2L){clearInterval(P2L);P2L=null;}if(!b||!e)return;let left=Number(sec)||0;b.style.display=left>0?'block':'none';if(left<=0)return;e.textContent=left;P2L=setInterval(()=>{left--;e.textContent=left;if(left<=0){clearInterval(P2L);P2L=null;b.style.display='none';}},1000);}function p2Cancel(){const c=document.getElementById('p2t');if(c)c.checked=false;p2Launch(0);p2Timer(false);}function p2tShow(d){const row=document.getElementById('p2t-row'),c=document.getElementById('p2t'),n=document.getElementById('p2t-note');if(!row||!d||d.pump2_timer===undefined)return;P2HAS=true;if(J5T==='None'){c.checked=false;P2SEL='manual';if(n)n.textContent=J5_NOT_CONNECTED;p2Launch(0);p2Render();return;}document.getElementById('p2t-wait').style.display='';c.checked=!!d.pump2_timer;if(d.pump2_timer)P2SEL='timer';p2Render();n.textContent=d.pump2_note||'';if(d.pump2_launch!==undefined)p2Launch(d.pump2_timer?d.pump2_launch:0);}
 // State comes from the cloud with the schedules (the board pushes it on change and on connect) — no command on page view
 async function p2tLoad(){try{p2tShow(await API.get('/schedules'));}catch(e){}}
 async function p2Timer(on){try{const r=await API.commandAndWait('pump2_timer',{on:on?1:0});if(r.status!=='success'){showToast(r.message||'Device did not answer','warning');}else p2tShow(r.result);}catch(e){showToast('Error: '+e.message,'error');}}
@@ -570,24 +618,26 @@ async function sitePump1Mode(m){
   return false;
 }
 
-function setModeToggle(m, on){
-  if (m === 'timer') { updatingTimerToggle = true; document.getElementById('timer-auto-toggle').checked = on; updatingTimerToggle = false; }
-  else { updatingSensorToggle = true; document.getElementById('sensor-auto-toggle').checked = on; updatingSensorToggle = false; }
-}
+// Pair 1's one switch shows the picked mode's automation; another mode's state does not move it
+// E2 (Fable E #1): the board running a mode is the truth — it becomes the picked one; another mode's "off" moves nothing
+function setModeToggle(m, on){ if (on && m !== P1SEL) P1SEL = m; if (m === P1SEL) P1ON = on; p1Render(); }
 
-// The mode Pump 1 is not in: its switch off, its countdown hidden; Pump 1's own switch is set by its controller status
+// The board's mode: Timer / Sensor → that icon (its switch is set by its controller status); Manual → switch off, the
+// icon the person picked on this page stays. The other mode's countdown is hidden.
 function modeCardsOther(mode){
-  [['timer', 'timer-toggle-row', 'timer-arming-cancel-section'], ['sensor', 'sensor-toggle-row', 'arming-cancel-section']].forEach(function(c){
-    if (c[0] === mode) return;
-    setModeToggle(c[0], false);
-    document.getElementById(c[2]).style.display = 'none';
-    document.getElementById(c[1]).style.visibility = 'visible';
+  // E2 (Fable E #1): the poll moves the picked icon only when the board's mode changed (a running mode picks itself
+  // through setModeToggle) — a mode picked over a stopped Timer / Sensor stays
+  if (mode === 'timer' || mode === 'sensor') { if (mode !== P1BOARD) P1SEL = mode; } else P1ON = false;
+  P1BOARD = mode;
+  [['timer', 'timer-arming-cancel-section'], ['sensor', 'arming-cancel-section']].forEach(function(c){
+    if (c[0] !== mode) document.getElementById(c[1]).style.display = 'none';
   });
+  p1Render();
 }
 
 // Pump 1 on Timer / Sensor / Off: turning one mode on turns the other off (the board does it)
 async function pump1ModeSwitch(m, checked){
-  const toggleEl = document.getElementById(m === 'timer' ? 'timer-auto-toggle' : 'sensor-auto-toggle');
+  const toggleEl = document.getElementById('pair1-switch');
   toggleEl.disabled = true; // Prevent double-press during the command
   // Block toggle and mode sync from stale cloud data while the command runs (auto-expires)
   sensorCommandPendingUntil = timerCommandPendingUntil = lastModeChangeTime = Date.now();
@@ -598,6 +648,7 @@ async function pump1ModeSwitch(m, checked){
   const release = () => { sensorCommandPendingUntil = timerCommandPendingUntil = lastModeChangeTime = 0; P1MODE = prevMode; };
   try {
     if (!(await sitePump1Mode(checked ? m : 'off'))) { release(); setModeToggle(m, !checked); return; }
+    setModeToggle(m, checked);   // pair 1's one switch keeps what the board accepted
     const other = m === 'timer' ? 'sensor' : 'timer';
     setModeToggle(other, false);
     document.getElementById(other === 'timer' ? 'timer-arming-cancel-section' : 'arming-cancel-section').style.display = 'none';
@@ -693,8 +744,7 @@ async function cancelArming(){
   try {
     const resp = await API.post('/sensor/controller/cancel');
     if (resp.success) {
-      // Also disable the toggle
-      document.getElementById('sensor-auto-toggle').checked = false;
+      setModeToggle('sensor', false);   // the switch goes off with the countdown
       updateStatus();
       updateControllerStatus(); // Use unified update instead
     } else {
@@ -809,7 +859,7 @@ async function updateSensorControllerStatus() {
     let sensorProtected = (Date.now() < sensorCommandPendingUntil);
     if (sensorProtected) {
       // Early release: if DynamoDB state matches our toggle, protection done
-      const toggleChecked = document.getElementById('sensor-auto-toggle').checked;
+      const toggleChecked = p1Checked('sensor');
       const dbEnabled = (sc.state !== 'DISABLED');
       if (dbEnabled === toggleChecked) {
         sensorCommandPendingUntil = 0;
@@ -876,17 +926,7 @@ async function updateSensorControllerStatus() {
 
       // Toggle — set checked BEFORE making visible, then remove no-transition after render
       if (P1MODE === 'sensor') {
-        const toggleEl = document.getElementById('sensor-auto-toggle');
-        const toggleRowEl = document.getElementById('sensor-toggle-row');
-        const shouldBeChecked = (sc.state !== 'DISABLED');
-        updatingSensorToggle = true;
-        toggleEl.checked = shouldBeChecked;
-        updatingSensorToggle = false;
-        if (toggleRowEl) {
-          toggleRowEl.style.visibility = 'visible';
-          // Double rAF: ensure checked state is rendered before enabling transitions
-          requestAnimationFrame(() => { requestAnimationFrame(() => { toggleEl.closest('.toggle-switch')?.classList.remove('no-transition'); }); });
-        }
+        setModeToggle('sensor', sc.state !== 'DISABLED');   // pair 1's one switch (sub-plan E)
         if (sc.state !== 'DISABLED' && sensor1Disconnected) {
           showSensorDisconnectedWarning();
         }
@@ -990,7 +1030,7 @@ async function updateTimerControllerStatus() {
     let timerProtected = (Date.now() < timerCommandPendingUntil);
     if (timerProtected) {
       // Early release: if DynamoDB state matches our toggle, protection done
-      const toggleChecked = document.getElementById('timer-auto-toggle').checked;
+      const toggleChecked = p1Checked('timer');
       const dbEnabled = (tc.state !== 'DISABLED');
       if (dbEnabled === toggleChecked) {
         timerCommandPendingUntil = 0;
@@ -1048,17 +1088,7 @@ async function updateTimerControllerStatus() {
 
       // Toggle — set checked BEFORE making visible, then remove no-transition after render
       if (P1MODE === 'timer') {
-        const toggleEl = document.getElementById('timer-auto-toggle');
-        const toggleRowEl = document.getElementById('timer-toggle-row');
-        const shouldBeChecked = (tc.state !== 'DISABLED');
-        updatingTimerToggle = true;
-        toggleEl.checked = shouldBeChecked;
-        updatingTimerToggle = false;
-        if (toggleRowEl) {
-          toggleRowEl.style.visibility = 'visible';
-          // Double rAF: ensure checked state is rendered before enabling transitions
-          requestAnimationFrame(() => { requestAnimationFrame(() => { toggleEl.closest('.toggle-switch')?.classList.remove('no-transition'); }); });
-        }
+        setModeToggle('timer', tc.state !== 'DISABLED');   // pair 1's one switch (sub-plan E)
       }
     }
 
@@ -1166,10 +1196,6 @@ startControllerPolling();
 
 // Fallback: show toggles after 5 seconds even if API fails
 setTimeout(() => {
-  const sensorToggle = document.getElementById('sensor-toggle-row');
-  const timerToggle = document.getElementById('timer-toggle-row');
-  if (sensorToggle) sensorToggle.style.visibility = 'visible';
-  if (timerToggle) timerToggle.style.visibility = 'visible';
   document.querySelectorAll('.toggle-switch').forEach(el => el.classList.remove('no-transition'));
 }, 5000);
 
@@ -1245,7 +1271,7 @@ function pump2UpdateLimit(){const unit=document.getElementById('pump2-unit').val
   d.addEventListener('input', save); d.addEventListener('change', save); u.addEventListener('change', save);
 });
 let J5T=null;
-function pump2ApplyType(t){J5T=t||null;j5ShowName(t);/* one rule: device_parts.js */const ic=document.getElementById('pump2-icon');if(ic)ic.textContent=j5DisplayIcon(t);const el=document.getElementById('pump2-title');if(el)el.textContent=j5DisplayName(t);/* sub-plan D: Not connected → only the type stays; no Start, no Pump 2 timer */const nc=t==='None';const b=document.getElementById('pump2-body');if(b)b.style.display=nc?'none':'flex';const pr=document.getElementById('p2t-row');if(pr&&nc)pr.style.display='none';const pn=document.getElementById('p2t-note');if(pn&&nc)pn.textContent=J5_NOT_CONNECTED;}
+function pump2ApplyType(t){J5T=t||null;j5ShowName(t);/* one rule: device_parts.js */const ic=document.getElementById('pump2-icon');if(ic)ic.textContent=j5DisplayIcon(t);const el=document.getElementById('pump2-title');if(el)el.textContent=j5DisplayName(t);/* sub-plan D: Not connected → only the type stays; no Start, no Pump 2 timer */const nc=t==='None';const b=document.getElementById('pump2-body');if(b)b.style.display=nc?'none':'flex';/* E2 #5: the board drops the Pump 2 timer */if(nc){const c2=document.getElementById('p2t');if(c2)c2.checked=false;P2SEL='manual';}p2Render();const pn=document.getElementById('p2t-note');if(pn&&nc)pn.textContent=J5_NOT_CONNECTED;}
 async function pump2SetType(v){try{await API.post('/pump2/type?value='+encodeURIComponent(v));pump2ApplyType(v);showToast('J5 type: '+v,'success');}catch(e){showToast('Type set failed','error');}}
 async function loadPump2Status(){try{const s=await API.get('/pump2/status');if(s.type){const sel=document.getElementById('pump2-type');if(sel&&sel.value!==s.type)sel.value=s.type;pump2ApplyType(s.type);}document.getElementById('pump2-speed-slider').disabled=typeof s.speed!=='number';if(typeof s.speed==='number'){const sl=document.getElementById('pump2-speed-slider');if(document.activeElement!==sl){sl.value=s.speed;document.getElementById('pump2-speed-display').textContent=s.speed+'%';}}const run=s.running===true;document.getElementById('pump2-running').style.display=run?'block':'none';document.getElementById('btn-pump2-stop').disabled=!run;const rb=document.getElementById('btn-pump2');if(rb)rb.disabled=run;if(run&&!window.pump2Watchdog)pump2StartWatchdog();}catch(e){}}
 loadPump2Status();

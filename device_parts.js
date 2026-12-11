@@ -36,6 +36,12 @@
   function j5DisplayIcon(t) { return !t || t === 'Pump' || t === 'None' ? '🚰' : '🔌'; }
   // Pump 2 (J5) "Not connected" (stored "None", sub-plan D): the board refuses a start and the timer with this text
   var J5_NOT_CONNECTED = 'Pump 2 (J5): not connected';
+  /* Sub-plan E (owner 09.12, 5g; registry rules.modes, run by scripts/device_contracts_check.py): each pair's mode as a
+   * word — pair 1 from the board's mode, pair 2 from its timer switch (absent on older firmware → —); J5 "Not connected"
+   * → no pair 2. One copy per side: ui_guard.js (board pages, Hub), device_parts.js (site, Fleet). */
+  function pairModes(mode, p2on, j5, on1) { var w = {manual: 'Manual', timer: 'Timer', sensor: 'Sensor'}; var p1 = w[mode] || '—'; if (p1 === 'Timer' || p1 === 'Sensor') p1 += on1 === false ? ' off' : ''; return {p1: p1, p2: j5 === 'None' ? null : p2on === true ? 'Timer' : p2on === false ? 'Manual' : '—'}; }
+function pairModeClass(word) { return word === 'Timer' ? 'timer' : word === 'Sensor' ? 'sensor' : 'manual'; }   // a CSS class, not text: off / unknown are grey as Manual
+  function pairModeText(pm) { return '1: ' + pm.p1 + (pm.p2 ? ' · 2: ' + pm.p2 : ''); }
   function j5Name(d) { return j5DisplayName(j5Type(d)); }
   function j5Icon(d) { return j5DisplayIcon(j5Type(d)); }
   function title(part, d) {
@@ -149,4 +155,7 @@
   root.j5ShowName = j5ShowName;
   root.j5DisplayIcon = j5DisplayIcon;
   root.J5_NOT_CONNECTED = J5_NOT_CONNECTED;
+  root.pairModes = pairModes;
+  root.pairModeClass = pairModeClass;
+  root.pairModeText = pairModeText;
 })(typeof window !== 'undefined' ? window : globalThis);
