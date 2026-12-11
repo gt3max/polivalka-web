@@ -22,7 +22,9 @@ function функция(начало) {
   return html.slice(н, html.indexOf('\n}\n', н) + 2);
 }
 const код = ['function _tursoAgo(', 'function _jobsAgoShort(', 'function renderJobsState(', 'function _jobRowToggle(', 'function renderJobsPanel(',
-  'function renderJobsStateOld('].map(функция).join('\n');
+  'function renderJobsStateOld('].map(функция).join('\n')
+  //: 11.12.2026: пороги и свежесть результата двух строк (бэкап, зеркало) — `_jobResult` и её помощники
+  + '\n' + html.slice(html.indexOf('const BM_DUMP_H'), html.indexOf('function renderJobsState(d){'));
 
 let узлы;
 const document = { getElementById: id => (узлы[id] = узлы[id] || { innerHTML: '', textContent: '', style: {} }) };

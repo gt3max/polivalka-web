@@ -14,7 +14,7 @@ let ok = 0, bad = 0;
 const check = (n, c, i) => { if (c) { ok++; console.log('  ✅ ' + n); } else { bad++; console.log('  ❌ ' + n + (i ? ' — ' + i : '')); } };
 const тело = html.slice(html.indexOf('<body')).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '');
 
-const ПОРЯДОК = ['GENERAL', 'backup-mirror-card', 'jobs-state-card', 'wallets-card', 'modules-card',
+const ПОРЯДОК = ['GENERAL', 'jobs-state-card', 'wallets-card', 'modules-card',
   'APP', 'turso-card', 'cloudinary-card', 'imagekit-card', 'catalog-growth-card',
   'USERS', 'users-card',
   'DEVICES', 'devices-card', 'pending-claims-card', 'waitlist-card', 'archived-card', 'deleted-card', 'danger-card'];
