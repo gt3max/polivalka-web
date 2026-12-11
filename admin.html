@@ -147,6 +147,14 @@ details[open]>.aws-sum::before{content:'▾'}
      Молчание — главный класс наших бед (дамп падал трижды, синхронизация с диском
      молчала семь недель, сторожа лежали 17 суток), и видеть его надо здесь, а не
      только в issue. Сроки живут в scripts/jobs_heartbeat_check.py и только там. -->
+<!-- 11.12.2026 (W50): Backup & mirror — когда снят последний бэкап базы и от какой даты зеркало на ноутбуке.
+     Данные — отметки turso-dump / turso-backup-actions / mirror-refresh из /admin/jobs/state; возраст считает
+     страница (растёт сам, когда ноутбук выключен). Пороги — как у сторожа в AWS (silence_watch.бэкап_и_зеркало). -->
+<div class="card" id="backup-mirror-card">
+  <div class="mono" style="font-size:13px;color:#e8e8f0;margin-bottom:6px">Backup &amp; mirror</div>
+  <div id="bm-dump" class="mono" style="font-size:13px"><span class="muted">loading…</span></div>
+  <div id="bm-mirror" class="mono" style="font-size:13px;margin-top:4px"></div>
+</div>
 <div class="card" id="jobs-state-card">
   <div class="turso-row" id="jobs-state-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
     <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -1752,9 +1760,12 @@ async function loadJobsState(){
   try{
     const res=await fetch(`${API.cloudBase}/admin/jobs/state`,{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
-    renderJobsState(await res.json());
+    const d=await res.json();
+    renderJobsState(d);
+    renderBackupMirror(d&&d.backup);
   }catch(e){
     sum.innerHTML='⏱ Automatic tasks <span class="danger">Error: '+esc(e.message)+'</span>';
+    const bm=document.getElementById('bm-dump'); if(bm) bm.innerHTML='Backup (S3) <span class="danger">Error: '+esc(e.message)+'</span>';
   }finally{
     if(btn){ btn.disabled=false; btn.textContent='↻ Reload'; }
   }
@@ -1765,6 +1776,41 @@ async function loadJobsState(){
 // (plantapp/scripts/jobs_heartbeat_check.py, _ПАНЕЛЬ) — новая задача появляется здесь без правки
 // страницы. Пока сервер старый (подписей нет) — прежняя отрисовка. Ошибка отрисовки не роняет
 // остальную админку: панель пишет «render error», остальное живёт.
+// 11.12.2026 (W50): блок Backup & mirror. Пороги — те же, что у сторожа в AWS: дамп > 27 ч или упал — красный;
+// зеркало ≤ 48 ч зелёное, 48–72 оранжевое, > 72 красное; ноутбук выключен (отметка зеркала старше 4 ч) — «laptop off».
+const BM_DUMP_H=27, BM_MIRROR_OK_H=48, BM_MIRROR_H=72, BM_LAPTOP_H=4;
+function _bmWhen(ms){
+  const d=new Date(ms), p=n=>String(n).padStart(2,'0');
+  return p(d.getDate())+'.'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function _bmAge(h){ return h<96 ? Math.max(0,Math.round(h))+' h' : Math.floor(h/24)+' d'; }
+function _bmMs(sec, iso){ const n=Number(sec); if(n>0) return n*1000; const t=Date.parse(iso||''); return isNaN(t)?null:t; }
+function renderBackupMirror(b, now){
+  now=now||Date.now();
+  const dEl=document.getElementById('bm-dump'), mEl=document.getElementById('bm-mirror');
+  if(!dEl||!mEl) return;
+  b=b||{};
+  const ORANGE='#ffb74d';
+  if(!b.dump){ dEl.innerHTML='Backup (S3) <span class="muted">no data yet</span>'; }
+  else{
+    const ms=_bmMs((b.dump.numbers||{})['снят'], b.dump.at), h=ms?(now-ms)/3600000:null;
+    const bad=!b.dump.ok || h===null || h>BM_DUMP_H;
+    let t='Backup (S3) '+(ms?_bmWhen(ms)+' · '+_bmAge(h)+' ago · ':'')+(b.dump.ok?'ok':'failed');
+    let html='<span class="'+(bad?'danger':'ok')+'">'+esc(t)+'</span>';
+    if(b.copies) html+=' · spare copies <span style="color:'+(b.copies.ok?'#4f4':ORANGE)+'">'+(b.copies.ok?'ok':'failed')+'</span>';
+    dEl.innerHTML=html;
+  }
+  if(!b.mirror){ mEl.innerHTML='Mirror (laptop) <span class="muted">no data yet</span>'; return; }
+  const n=b.mirror.numbers||{};
+  const dataMs=_bmMs(n['данные_на']), builtMs=_bmMs(n['собрано_в']), seenMs=_bmMs(0, b.mirror.at);
+  const h=dataMs?(now-dataMs)/3600000:null;
+  const col=h===null||h>BM_MIRROR_H?'#f44':(h>BM_MIRROR_OK_H?ORANGE:'#4f4');
+  let t='Mirror (laptop) '+(dataMs?'data as of '+_bmWhen(dataMs)+' · '+_bmAge(h)+' old':'no data yet');
+  if(builtMs) t+=' · rebuilt '+_bmWhen(builtMs);
+  if(seenMs && (now-seenMs)/3600000>BM_LAPTOP_H) t+=' · laptop off';
+  mEl.innerHTML='<span style="color:'+col+'">'+esc(t)+'</span>';
+}
+
 function renderJobsState(d){
   try{
     const jobs=(d&&d.jobs)||[];
