@@ -150,6 +150,12 @@ function pairModeClass(word) { return word === 'Timer' ? 'timer' : word === 'Sen
              powerLong: powerLong, moistColour: moistColour, NOT_CONNECTED: NOT_CONNECTED, PROBE_MIN: PROBE_MIN,
              PROBE_MAX: PROBE_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = DP;
+  // Sub-plan G (registry rules.sensor_points): which point the board's scale uses as dry — 'ok' dry soil (above water),
+  // 'air' the air point (dry soil not above water), 'bad' neither above water: Sensor refused (sensor_working_dry).
+  function pointsState(water, dry, air) {
+    return dry > water ? 'ok' : air > water ? 'air' : 'bad';
+  }
+
   root.DP = DP;
   root.j5DisplayName = j5DisplayName;   // pages call these two directly, as on the board
   root.j5ShowName = j5ShowName;
@@ -158,4 +164,5 @@ function pairModeClass(word) { return word === 'Timer' ? 'timer' : word === 'Sen
   root.pairModes = pairModes;
   root.pairModeClass = pairModeClass;
   root.pairModeText = pairModeText;
+  root.pointsState = pointsState;
 })(typeof window !== 'undefined' ? window : globalThis);
