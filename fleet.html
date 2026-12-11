@@ -3,10 +3,10 @@
 <head>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=3000d6c8"></script>
+<script src="common.js?v=c38d9d95"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
-<script src="icons.js?v=30f1bc9f"></script>
-<link rel="stylesheet" href="theme.css?v=2e90d5c3">
+<script src="icons.js?v=25093c0b"></script>
+<link rel="stylesheet" href="theme.css?v=3f8b9b5f">
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2492,7 +2492,7 @@ window.addEventListener('beforeunload',()=>{Object.values(pumpTimers).forEach(cl
       <button onclick="closeLogsModal()" style="background:none;border:none;font-size:24px;cursor:pointer;padding:0">×</button>
     </div>
     <div class="modal-body" style="max-height:60vh;overflow-y:auto">
-      <div id="logsContent" style="font-family:monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;background:#1e1e1e;color:#d4d4d4;padding:16px;border-radius:8px;overflow-x:auto"></div>
+      <div id="logsContent" data-no-icons style="font-family:monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;background:#1e1e1e;color:#d4d4d4;padding:16px;border-radius:8px;overflow-x:auto"></div>
     </div>
     <div class="modal-footer" style="display:flex;gap:8px;justify-content:space-between">
       <div style="display:flex;gap:8px">
@@ -2507,7 +2507,7 @@ window.addEventListener('beforeunload',()=>{Object.values(pumpTimers).forEach(cl
 <!-- Debug Console (admin only) -->
 <button id="consoleToggle" class="console-toggle" onclick="toggleConsole()" style="display:none">▲ Show Console</button>
 
-<div id="debugConsole" class="debug-console" style="display:none">
+<div id="debugConsole" class="debug-console" data-no-icons style="display:none">
   <div class="console-header">
     <h4>🐛 Debug Console</h4>
     <div>

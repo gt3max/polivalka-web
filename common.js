@@ -199,7 +199,7 @@ function showToast(message, type = 'info') {
     success: 'var(--c-accent, #28a745)',
     error: 'var(--c-destructive, #dc3545)',
     warning: 'var(--c-gold, #ffc107)',
-    info: 'var(--c-primary, #17a2b8)'
+    info: 'var(--c-info, #17a2b8)'
   };
 
   Object.assign(toast.style, {
@@ -212,7 +212,7 @@ function showToast(message, type = 'info') {
     color: type === 'warning' ? 'var(--c-heading, #000)' : 'var(--ob-on-primary, #fff)',
     fontSize: '14px',
     fontWeight: '500',
-    boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+    boxShadow: 'var(--ob-surface-shadow, 0 4px 12px rgba(0,0,0,0.3))',
     zIndex: '10000',
     opacity: '0',
     transition: 'opacity 0.3s ease',
@@ -405,10 +405,10 @@ function updateHeaderFromStatus(status) {
   if (connText) {
     if (status.wifi_connected) {
       connText.textContent = 'Online';
-      connText.style.color = '#fff';
+      connText.style.color = 'var(--ob-on-primary, #fff)';
     } else {
       connText.textContent = 'Offline';
-      connText.style.color = '#999';
+      connText.style.color = 'var(--c-muted, #999)';
     }
   }
 
@@ -662,8 +662,8 @@ console.log('[Common] Utilities loaded');
       box.id = 'ui-toast';
       box.setAttribute('role', 'status');
       box.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);max-width:92vw;' +
-        'z-index:100000;padding:10px 16px;border-radius:8px;color:#fff;font:14px system-ui,Arial;' +
-        'white-space:pre-line;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer;transition:opacity .3s';
+        'z-index:100000;padding:10px 16px;border-radius:8px;color:var(--ob-on-primary,#fff);font:14px system-ui,Arial;' +
+        'white-space:pre-line;box-shadow:var(--ob-surface-shadow,0 4px 12px rgba(0,0,0,.3));cursor:pointer;transition:opacity .3s';
       box.onclick = function () { hide(); };
       document.body.appendChild(box);
     }
