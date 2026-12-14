@@ -736,7 +736,8 @@ function canonBoardText(t) {
 // ── What the board can do and what it is doing — one copy for Fleet and the Device page (owner 14.12.2026) ─────
 // Firmware version text ("v1.0.199", "1.1.19") at least `want` ("1.0.207").
 function fwAtLeast(v, want) {
-  const a = String(v || '').replace(/^v/, '').split('.').map(Number), b = want.split('.').map(Number);
+  // parseInt: "1.0.210-dirty" / "v1.0.207-3-gabc" read by their numbers (Fable 15.12 #5)
+  const a = String(v || '').replace(/^v/, '').split('.').map(x => parseInt(x, 10) || 0), b = want.split('.').map(Number);
   for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; }
   return true;
 }
@@ -745,7 +746,8 @@ function fwAtLeast(v, want) {
 const PUMP2_CLOUD_FW = '1.0.207';
 // J5 named by its type, as everywhere (j5DisplayName, device_parts.js)
 function pump2OldFwText(type) { return j5DisplayName(type) + ' control needs firmware ' + PUMP2_CLOUD_FW + '+ — update via OTA'; }
-function boardRunsPump2(fw) { return !fw || fwAtLeast(fw, PUMP2_CLOUD_FW); }
+// Version unknown or not a version ("unknown", "—") → the controls stay
+function boardRunsPump2(fw) { return !/^\s*v?\d/.test(String(fw || '')) || fwAtLeast(fw, PUMP2_CLOUD_FW); }
 
 // A pump the page started is "running" only while the board says so. Every 3 s the board's own state
 // (/device/{id}/status: pump_running / pump2_running, from the start/stop events the board sends); "stopped" counts
@@ -756,19 +758,24 @@ function boardPumpUnwatch(deviceId, pump) {
   const k = deviceId + '#' + pump;
   if (BOARD_PUMP_WATCH[k]) { clearInterval(BOARD_PUMP_WATCH[k]); delete BOARD_PUMP_WATCH[k]; }
 }
-function boardPumpWatch(deviceId, pump, onStopped) {
+// onStopped(early): early = more than 5 s were left of the page's own count — the board stopped it, not its normal end
+// (the page's count starts after the cloud's answer, so it ends a little after the board's own; Fable 15.12 #3).
+function boardPumpWatch(deviceId, pump, onStopped, endsAt) {
   boardPumpUnwatch(deviceId, pump);
   const k = deviceId + '#' + pump, t0 = Date.now();
-  let seen = false, busy = false;
-  BOARD_PUMP_WATCH[k] = setInterval(async () => {
+  let seen = false, busy = false, id = null;
+  id = BOARD_PUMP_WATCH[k] = setInterval(async () => {
     if (busy) return;
     busy = true;
     try {
       const s = await API.fetchGlobal('/device/' + encodeURIComponent(deviceId) + '/status').then(r => r.json());
-      if (BOARD_PUMP_WATCH[k] === undefined) return;   // stopped by the page while asking
+      if (BOARD_PUMP_WATCH[k] !== id) return;   // stopped, or a newer start's watch, while asking (Fable 15.12 #2)
       const run = s ? (pump === 2 ? s.pump2_running : s.pump_running) : undefined;
       if (run === true) seen = true;
-      else if (run === false && (seen || Date.now() - t0 >= 4000)) { boardPumpUnwatch(deviceId, pump); onStopped(); }
+      else if (run === false && (seen || Date.now() - t0 >= 4000)) {
+        boardPumpUnwatch(deviceId, pump);
+        onStopped(!endsAt || Date.now() < endsAt - 5000);
+      }
     } catch (e) { /* no answer: ask again in 3 s */ } finally { busy = false; }
   }, 3000);
 }

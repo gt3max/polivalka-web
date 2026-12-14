@@ -2,7 +2,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=5d322d6c"></script>
+<script src="common.js?v=f8f420ec"></script>
 <script src="icons.js?v=25093c0b"></script>
 <link rel="stylesheet" href="theme.css?v=3f8b9b5f">
 <style>
@@ -619,11 +619,11 @@ async function manualWater(){
       // The board's rule (pump2.c): Pump 1 wins — it has just stopped Pump 2, so does the page
       if (typeof pump2Teardown === 'function') pump2Teardown();
       // While it runs, ask the board (common.js): stopped on the board (no water, its limit, elsewhere) → off now
-      boardPumpWatch(DEVICE_ID, 1, () => {
+      boardPumpWatch(DEVICE_ID, 1, (early) => {
         if (window.pumpCountdownInterval !== countdownInterval) return;   // a newer start or a Stop owns the panel
         pump1LocalOff();
-        showToast('⏹ Pump 1 stopped', 'warning');
-      });
+        if (early) showToast('⏹ Pump 1 stopped', 'warning');   // its normal end needs no warning
+      }, Date.now() + sec * 1000);
     } else {
       // Local mode: ESP32 responds immediately
       updateStatus();
@@ -1317,14 +1317,14 @@ loadPumpSpeed(); // Load immediately (default 100% shown until data arrives)
 // Единая уборка индикатора pump2: гасит бокс, останавливает отсчёт И сторож, возвращает кнопки
 function pump2Teardown(){boardPumpUnwatch(DEVICE_ID,2);if(window.pump2CountdownInterval){clearInterval(window.pump2CountdownInterval);window.pump2CountdownInterval=null;}if(window.pump2Watchdog){clearInterval(window.pump2Watchdog);window.pump2Watchdog=null;}const ind=document.getElementById('pump2-running');if(ind)ind.style.display='none';const sb=document.getElementById('btn-pump2-stop');if(sb)sb.disabled=true;const rb=document.getElementById('btn-pump2');if(rb)rb.disabled=false;}
 // While Pump 2 runs the page asks the board every 3 s (common.js boardPumpWatch); the board stopped it (Pump 1 wins, auto-stop, a stop on the board) → off at once, not after the 60 s poll.
-function pump2StartWatchdog(){boardPumpWatch(DEVICE_ID,2,()=>{pump2Teardown();showToast('⚡ '+j5DisplayName(J5T)+' stopped','warning');});}   // common.js: one rule for Fleet and this page
+function pump2StartWatchdog(endsAt){boardPumpWatch(DEVICE_ID,2,(early)=>{pump2Teardown();if(early)showToast('⚡ '+j5DisplayName(J5T)+' stopped','warning');},endsAt);}   // common.js: one rule for Fleet and this page
 async function pump2Water(){const d=parseInt(document.getElementById('pump2-duration').value);const u=document.getElementById('pump2-unit').value;const sec=u==='min'?d*60:d;if(sec>600){showToast('Maximum 10 minutes (600s)','warning');return;}lvlWarnManual();try{const r=await API.post('/pump2?sec='+sec);if(r&&r.success===false){showToast(r.error||j5DisplayName(J5T)+' could not start','warning');return;}document.getElementById('btn-pump2-stop').disabled=false;document.getElementById('btn-pump2').disabled=true;document.getElementById('pump2-running').style.display='block';document.getElementById('pump2-remaining').textContent=sec+'s left';
 // Local countdown (mirror pump1) — cloud telemetry lags, drive the UI locally so the box clears on time
 if(window.pump2CountdownInterval)clearInterval(window.pump2CountdownInterval);
 let p2elapsed=0;
 window.pump2CountdownInterval=setInterval(()=>{p2elapsed++;const rem=Math.max(0,sec-p2elapsed);document.getElementById('pump2-remaining').textContent=rem+'s left';if(p2elapsed>=sec){pump2Teardown();}},1000);
 // The board watch starts now: its own margin covers the start event's way (common.js boardPumpWatch)
-pump2StartWatchdog();
+pump2StartWatchdog(Date.now()+sec*1000);
 showToast('⚡ '+j5DisplayName(J5T)+' started ('+sec+'s)','success');setTimeout(loadPump2Status,1500);}catch(e){showToast(j5DisplayName(J5T)+': '+e.message,'error');}}
 async function pump2Stop(){try{await API.post('/pump2/stop');pump2Teardown();showToast(j5DisplayName(J5T)+' stopped','success');setTimeout(loadPump2Status,1000);}catch(e){showToast('Error: '+e.message,'error');}}
 function pump2SpeedPreview(v){document.getElementById('pump2-speed-display').textContent=v+'%';}
@@ -1349,8 +1349,8 @@ function pump2UpdateLimit(){const unit=document.getElementById('pump2-unit').val
 let J5T=null;
 // Owner 14.12.2026: a board older than 1.0.207 answers "Unknown command" to Pump 2 — its controls go, one line says why
 let P2_OLD_FW=false;
-function pump2ApplyFirmware(fw){P2_OLD_FW=!boardRunsPump2(fw);const b=document.getElementById('pump2-body');if(!b)return;let n=document.getElementById('pump2-oldfw');if(P2_OLD_FW&&!n){n=document.createElement('p');n.id='pump2-oldfw';n.style.cssText='color:var(--c-muted);font-size:13px;margin:8px 0';b.parentNode.insertBefore(n,b);}if(n){n.textContent=pump2OldFwText(J5T);n.style.display=P2_OLD_FW?'':'none';}if(P2_OLD_FW)b.style.display='none';else if(J5T!=='None')b.style.display='';}
-function pump2ApplyType(t){J5T=t||null;j5ShowName(t);/* one rule: device_parts.js */const ic=document.getElementById('pump2-icon');if(ic)ic.textContent=j5DisplayIcon(t);const el=document.getElementById('pump2-title');if(el)el.textContent=j5DisplayName(t);/* sub-plan D: Not connected → only the type stays; no Start, no Pump 2 timer */const nc=t==='None';const b=document.getElementById('pump2-body');if(b)b.style.display=(nc||P2_OLD_FW)?'none':'';const vt=document.querySelector('[data-k="pump2"] .volt-tag');if(vt)vt.style.display=nc?'none':'';/* E2 #5: the board drops the Pump 2 timer */if(nc){const c2=document.getElementById('p2t');if(c2)c2.checked=false;P2SEL='manual';}p2Render();const pn=document.getElementById('p2t-note');if(pn&&nc)pn.textContent=J5_NOT_CONNECTED;}
+function pump2ApplyFirmware(fw){P2_OLD_FW=!boardRunsPump2(fw);const b=document.getElementById('pump2-body');if(!b)return;let n=document.getElementById('pump2-oldfw');if(P2_OLD_FW&&!n){n=document.createElement('p');n.id='pump2-oldfw';n.style.cssText='color:var(--c-muted);font-size:13px;margin:8px 0';b.parentNode.insertBefore(n,b);}if(n){n.textContent=pump2OldFwText(J5T);n.style.display=(P2_OLD_FW&&J5T!=='None')?'':'none';}if(P2_OLD_FW)b.style.display='none';else if(J5T!=='None')b.style.display='';}
+function pump2ApplyType(t){J5T=t||null;j5ShowName(t);/* one rule: device_parts.js */const ic=document.getElementById('pump2-icon');if(ic)ic.textContent=j5DisplayIcon(t);const el=document.getElementById('pump2-title');if(el)el.textContent=j5DisplayName(t);/* sub-plan D: Not connected → only the type stays; no Start, no Pump 2 timer */const nc=t==='None';const b=document.getElementById('pump2-body');if(b)b.style.display=(nc||P2_OLD_FW)?'none':'';const vt=document.querySelector('[data-k="pump2"] .volt-tag');if(vt)vt.style.display=nc?'none':'';/* E2 #5: the board drops the Pump 2 timer */if(nc){const c2=document.getElementById('p2t');if(c2)c2.checked=false;P2SEL='manual';}p2Render();const pn=document.getElementById('p2t-note');if(pn&&nc)pn.textContent=J5_NOT_CONNECTED;const of=document.getElementById('pump2-oldfw');if(of)of.style.display=(P2_OLD_FW&&!nc)?'':'none';}
 async function pump2SetType(v){try{await API.post('/pump2/type?value='+encodeURIComponent(v));pump2ApplyType(v);showToast('J5 type: '+v,'success');}catch(e){showToast('Type set failed','error');}}
 async function loadPump2Status(){try{const s=await API.get('/pump2/status');if(s.type){const sel=document.getElementById('pump2-type');if(sel&&sel.value!==s.type)sel.value=s.type;pump2ApplyType(s.type);}document.getElementById('pump2-speed-slider').disabled=typeof s.speed!=='number';if(typeof s.speed==='number'){const sl=document.getElementById('pump2-speed-slider');if(document.activeElement!==sl){sl.value=s.speed;document.getElementById('pump2-speed-display').textContent=s.speed+'%';}}const run=s.running===true;document.getElementById('pump2-running').style.display=run?'block':'none';document.getElementById('btn-pump2-stop').disabled=!run;const rb=document.getElementById('btn-pump2');if(rb)rb.disabled=run;if(run&&!BOARD_PUMP_WATCH[DEVICE_ID+'#2'])pump2StartWatchdog();}catch(e){}}
 loadPump2Status();

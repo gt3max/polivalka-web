@@ -3,7 +3,7 @@
 <head>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=5d322d6c"></script>
+<script src="common.js?v=f8f420ec"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <script src="icons.js?v=25093c0b"></script>
 <link rel="stylesheet" href="theme.css?v=3f8b9b5f">
@@ -1615,6 +1615,10 @@ async function startPump(deviceId, event, pump = 1) {
       if (pumpLastClick[k] === 'stop' && !(r && r.success === false)) {
         API.post(pumpUrl(deviceId, pump, true)).catch(() => {});   // the start may have reached the board after the stop
       }
+      // Not stopped by the user (Pump 1 took over meanwhile): the board's refusal is still said (F6; Fable 15.12 #4)
+      if (pumpLastClick[k] !== 'stop' && r && r.success === false) {
+        showToast(`❌ Failed to start ${name}: ${r.error || name + ' could not start'}`, 'error');
+      }
       return;
     }
     // F6: the device refuses (already running, no water with dry-run protection, …) — revert, say why
@@ -1631,11 +1635,11 @@ async function startPump(deviceId, event, pump = 1) {
 
     // Start timer to update elapsed time; while it runs the page asks the board (common.js boardPumpWatch)
     startPumpTimer(deviceId, pump);
-    boardPumpWatch(deviceId, pump, () => {
+    boardPumpWatch(deviceId, pump, (early) => {
       if (pumpSeq[k] !== seq) return;   // a newer click owns the button now
       dropLocalPump(deviceId, pump);
-      showToast(`⏹ ${name} stopped on ${deviceId}`, 'warning');
-    });
+      if (early) showToast(`⏹ ${name} stopped on ${deviceId}`, 'warning');   // its normal end needs no warning
+    }, Date.now() + maxWateringTime * 1000);
 
     // Success feedback
     showToast(`✅ ${name} started (${maxWateringTime}s)`, 'success');
