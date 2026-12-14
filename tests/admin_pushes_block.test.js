@@ -18,12 +18,14 @@ const сейчас = new Date().toISOString();
 vm.runInContext('renderPushes', ctx)({ pushes: [
   { at: сейчас, group: 'users', level: 'info', title: 'Новый пользователь', sent: false },
   { at: сейчас, group: 'money', level: 'now', title: 'OpenRouter: пора пополнить <b>', sent: true },
+  { at: сейчас, group: 'devices', level: 'now', title: 'Массово офлайн: 5 плат', sent: true },
   { at: сейчас, group: 'dev', level: 'today', title: 'Задача «x»: молчит', sent: true }] });
 const список = узлы['pushes-list'].innerHTML, шапка = узлы['pushes-summary'].innerHTML;
 check('группы в порядке Money → People → Watchers', список.indexOf('Money') < список.indexOf('People') && список.indexOf('People') < список.indexOf('Watchers'));
+check('пуш устройств — в группе Devices между People и Watchers', список.indexOf('People') < список.indexOf('Devices') && список.indexOf('Devices') < список.indexOf('Массово офлайн') && список.indexOf('Массово офлайн') < список.indexOf('Watchers'));
 check('⚪ помечен digest', /Новый пользователь<\/span><span class="muted">digest/.test(список));
 check('заголовок экранирован', список.includes('&lt;b&gt;') && !список.includes('<b>'));
-check('шапка считает за сутки по уровням', шапка.includes('🔴 1') && шапка.includes('🟡 1') && шапка.includes('⚪ 1'));
+check('шапка считает за сутки по уровням', шапка.includes('🔴 2') && шапка.includes('🟡 1') && шапка.includes('⚪ 1'));
 vm.runInContext('renderPushes', ctx)({ pushes: [] });
 check('пусто — «No pushes»', узлы['pushes-list'].innerHTML.includes('No pushes'));
 check('блок стоит сразу под Automatic tasks', html.indexOf('id="pushes-card"') > html.indexOf('id="jobs-state-card"') && html.indexOf('id="pushes-card"') < html.indexOf('id="wallets-card"'));

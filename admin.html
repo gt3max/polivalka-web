@@ -1761,7 +1761,7 @@ function _tursoBar(pct){ const w=Math.min(100,Math.max(0,pct)); return `<div sty
 // Background jobs — сводку считает scripts/jobs_heartbeat_check.py (сроки живут там
 // и только там) и кладёт в _meta#jobs_verdict; Lambda только отдаёт готовое.
 // 📨 Pushes (15.12.2026): журнал пушей владельцу за 30 дней. Группы и порядок — как у Automatic tasks (что защищает).
-var PUSH_GROUPS=[['money','Money'],['data','Data'],['users','People'],['dev','Watchers']];
+var PUSH_GROUPS=[['money','Money'],['data','Data'],['users','People'],['devices','Devices'],['dev','Watchers']];
 var PUSH_ICON={now:'🔴',today:'🟡',info:'⚪'};
 function renderPushes(d){
   const sum=document.getElementById('pushes-summary'), list=document.getElementById('pushes-list');
