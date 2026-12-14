@@ -28,7 +28,15 @@
   --font-size-lg: 18px;
   --font-size-md: 16px;
   --font-size-xs: 13px;
+  --landing-glass-bg: rgba(255, 253, 248, 0.6);
+  --landing-shadow-heavy: 0 24px 80px rgba(26, 58, 26, 0.12);
+  --landing-shadow-soft: 0 8px 32px rgba(26, 58, 26, 0.08);
   --ob-button-shadow: 0px 10px 24px rgba(30,66,48,0.18);
+  --ob-motion-d-panel: 260ms;
+  --ob-motion-d-rule: 200ms;
+  --ob-motion-d-screen: 340ms;
+  --ob-motion-d-tile: 260ms;
+  --ob-motion-enter: cubic-bezier(0.2, 0.9, 0.2, 1);
   --ob-notice-bg: #F6EDE3;
   --ob-notice-text: #8A4526;
   --ob-on-primary: #F5F2E8;
