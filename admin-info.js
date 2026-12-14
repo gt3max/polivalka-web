@@ -22,6 +22,10 @@
   var ТЕКСТЫ = {
     'jobs-state-card':
       'Фоновые задания прода. 🔴 — молчит или упало, 🟢 — работает, ⚪ — не запускается. Пуш приходит, если задание молчит дольше своего срока.',
+    'pushes-card':
+      //: 15.12.2026: журнал пушей владельцу (сторож — ≤ 320 знаков)
+      'Every push sent to the owner in the last 30 days — server, laptop and GitHub — grouped like Automatic tasks. ' +
+      '🔴 now, 🟡 today, ⚪ for the record: ⚪ are not pushed one by one, they leave in one morning digest (marked digest).',
     'wallets-card':
       //: 04.12.2026 (этап 3 кошелька): текст из макета, одобренного владельцем (сторож — ≤ 320 знаков)
       'Green — money we hold or pay for, red — spent. Spent: section → purpose → model, from our journal since 04.12. ' +
