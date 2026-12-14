@@ -728,7 +728,49 @@ function canonBoardText(t) {
           .replace(/^LEVEL_BLOCK:\s*Pump (\d+) (\S+) \(no liquid\)/, 'Level Switch (J8): Pump $1 $2 blocked (no water)')
           .replace(/^LEVEL:\s*/, 'Level Switch (J8): ')
           .replace(/\bliquid back\b/g, 'water back').replace(/\bno liquid\b/g, 'no water')
-          .replace(/\(liquid at the switch\)/, '(water at the switch)').replace(/\(liquid = /, '(water = ');
+          .replace(/\(liquid at the switch\)/, '(water at the switch)').replace(/\(liquid = /, '(water = ')
+          // owner 14.12.2026: a board on older firmware answers "Unknown command" to what it does not know yet
+          .replace(/\bUnknown command$/, "the board's firmware does not know this command — update it (OTA)");
+}
+
+// ── What the board can do and what it is doing — one copy for Fleet and the Device page (owner 14.12.2026) ─────
+// Firmware version text ("v1.0.199", "1.1.19") at least `want` ("1.0.207").
+function fwAtLeast(v, want) {
+  const a = String(v || '').replace(/^v/, '').split('.').map(Number), b = want.split('.').map(Number);
+  for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; }
+  return true;
+}
+// The cloud Pump 2 commands (start_pump2 / stop_pump2 / …) came in firmware 1.0.207 (Polivalka 9159bac): an older
+// board answers "Unknown command" (BC67E9 on v1.0.199, 14.12). Version unknown → the controls stay.
+const PUMP2_CLOUD_FW = '1.0.207';
+// J5 named by its type, as everywhere (j5DisplayName, device_parts.js)
+function pump2OldFwText(type) { return j5DisplayName(type) + ' control needs firmware ' + PUMP2_CLOUD_FW + '+ — update via OTA'; }
+function boardRunsPump2(fw) { return !fw || fwAtLeast(fw, PUMP2_CLOUD_FW); }
+
+// A pump the page started is "running" only while the board says so. Every 3 s the board's own state
+// (/device/{id}/status: pump_running / pump2_running, from the start/stop events the board sends); "stopped" counts
+// once the board has said "running", or 4 s after the start (the board sends its start event before the cloud answers "started"; the margin is for its way). The board may
+// stop a pump itself: Pump 1 wins over Pump 2, no water (J8), its own limit, a Stop from another page or the board.
+const BOARD_PUMP_WATCH = {};
+function boardPumpUnwatch(deviceId, pump) {
+  const k = deviceId + '#' + pump;
+  if (BOARD_PUMP_WATCH[k]) { clearInterval(BOARD_PUMP_WATCH[k]); delete BOARD_PUMP_WATCH[k]; }
+}
+function boardPumpWatch(deviceId, pump, onStopped) {
+  boardPumpUnwatch(deviceId, pump);
+  const k = deviceId + '#' + pump, t0 = Date.now();
+  let seen = false, busy = false;
+  BOARD_PUMP_WATCH[k] = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const s = await API.fetchGlobal('/device/' + encodeURIComponent(deviceId) + '/status').then(r => r.json());
+      if (BOARD_PUMP_WATCH[k] === undefined) return;   // stopped by the page while asking
+      const run = s ? (pump === 2 ? s.pump2_running : s.pump_running) : undefined;
+      if (run === true) seen = true;
+      else if (run === false && (seen || Date.now() - t0 >= 4000)) { boardPumpUnwatch(deviceId, pump); onStopped(); }
+    } catch (e) { /* no answer: ask again in 3 s */ } finally { busy = false; }
+  }, 3000);
 }
 
 // Auto-watering BLOCKED by a latched Sensor fault (probe out of soil / water not reaching the sensor) — no machine

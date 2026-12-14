@@ -3,7 +3,7 @@
 <head>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=5605ca74"></script>
+<script src="common.js?v=5d322d6c"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <script src="icons.js?v=25093c0b"></script>
 <link rel="stylesheet" href="theme.css?v=3f8b9b5f">
@@ -414,11 +414,7 @@ function j7Pct(d) { return probePct(d.percent_float, d.moisture_pct); }
 function j6Pct(d) { return probeOn(d.sensor2_adc) ? probePct(d.sensor2_percent_float, d.sensor2_percent) : null; }
 function moistColor(p) { return DP.moistColour(p); }
 // Fleet's data → the one board model of device_parts.js (only conversion here, no wording)
-function fwAtLeast(v, want) {
-  const a = String(v || '').replace(/^v/, '').split('.').map(Number), b = want.split('.').map(Number);
-  for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; }
-  return true;
-}
+// fwAtLeast(): common.js (one copy; also the Pump 2 firmware rule boardRunsPump2)
 function fleetFlow(d) {
   // the board's own effective flow (speed and the calibration's speed included); older firmware: the old formula
   if (d.effective_ml_per_sec !== undefined && d.effective_ml_per_sec !== null) return d.effective_ml_per_sec;
@@ -488,6 +484,14 @@ function dpModeBadges(d, style) {
 // Pump 2 (J5) "Not connected" (sub-plan D, registry rules.j5_types): no Pump 2 Start; DP.pairs frames no pair 2
 function j5Connected(d) {
   return (d.pump2_type || 'Pump') !== 'None';
+}
+// Pump 2's Start: J5 connected and the board knows the cloud Pump 2 commands (common.js boardRunsPump2, owner 14.12)
+function pump2Control(d, inRow) {
+  if (!j5Connected(d)) return '';
+  if (boardRunsPump2(d.firmware_version)) {
+    return `<button onclick="${inRow ? 'event.stopPropagation(); ' : ''}startPump(${jsArg(d.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${escapeHtml(pumpLabel(d.device_id, 2))} Start</button>`;
+  }
+  return `<span class="pump2-oldfw" style="color:var(--c-muted);font-size:13px;align-self:center">${escapeHtml(pump2OldFwText(d.pump2_type))}</span>`;
 }
 function pumpLabel(deviceId, pump) {
   if (pump !== 2) return 'Pump 1';
@@ -1134,7 +1138,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
       <div class="device-actions">
         <button onclick="event.stopPropagation(); refreshSensor(${jsArg(device.device_id)})" class="btn-secondary">🔄 Refresh</button>
         <button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
-        ${j5Connected(device) ? `<button onclick="event.stopPropagation(); startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${escapeHtml(pumpLabel(device.device_id, 2))} Start</button>` : ''}
+        ${pump2Control(device, true)}
         <button onclick="event.stopPropagation(); stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
         <button onclick="event.stopPropagation(); viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
         <button onclick="event.stopPropagation(); viewTrends(${jsArg(device.device_id)})">📊 Trends</button>
@@ -1291,7 +1295,7 @@ function createDeviceCard(device) {
     <div class="device-actions">
       <button onclick="refreshSensor(${jsArg(device.device_id)})" class="btn-primary">🔄 Refresh</button>
       <button onclick="startPump(${jsArg(device.device_id)}, event)" class="btn-primary btn-water-toggle" data-pump="1">Pump 1 Start</button>
-      ${j5Connected(device) ? `<button onclick="startPump(${jsArg(device.device_id)}, event, 2)" class="btn-primary btn-water-toggle" data-pump="2">${escapeHtml(pumpLabel(device.device_id, 2))} Start</button>` : ''}
+      ${pump2Control(device, false)}
       <button onclick="stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
       <button onclick="viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
       <button onclick="viewTrends(${jsArg(device.device_id)})">📊 Trends</button>
@@ -1622,8 +1626,16 @@ async function startPump(deviceId, event, pump = 1) {
       return;
     }
 
-    // Start timer to update elapsed time
+    // The board's rule (pump2.c): Pump 1 wins — the board has just stopped Pump 2 of this board, so does the page
+    if (pump === 1) dropLocalPump(deviceId, 2);
+
+    // Start timer to update elapsed time; while it runs the page asks the board (common.js boardPumpWatch)
     startPumpTimer(deviceId, pump);
+    boardPumpWatch(deviceId, pump, () => {
+      if (pumpSeq[k] !== seq) return;   // a newer click owns the button now
+      dropLocalPump(deviceId, pump);
+      showToast(`⏹ ${name} stopped on ${deviceId}`, 'warning');
+    });
 
     // Success feedback
     showToast(`✅ ${name} started (${maxWateringTime}s)`, 'success');
@@ -1636,6 +1648,16 @@ async function startPump(deviceId, event, pump = 1) {
     updatePumpButton(deviceId, false, 0, maxWateringTime, pump);
     showToast(`❌ Failed to start ${name}: ${e.message}`, 'error');
   }
+}
+
+// The page's own "running" of one output off: counter, board watch, button (a later click's answer is ignored)
+function dropLocalPump(deviceId, pump) {
+  const k = pumpKey(deviceId, pump);
+  if (!pumpRunningDevices.has(k)) return;
+  pumpSeq[k] = (pumpSeq[k] || 0) + 1;
+  pumpRunningDevices.delete(k);
+  stopPumpTimer(deviceId, pump);
+  updatePumpButton(deviceId, false, 0, maxWateringTime, pump);
 }
 
 async function stopPump(deviceId, event) {
@@ -1798,6 +1820,7 @@ function startPumpTimer(deviceId, pump = 1) {
 
 function stopPumpTimer(deviceId, pump = 1) {
   const k = pumpKey(deviceId, pump);
+  boardPumpUnwatch(deviceId, pump);   // the page stops asking the board together with its own count
   if (pumpTimers[k]) {
     clearInterval(pumpTimers[k]);
     delete pumpTimers[k];
