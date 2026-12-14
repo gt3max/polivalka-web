@@ -10,7 +10,7 @@
 .btn-primary, button.primary { box-shadow: var(--ob-button-shadow); }
 
 /* 4 · motion: everything that reacts moves on her curve, not in a jump */
-button, .device-row, .device-card, .stat-card, .view-toggle button, .toggle-slider, .toggle-slider:before, .expand-icon {
+button, .device-row, .plant-row, .device-card, .stat-card, .view-toggle button, .toggle-slider, .toggle-slider:before, .expand-icon {
   transition: transform var(--ob-motion-d-rule) var(--ob-motion-enter),
               box-shadow var(--ob-motion-d-tile) var(--ob-motion-enter),
               background-color var(--ob-motion-d-rule) var(--ob-motion-enter);
@@ -38,7 +38,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 /* 3 · response: "busy" after a click (common.js click guard, 02.11 — one click = one command). The guard stays and
    still blocks a second click; on a row it is invisible now: no fade to 60 % (the offline look), no spinning cursor —
    the slow unfold is the answer (owner 14.12). Buttons keep the fade. */
-.device-row.ui-busy { opacity: 1; cursor: pointer !important; }
+.device-row.ui-busy, .plant-row.ui-busy { opacity: 1; cursor: pointer !important; }   /* Device's Plant row too (15.12) */
 
 /* 4 · motion: windows rise in, messages slide down (CSS animations replay each time display turns on) */
 .modal { animation: motion-fade var(--ob-motion-d-panel) var(--ob-motion-enter); }
@@ -52,4 +52,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 /* 5 · effects: frosted header from the landing — the page scrolls under it, blurred */
 .header { background: var(--landing-glass-bg); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); }
-.device-row .expand-icon { transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1); }
+.device-row .expand-icon, .plant-row .expand-icon { transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1); }
+/* Device (15.12): its sticky top is the header plus the page tabs — both frosted, or the tabs stay a solid band */
+.top .nav { background: var(--landing-glass-bg); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); }
