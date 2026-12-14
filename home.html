@@ -31,8 +31,9 @@
     button{font-family:inherit;padding:8px 14px;border-radius:var(--border-radius-lg);border:1px solid var(--c-border);background:var(--c-surface);color:var(--c-text);cursor:pointer;font-weight:500}
     button:hover{background:var(--c-surface-alt)}
     input{width:120px}
-    input,select{font-family:inherit;background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border);border-radius:var(--border-radius-md);padding:8px 12px}
-    input:focus,select:focus{outline:none;border:2px solid var(--c-primary);padding:7px 11px}
+    input:not([type=range]),select{font-family:inherit;background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border);border-radius:var(--border-radius-md);padding:8px 12px}
+    /* focus: her primary as a ring, the size stays (Fable 14.12 #3) */
+    input:not([type=range]):focus,select:focus{outline:none;border-color:var(--c-primary);box-shadow:0 0 0 1px var(--c-primary)}
     .muted{color:var(--c-text-secondary)}
     .danger{color:#b00}
     .ok{color:#0a0}
@@ -49,6 +50,7 @@
     .notice{background:var(--ob-notice-bg);border-radius:var(--border-radius-md);border:1px solid var(--ob-notice-text)}
     .notice-strong{border-width:2px}
     .notice-text{color:var(--ob-notice-text)}
+    .notice .ic,#header-warning .ic{color:inherit}   /* Fable 14.12 #2: icon on the badge's own colour */
     .btn-danger{background:var(--c-destructive);color:var(--ob-on-primary);border-color:var(--c-destructive)}
     .btn-danger:hover{background:var(--c-destructive)}
 
@@ -92,6 +94,9 @@
     input[type="range"].vertical{-webkit-appearance:none;appearance:none;writing-mode:vertical-lr;direction:rtl;width:8px;background:transparent;outline:none;margin:6px 0;padding:0;flex:1 1 0;height:0;min-height:60px}
     input[type="range"].vertical::-webkit-slider-runnable-track{width:8px;height:100%;background:linear-gradient(to top,var(--c-track) 0%,var(--c-primary) 100%);border-radius:4px}
     input[type="range"].vertical::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;background:var(--c-primary);border:3px solid var(--c-surface);border-radius:50%;cursor:pointer;box-shadow:var(--ob-surface-shadow);margin-left:-6px}
+    /* Firefox draws its own parts (Fable 14.12 #7) */
+    input[type="range"].vertical::-moz-range-track{width:8px;height:100%;background:linear-gradient(to top,var(--c-track) 0%,var(--c-primary) 100%);border-radius:4px}
+    input[type="range"].vertical::-moz-range-thumb{width:14px;height:14px;background:var(--c-primary);border:3px solid var(--c-surface);border-radius:50%;cursor:pointer;box-shadow:var(--ob-surface-shadow)}
 
     /* Plant card expand/collapse */
     .plant-row{display:flex;gap:12px;align-items:center;cursor:pointer;transition:background 0.2s}
