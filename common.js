@@ -405,10 +405,10 @@ function updateHeaderFromStatus(status) {
   if (connText) {
     if (status.wifi_connected) {
       connText.textContent = 'Online';
-      connText.style.color = 'var(--ob-on-primary, #fff)';
+      connText.style.color = 'var(--conn-online, #fff)';   // a themed page names it (home.html: her accent)
     } else {
       connText.textContent = 'Offline';
-      connText.style.color = 'var(--c-muted, #999)';
+      connText.style.color = 'var(--conn-offline, #999)';
     }
   }
 

@@ -2,24 +2,38 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=c38d9d95"></script>
+<script src="common.js?v=5605ca74"></script>
+<script src="icons.js?v=25093c0b"></script>
+<link rel="stylesheet" href="theme.css?v=3f8b9b5f">
 <style>
-    body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
+    /* Maria's look (documentation/design/toolkit; theme.css = her palette, sizes, font). Colours of values the board
+       shows too (state word, mode badge, J8 words, sensor warnings) stay until the board batch. */
+    :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
+    body{margin:0;padding:0;max-width:100%}
     .top{position:sticky;top:0;z-index:1000}
-    .header{background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .header h1{margin:0;font-size:18px}
+    .header{background:var(--c-background);color:var(--c-text);border-bottom:1px solid var(--c-border);padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .header h1{margin:0;font-size:18px;color:var(--c-heading);font-weight:600}
+    .header .ic-sprout{color:var(--c-accent-light)}
     .header-info{font-size:12px;text-align:right;line-height:1.3}
-    .nav{background:#f0f0f0;padding:5px 8px;display:flex;gap:2px;border-bottom:1px solid #ddd;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-    .nav a{text-decoration:none;color:#333;padding:6px 8px;border-radius:6px;font-size:14px;flex-shrink:0}
-    .nav a.active{background:#2c5f2d;color:#fff}
-    .nav a:hover{background:#ddd}
+    .nav{background:var(--c-background);padding:8px 18px;display:flex;gap:4px;border-bottom:1px solid var(--c-border);overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+    .nav a{text-decoration:none;color:var(--c-text-secondary);font-weight:500;letter-spacing:-.2px;padding:7px 12px;border-radius:var(--border-radius-md);font-size:14px;flex-shrink:0}
+    .nav a:hover{background:var(--c-surface-alt)}
+    .nav a.active{background:var(--c-surface);color:var(--c-text);font-weight:700;box-shadow:var(--ob-surface-shadow);border:1px solid var(--c-border)}
+    .nav a.nav-plant{background:var(--c-surface-alt);color:var(--c-accent)}
     .container{padding:18px;max-width:760px}
-    .card{border:1px solid #ddd;padding:16px;border-radius:12px;margin:12px 0}
+    .card{background:var(--c-surface);border:1px solid var(--c-border);padding:14px;border-radius:var(--border-radius-lg);margin:10px 0}
+    .card h3{margin:0 0 8px;color:var(--c-heading);font-weight:600;letter-spacing:-.2px}
+    .card h2{color:var(--c-heading);font-weight:600;letter-spacing:-.2px}
+    .card h3 .ic{color:var(--c-accent)}
+    a{color:var(--c-primary)}
     .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
     .mono{font-family:ui-monospace,monospace}
-    button{padding:8px 12px;border-radius:8px;border:1px solid #888;background:#fafafa;cursor:pointer}
-    input{padding:6px 10px;border:1px solid #ccc;border-radius:8px;width:120px}
-    .muted{color:#666}
+    button{font-family:inherit;padding:8px 14px;border-radius:var(--border-radius-lg);border:1px solid var(--c-border);background:var(--c-surface);color:var(--c-text);cursor:pointer;font-weight:500}
+    button:hover{background:var(--c-surface-alt)}
+    input{width:120px}
+    input,select{font-family:inherit;background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border);border-radius:var(--border-radius-md);padding:8px 12px}
+    input:focus,select:focus{outline:none;border:2px solid var(--c-primary);padding:7px 11px}
+    .muted{color:var(--c-text-secondary)}
     .danger{color:#b00}
     .ok{color:#0a0}
     .status-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:600}
@@ -31,13 +45,27 @@
     .status-launch{background:#fff3e0;color:#f57c00;animation:blink 1s ease-in-out infinite}
     @keyframes blink{0%,100%{opacity:1} 50%{opacity:0.4}}
 
-    /* iOS-style toggle switch */
-    .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0}.mode-row{display:flex;gap:6px;flex-wrap:wrap}.mode-ic{padding:6px 8px;font-size:12px}.mode-ic.sel{background:#2c5f2d;color:#fff;border-color:#2c5f2d}.mode-ic.grey{opacity:.4}
+    /* her notice panels; destructive buttons */
+    .notice{background:var(--ob-notice-bg);border-radius:var(--border-radius-md);border:1px solid var(--ob-notice-text)}
+    .notice-strong{border-width:2px}
+    .notice-text{color:var(--ob-notice-text)}
+    .btn-danger{background:var(--c-destructive);color:var(--ob-on-primary);border-color:var(--c-destructive)}
+    .btn-danger:hover{background:var(--c-destructive)}
+
+    /* mode chips: pills, the selected one in her primary */
+    .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0}
+    .mode-row{display:flex;gap:8px;flex-wrap:wrap}
+    .mode-ic{border-radius:var(--border-radius-full);padding:7px 14px;font-size:13px;display:inline-flex;align-items:center;gap:4px}
+    .mode-ic .ic{margin:0}
+    .mode-ic.sel{background:var(--c-primary);color:var(--ob-on-primary);border-color:var(--c-primary)}
+    .mode-ic.grey{opacity:.4}
+
+    /* switch: track muted, on = her accent */
     .toggle-switch{position:relative;display:inline-block;width:51px;height:31px;flex-shrink:0}
     .toggle-switch input{opacity:0;width:0;height:0}
-    .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#ccc;border-radius:31px;transition:0.3s}
-    .toggle-slider:before{position:absolute;content:"";height:27px;width:27px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:0.3s}
-    input:checked+.toggle-slider{background:#34c759}
+    .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--c-muted);border-radius:31px;transition:0.3s}
+    .toggle-slider:before{position:absolute;content:"";height:27px;width:27px;left:2px;bottom:2px;background:var(--c-surface);border-radius:50%;transition:0.3s}
+    input:checked+.toggle-slider{background:var(--c-accent-light)}
     input:checked+.toggle-slider:before{transform:translateX(20px)}
     .no-transition .toggle-slider,.no-transition .toggle-slider:before{transition:none!important}
 
@@ -47,54 +75,74 @@
       .status-row>div{width:100%;margin-bottom:12px}
     }
 
-    /* Vertical range slider styling */
-    .speed-control{display:flex;flex-direction:column;align-items:center;padding:8px 12px;background:#f5f5f5;border-radius:8px;min-width:60px}
-    .speed-label{font-size:11px;color:#666}
-    .speed-value{font-family:ui-monospace,monospace;font-size:14px;font-weight:600;color:#2c5f2d}
-    .speed-slider-wrap{position:relative;height:100px;width:32px;margin:8px 0;display:flex;align-items:center;justify-content:center}
-    input[type="range"].vertical{writing-mode:vertical-lr;direction:rtl;width:8px;height:100px;background:transparent;outline:none;margin:0;padding:0}
-    input[type="range"].vertical::-webkit-slider-runnable-track{width:8px;height:100px;background:linear-gradient(to top,#ddd 0%,#2c5f2d 100%);border-radius:4px}
-    input[type="range"].vertical::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;background:#2c5f2d;border:3px solid #fff;border-radius:50%;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,0.3);margin-left:-6px}
+    /* pump cards (owner 14.12): title + controls on the left; the speed panel on the right runs the card's full
+       height and the slider fills it; "⚡ DC 12V" sits in the title */
+    .pump-card{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+    .pump-card>h3{grid-column:1;grid-row:1}
+    .pump-body{display:contents}
+    .pump-controls{grid-column:1;grid-row:2}
+    .pump-card .speed-panel{grid-column:2;grid-row:1 / span 2}
+    .volt-tag{display:inline-flex;align-items:center;gap:2px;margin-left:8px;font-size:12px;font-weight:500;color:var(--c-text-secondary);vertical-align:middle}
+    #pump2-type{font-size:14px;padding:6px 8px;margin-left:6px}
+    .speed-panel{display:flex;flex-direction:column;align-items:center;padding:6px 10px;background:var(--c-surface-alt);border-radius:var(--border-radius-md);min-width:50px}
+    .speed-label{font-size:11px;margin-bottom:4px}
+    .speed-value{font-size:14px;font-weight:600;color:var(--c-primary)}
+    .speed-zero{font-size:10px;color:var(--c-text-secondary);text-align:center}
+    /* the page's own thumb (margin-left:-6px centres a 20 px thumb on the 8 px track) applies only with appearance:none */
+    input[type="range"].vertical{-webkit-appearance:none;appearance:none;writing-mode:vertical-lr;direction:rtl;width:8px;background:transparent;outline:none;margin:6px 0;padding:0;flex:1 1 0;height:0;min-height:60px}
+    input[type="range"].vertical::-webkit-slider-runnable-track{width:8px;height:100%;background:linear-gradient(to top,var(--c-track) 0%,var(--c-primary) 100%);border-radius:4px}
+    input[type="range"].vertical::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;background:var(--c-primary);border:3px solid var(--c-surface);border-radius:50%;cursor:pointer;box-shadow:var(--ob-surface-shadow);margin-left:-6px}
 
     /* Plant card expand/collapse */
     .plant-row{display:flex;gap:12px;align-items:center;cursor:pointer;transition:background 0.2s}
-    .plant-row:hover{background:rgba(0,0,0,0.02);border-radius:8px;margin:-4px;padding:4px}
-    .plant-row .expand-icon{font-size:12px;color:#666;transition:transform 0.2s;flex-shrink:0}
+    .plant-row:hover{background:var(--c-surface-alt);border-radius:8px;margin:-4px;padding:4px}
+    .plant-row .expand-icon{font-size:12px;color:var(--c-text-secondary);transition:transform 0.2s;flex-shrink:0}
     .plant-row.expanded .expand-icon{transform:rotate(90deg)}
-    .plant-details{display:none;padding:12px 0 0 24px;border-top:1px solid #c8e6c9;margin-top:12px}
+    .plant-details{display:none;padding:12px 0 0 24px;border-top:1px solid var(--c-border);margin-top:12px}
     .plant-details.expanded{display:block}
     .plant-details .detail-row{display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap}
-    .plant-details .detail-item{font-size:13px;color:#666}
+    .plant-details .detail-item{font-size:13px;color:var(--c-text-secondary)}
 
-  </style> </head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div id="header-warning" style="display:none;flex:1;text-align:center;padding:0 8px"><div style="background:#ff9800;color:#fff;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600;display:inline-block">⚠️ <span id="warning-text">Warning</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home" class="active">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container" data-kgroup="device-cards"><div class="card" id="pair1-card" style="padding:10px 16px"><h3 style="margin:0 0 6px">Pair 1 · Moisture 1 (J7) + Pump 1 (J4)</h3><div id="sensor-auto-control"><div class="toggle-row" style="padding:2px 0;gap:8px"><div class="mode-row" id="pair1-modes"><button class="mode-ic" data-m="manual" onclick="pickMode(1,'manual')">🔧 Manual</button><button class="mode-ic" data-m="timer" onclick="pickMode(1,'timer')">⏰ Timer</button><button class="mode-ic" data-m="sensor" onclick="pickMode(1,'sensor')">💧 Sensor</button><button class="mode-ic" data-m="box" onclick="pickMode(1,'box')">📦 Box</button></div><label class="toggle-switch" id="pair1-switch-wrap" style="display:none"><input type="checkbox" id="pair1-switch" onchange="pair1Switch(this.checked)"><span class="toggle-slider"></span></label></div><div id="pair1-note" class="muted" style="font-size:12px;min-height:14px"></div><div id="timer-arming-cancel-section" style="display:none;margin-top:8px;padding:8px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">⏰ Timer Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="timer-arming-countdown-display" style="font-weight:600">15</span>s</div></div><button onclick="cancelTimerArming()" style="background:#b00;color:#fff;border-color:#900;padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div><div id="arming-cancel-section" style="display:none;margin-top:8px;padding:8px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">🚀 Launch Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="arming-countdown-display" style="font-weight:600">60</span>s</div></div><button onclick="cancelArming()" style="background:#b00;color:#fff;border-color:#900;padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div></div><div class="muted" style="font-size:11px;margin-top:6px">Settings: <a href="#" onclick="navigateTo('/timer');return false">Timer</a> and <a href="#" onclick="navigateTo('/sensor');return false">Sensor</a> pages.</div></div><div class="card" id="pair2-card" style="padding:10px 16px"><h3 style="margin:0 0 6px">Pair 2 · Moisture 2 (J6) + <span class="p2-name">Pump 2</span> (J5)</h3><div class="toggle-row" style="padding:2px 0;gap:8px"><div class="mode-row" id="pair2-modes"><button class="mode-ic" data-m="manual" onclick="pickMode(2,'manual')">🔧 Manual</button><button class="mode-ic" data-m="timer" onclick="pickMode(2,'timer')">⏰ Timer</button><button class="mode-ic" data-m="sensor" onclick="pickMode(2,'sensor')">💧 Sensor</button><button class="mode-ic" data-m="box" onclick="pickMode(2,'box')">📦 Box</button></div><label class="toggle-switch" id="p2t-row" style="display:none"><input type="checkbox" id="p2t" onchange="p2Timer(this.checked)"><span class="toggle-slider"></span></label></div><div id="pair2-note" class="muted" style="font-size:12px;min-height:14px"></div><div id="p2t-note" class="muted" style="font-size:11px"></div><div id="p2-arming-section" style="display:none;margin-top:8px;padding:8px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">⏰ <span class="p2-name">Pump 2</span> Timer Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="p2-arming-display" style="font-weight:600">15</span>s</div></div><button onclick="p2Cancel()" style="background:#b00;color:#fff;border-color:#900;padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div><div class="muted" style="font-size:11px;margin-top:6px"><span id="p2t-wait" style="display:none"><span class="p2-name">Pump 2</span> waits while Pump 1 is watering. </span>Schedules: <a href="#" onclick="navigateTo('/timer');return false">Timer</a> page.</div></div><div id="plant-card" class="card" style="display:none;background:linear-gradient(135deg,#e8f5e9 0%,#fff 100%)">
+    /* phones (owner 14.12): a little denser; the four mode buttons in one line; Pump 2 title in one line */
+    @media (max-width:700px){
+      .container{padding:10px}
+      .card{margin:8px 0;padding:12px}
+      .mode-row{gap:6px}
+      .mode-ic{padding:6px 10px;font-size:12px}
+      #pump2-type{max-width:78px;padding:4px;margin-left:4px;font-size:12px}
+      .pump-card>h3{font-size:16px}
+      .volt-tag{margin-left:4px;font-size:11px}
+    }
+
+</style> </head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div id="header-warning" style="display:none;flex:1;text-align:center;padding:0 8px"><div style="background:#ff9800;color:#fff;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600;display:inline-block">⚠️ <span id="warning-text">Warning</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home" class="active">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container" data-kgroup="device-cards"><div class="card" id="pair1-card" style="padding:10px 16px"><h3 style="margin:0 0 6px">Pair 1 · Moisture 1 (J7) + Pump 1 (J4)</h3><div id="sensor-auto-control"><div class="toggle-row" style="padding:2px 0;gap:8px"><div class="mode-row" id="pair1-modes"><button class="mode-ic" data-m="manual" onclick="pickMode(1,'manual')">🔧 Manual</button><button class="mode-ic" data-m="timer" onclick="pickMode(1,'timer')">⏰ Timer</button><button class="mode-ic" data-m="sensor" onclick="pickMode(1,'sensor')">💧 Sensor</button><button class="mode-ic" data-m="box" onclick="pickMode(1,'box')">📦 Box</button></div><label class="toggle-switch" id="pair1-switch-wrap" style="display:none"><input type="checkbox" id="pair1-switch" onchange="pair1Switch(this.checked)"><span class="toggle-slider"></span></label></div><div id="pair1-note" class="muted" style="font-size:12px;min-height:14px"></div><div id="timer-arming-cancel-section" class="notice notice-strong" style="display:none;margin-top:8px;padding:8px"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">⏰ Timer Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="timer-arming-countdown-display" style="font-weight:600">15</span>s</div></div><button onclick="cancelTimerArming()" class="btn-danger" style="padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div><div id="arming-cancel-section" class="notice notice-strong" style="display:none;margin-top:8px;padding:8px"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">🚀 Launch Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="arming-countdown-display" style="font-weight:600">60</span>s</div></div><button onclick="cancelArming()" class="btn-danger" style="padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div></div><div class="muted" style="font-size:11px;margin-top:6px">Settings: <a href="#" onclick="navigateTo('/timer');return false">Timer</a> and <a href="#" onclick="navigateTo('/sensor');return false">Sensor</a> pages.</div></div><div class="card" id="pair2-card" style="padding:10px 16px"><h3 style="margin:0 0 6px">Pair 2 · Moisture 2 (J6) + <span class="p2-name">Pump 2</span> (J5)</h3><div class="toggle-row" style="padding:2px 0;gap:8px"><div class="mode-row" id="pair2-modes"><button class="mode-ic" data-m="manual" onclick="pickMode(2,'manual')">🔧 Manual</button><button class="mode-ic" data-m="timer" onclick="pickMode(2,'timer')">⏰ Timer</button><button class="mode-ic" data-m="sensor" onclick="pickMode(2,'sensor')">💧 Sensor</button><button class="mode-ic" data-m="box" onclick="pickMode(2,'box')">📦 Box</button></div><label class="toggle-switch" id="p2t-row" style="display:none"><input type="checkbox" id="p2t" onchange="p2Timer(this.checked)"><span class="toggle-slider"></span></label></div><div id="pair2-note" class="muted" style="font-size:12px;min-height:14px"></div><div id="p2t-note" class="muted" style="font-size:11px"></div><div id="p2-arming-section" class="notice notice-strong" style="display:none;margin-top:8px;padding:8px"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600;color:#e65100;font-size:13px">⏰ <span class="p2-name">Pump 2</span> Timer Countdown</div><div class="muted" style="font-size:12px">Starting in <span id="p2-arming-display" style="font-weight:600">15</span>s</div></div><button onclick="p2Cancel()" class="btn-danger" style="padding:6px 12px;font-size:12px;font-weight:600">CANCEL</button></div></div><div class="muted" style="font-size:11px;margin-top:6px"><span id="p2t-wait" style="display:none"><span class="p2-name">Pump 2</span> waits while Pump 1 is watering. </span>Schedules: <a href="#" onclick="navigateTo('/timer');return false">Timer</a> page.</div></div><div id="plant-card" class="card" style="display:none;background:linear-gradient(135deg,var(--ob-tint-panel) 0%,var(--c-surface) 100%)">
 <!-- Compact row (always visible, click to expand) -->
 <div id="plant-row" class="plant-row" onclick="togglePlantExpand()">
 <span id="plant-expand-icon" class="expand-icon">▶</span>
-<img id="plant-image" src="" alt="" style="width:50px;height:50px;border-radius:10px;object-fit:cover;border:2px solid #2c5f2d;display:none">
+<img id="plant-image" src="" alt="" style="width:50px;height:50px;border-radius:10px;object-fit:cover;border:2px solid var(--c-primary);display:none">
 <div style="flex:1;min-width:0">
-<div id="plant-name" style="font-size:16px;font-weight:600;color:#2c5f2d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
-<div id="plant-scientific" style="font-size:12px;color:#666;font-style:italic">—</div>
+<div id="plant-name" style="font-size:16px;font-weight:600;color:var(--c-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+<div id="plant-scientific" style="font-size:12px;color:var(--c-text-secondary);font-style:italic">—</div>
 </div>
 <div style="text-align:right;flex-shrink:0">
 <div style="font-size:13px;font-weight:600">💧 <span id="plant-range">35-55%</span></div>
-<div style="font-size:11px;color:#666" id="plant-frequency">Every 7-10 days</div>
+<div style="font-size:11px;color:var(--c-text-secondary)" id="plant-frequency">Every 7-10 days</div>
 </div>
 </div>
 <!-- Expanded details (hidden by default) -->
 <div id="plant-details" class="plant-details">
-<div id="plant-extra-info" style="font-size:12px;color:#666;margin-bottom:8px"></div>
-<div id="plant-warning" style="padding:6px 10px;background:#ffebee;border-radius:6px;font-size:12px;color:#c62828;margin-bottom:8px;display:none"></div>
-<div id="plant-description" style="font-size:13px;color:#444;margin-bottom:12px;line-height:1.4"></div>
+<div id="plant-extra-info" style="font-size:12px;color:var(--c-text-secondary);margin-bottom:8px"></div>
+<div id="plant-warning" style="padding:6px 10px;background:var(--c-tox-bg);border-radius:var(--border-radius-md);font-size:12px;color:var(--c-tox-title);margin-bottom:8px;display:none"></div>
+<div id="plant-description" style="font-size:13px;color:var(--c-text-secondary);margin-bottom:12px;line-height:1.4"></div>
 <div class="detail-row">
 <div class="detail-item">💧 Watering: <span id="plant-watering-detail">Every 7-10 days</span></div>
 <div class="detail-item">🌡️ Temperature: <span id="plant-temperature">18-24°C</span></div>
 <div class="detail-item">💨 Humidity: <span id="plant-humidity">40-60%</span></div>
 </div>
 <div style="margin-top:12px">
-<a href="/identify" style="padding:8px 12px;background:#2c5f2d;color:#fff;border-radius:8px;font-size:12px;text-decoration:none">🌱 Change Plant</a>
+<a href="/identify" style="padding:8px 12px;background:var(--c-primary);color:var(--ob-on-primary);border-radius:var(--border-radius-lg);font-size:12px;text-decoration:none">🌱 Change Plant</a>
 </div>
 </div>
-</div><div class="card" data-k="j7"><h3>💧 Capacitive Sensor 1 (J7)</h3><div class="mono" style="font-size:14px;margin:8px 0" id="sensor-vals">ADC: —<br>Moisture: — %</div><div class="row"><button onclick="navigateTo('/calibration')">Calibrate Sensor</button></div></div><div class="card" data-k="j6"><h3>💧 Capacitive Sensor 2 (J6)</h3><div class="mono" style="font-size:14px;margin:8px 0" id="sensor2-vals">ADC: —<br>Moisture: — %</div><div class="row"><button onclick="navigateTo('/calibration')">Calibrate Sensor</button></div></div><div class="card" id="lvl-card" data-k="j8"><h3>🫙 Level Switch (J8)</h3><div class="mono" style="font-size:14px;margin:8px 0" id="lvl-vals">Signal: —<br>Level: —</div><div class="muted" style="font-size:11px" id="lvl-asof"></div><div class="row"><button id="lvl-read" onclick="lvlRead()">🔬 Read</button><button id="lvl-btn" onclick="navigateTo('/calibration#level')">Calibrate</button></div></div><div class="card" data-k="pump1"><h3>🚰 Pump 1 (J4)</h3><div style="display:flex;gap:12px"><div style="flex:1"><div class="row"><label>Duration:</label><input id="manual-duration" type="number" min="1" max="600" value="5" style="width:80px"><select id="manual-unit" style="padding:6px" onchange="updateManualLimit()"><option value="sec">seconds</option><option value="min">minutes</option></select><span id="manual-dose" class="muted" style="margin-left:8px;font-size:13px">≈ — ml</span></div><div class="row" style="margin-top:10px"><button id="btn-manual" onclick="manualWater()">Water Now</button><button id="btn-stop" onclick="stopPump()" style="background:#b00;color:#fff;border-color:#900" disabled>STOP</button></div><div id="pump-running" style="display:none;margin-top:12px;padding:10px;background:#e8f5e9;border-radius:8px;border:2px solid #2c5f2d"><div style="font-weight:600;color:#2c5f2d">💧 Pump Running</div><div class="mono" style="font-size:13px;margin-top:4px"><span id="pump-elapsed">0s</span> / <span id="pump-total">0s</span><span id="pump-remaining" style="margin-left:8px">(—)</span></div></div><div class="row" style="margin-top:12px"><button onclick="navigateTo('/calibration#pump')" style="font-size:12px;padding:6px 10px">Calibrate Pump</button></div><div class="muted" style="font-size:11px;margin-top:10px">⚡ DC 12V</div><div class="toggle-row lvl-row" id="lvl-row1" style="padding:8px 0 0;opacity:.45"><div style="font-size:13px">Dry-run protection</div><label class="toggle-switch"><input type="checkbox" id="lvl-p1" disabled onchange="lvlProtect(1,this.checked)"><span class="toggle-slider"></span></label></div></div><div style="display:flex;flex-direction:column;align-items:center;padding:8px 12px;background:#f5f5f5;border-radius:8px;min-width:50px"><div class="muted" style="font-size:11px;margin-bottom:4px">Speed</div><div class="mono" style="font-size:14px;font-weight:600;color:#2c5f2d" id="speed-display">—</div><input type="range" class="vertical" id="speed-slider" min="0" max="100" value="100" oninput="speedPreview(this.value)" onchange="setSpeed(this.value)" style="margin:8px 0"><div style="display:flex;flex-direction:column;font-size:10px;color:#666;text-align:center"><span>0</span></div></div></div></div><div class="card" data-k="pump2"><h3><span id="pump2-icon">🚰</span> <span id="pump2-title">Pump 2</span> (J5) <select id="pump2-type" onchange="pump2SetType(this.value)" style="font-size:14px;padding:6px 8px;margin-left:6px"><option value="None">Not connected</option><option>Pump</option><option>Valve</option><option>Fan</option><option>Humidifier</option><option>Heater</option><option>Lamp</option><option>Dryer</option><option>Other</option></select></h3><div id="pump2-body" style="display:flex;gap:12px"><div style="flex:1"><div class="row"><label>Duration:</label><input id="pump2-duration" type="number" min="1" max="600" value="5" style="width:80px"><select id="pump2-unit" style="padding:6px" onchange="pump2UpdateLimit()"><option value="sec">seconds</option><option value="min">minutes</option></select></div><div class="row" style="margin-top:10px"><button id="btn-pump2" onclick="pump2Water()">Run</button><button id="btn-pump2-stop" onclick="pump2Stop()" style="background:#b00;color:#fff;border-color:#900" disabled>STOP</button></div><div id="pump2-running" style="display:none;margin-top:12px;padding:10px;background:#fff3e0;border-radius:8px;border:2px solid #f57c00"><div style="font-weight:600;color:#e65100">⚡ Running</div><div class="mono" style="font-size:13px;margin-top:4px"><span id="pump2-remaining">—</span></div></div><div class="muted" style="font-size:11px;margin-top:10px">⚡ DC 12V</div><div class="toggle-row lvl-row" id="lvl-row2" style="padding:8px 0 0;opacity:.45"><div style="font-size:13px">Dry-run protection</div><label class="toggle-switch"><input type="checkbox" id="lvl-p2" disabled onchange="lvlProtect(2,this.checked)"><span class="toggle-slider"></span></label></div><div class="row" style="margin-top:10px"><button onclick="navigateTo('/calibration#pump2')" style="font-size:12px;padding:6px 10px">Calibrate</button></div></div><div style="display:flex;flex-direction:column;align-items:center;padding:8px 12px;background:#f5f5f5;border-radius:8px;min-width:50px"><div class="muted" style="font-size:11px;margin-bottom:4px">Speed</div><div class="mono" style="font-size:14px;font-weight:600;color:#2c5f2d" id="pump2-speed-display">—</div><input type="range" class="vertical" id="pump2-speed-slider" min="0" max="100" value="100" oninput="pump2SpeedPreview(this.value)" onchange="pump2SetSpeed(this.value)" style="margin:8px 0"><div style="font-size:10px;color:#666">0</div></div></div></div><div class="card" style="padding:12px"><h3 style="margin-top:0">System Status</h3><div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px"><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">State</div><div id="current-state" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Mode</div><div id="current-mode" style="font-size:14px">—</div></div><div style="flex:1;min-width:120px"><div class="muted" style="font-size:12px">Last Watering</div><div id="last-watering" data-k="last_watering" class="mono" style="font-size:14px">—</div></div></div><div id="sensor-status-details" style="display:none;border-top:1px solid #ddd;padding-top:12px;margin-top:4px"><div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px"><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Current Moisture</div><div id="status-current-moisture" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Target Range</div><div id="status-target-range" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:120px"><div class="muted" style="font-size:12px">Daily Water</div><div id="status-daily-water" class="mono" style="font-size:14px">—</div></div></div><div id="status-progress-row" style="display:none;margin-bottom:8px"><div class="muted" style="font-size:12px">Watering Progress</div><div id="status-watering-progress" class="mono" style="font-size:14px">—</div></div><div id="status-warning-row" style="display:none;padding:8px;background:#fff3cd;border-radius:8px;border:1px solid #ffc107"><div style="font-weight:600;color:#856404">⚠️ Warning</div><div id="status-warning-message" style="font-size:13px;color:#856404;margin-top:4px">—</div></div></div><div id="timer-status-details" style="display:none;border-top:1px solid #ddd;padding-top:12px;margin-top:4px"><div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px"><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Next Watering</div><div id="status-next-watering" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Schedules</div><div id="status-schedule-count" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:120px"><div class="muted" style="font-size:12px">Daily Water</div><div id="timer-daily-water" class="mono" style="font-size:14px">—</div></div></div><div id="timer-no-watering-today" style="display:none;padding:8px;background:#fff3e0;border-radius:8px;border:1px solid #ff9800;margin-bottom:8px"><span style="color:#e65100;font-size:13px">No watering in the next 24 h</span></div><div id="timer-watering-row" style="display:none;margin-bottom:8px"><div class="muted" style="font-size:12px">Watering Duration</div><div id="timer-watering-duration" class="mono" style="font-size:14px">—</div></div><div id="timer-warning-row" style="display:none;padding:8px;background:#fff3cd;border-radius:8px;border:1px solid #ffc107"><div style="font-weight:600;color:#856404">⚠️ Warning</div><div id="timer-warning-message" style="font-size:13px;color:#856404;margin-top:4px">—</div></div></div></div> <script>
+</div><div class="card" data-k="j7"><h3>💧 Capacitive Sensor 1 (J7)</h3><div class="mono" style="font-size:14px;margin:8px 0" id="sensor-vals">ADC: —<br>Moisture: — %</div><div class="row"><button onclick="navigateTo('/calibration')">Calibrate Sensor</button></div></div><div class="card" data-k="j6"><h3>💧 Capacitive Sensor 2 (J6)</h3><div class="mono" style="font-size:14px;margin:8px 0" id="sensor2-vals">ADC: —<br>Moisture: — %</div><div class="row"><button onclick="navigateTo('/calibration')">Calibrate Sensor</button></div></div><div class="card" id="lvl-card" data-k="j8"><h3>🫙 Level Switch (J8)</h3><div class="mono" style="font-size:14px;margin:8px 0" id="lvl-vals">Signal: —<br>Level: —</div><div class="muted" style="font-size:11px" id="lvl-asof"></div><div class="row"><button id="lvl-read" onclick="lvlRead()">🔬 Read</button><button id="lvl-btn" onclick="navigateTo('/calibration#level')">Calibrate</button></div></div><div class="card pump-card" data-k="pump1"><h3>🚰 Pump 1 (J4) <span class="volt-tag">⚡ DC 12V</span></h3><div class="pump-body"><div class="pump-controls"><div class="row"><label>Duration:</label><input id="manual-duration" type="number" min="1" max="600" value="5" style="width:80px"><select id="manual-unit" style="padding:6px" onchange="updateManualLimit()"><option value="sec">seconds</option><option value="min">minutes</option></select><span id="manual-dose" class="muted" style="margin-left:8px;font-size:13px">≈ — ml</span></div><div class="row" style="margin-top:10px"><button id="btn-manual" onclick="manualWater()">Water Now</button><button id="btn-stop" onclick="stopPump()" class="btn-danger" disabled>STOP</button></div><div id="pump-running" style="display:none;margin-top:12px;padding:10px;background:var(--ob-tint-panel);border-radius:var(--border-radius-md);border:2px solid var(--c-accent)"><div style="font-weight:600;color:var(--c-primary)">💧 Pump Running</div><div class="mono" style="font-size:13px;margin-top:4px"><span id="pump-elapsed">0s</span> / <span id="pump-total">0s</span><span id="pump-remaining" style="margin-left:8px">(—)</span></div></div><div class="row" style="margin-top:12px"><button onclick="navigateTo('/calibration#pump')" style="font-size:12px;padding:6px 10px">Calibrate Pump</button></div><div class="toggle-row lvl-row" id="lvl-row1" style="padding:8px 0 0;opacity:.45"><div style="font-size:13px">Dry-run protection</div><label class="toggle-switch"><input type="checkbox" id="lvl-p1" disabled onchange="lvlProtect(1,this.checked)"><span class="toggle-slider"></span></label></div></div><div class="speed-panel"><div class="muted speed-label">Speed</div><div class="mono speed-value" id="speed-display">—</div><input type="range" class="vertical" id="speed-slider" min="0" max="100" value="100" oninput="speedPreview(this.value)" onchange="setSpeed(this.value)"><div class="speed-zero"><span>0</span></div></div></div></div><div class="card pump-card" data-k="pump2"><h3><span id="pump2-icon">🚰</span> <span id="pump2-title">Pump 2</span> (J5) <select id="pump2-type" onchange="pump2SetType(this.value)"><option value="None">Not connected</option><option>Pump</option><option>Valve</option><option>Fan</option><option>Humidifier</option><option>Heater</option><option>Lamp</option><option>Dryer</option><option>Other</option></select> <span class="volt-tag">⚡ DC 12V</span></h3><div id="pump2-body" class="pump-body"><div class="pump-controls"><div class="row"><label>Duration:</label><input id="pump2-duration" type="number" min="1" max="600" value="5" style="width:80px"><select id="pump2-unit" style="padding:6px" onchange="pump2UpdateLimit()"><option value="sec">seconds</option><option value="min">minutes</option></select></div><div class="row" style="margin-top:10px"><button id="btn-pump2" onclick="pump2Water()">Run</button><button id="btn-pump2-stop" onclick="pump2Stop()" class="btn-danger" disabled>STOP</button></div><div id="pump2-running" class="notice notice-strong" style="display:none;margin-top:12px;padding:10px"><div style="font-weight:600;color:#e65100">⚡ Running</div><div class="mono" style="font-size:13px;margin-top:4px"><span id="pump2-remaining">—</span></div></div><div class="toggle-row lvl-row" id="lvl-row2" style="padding:8px 0 0;opacity:.45"><div style="font-size:13px">Dry-run protection</div><label class="toggle-switch"><input type="checkbox" id="lvl-p2" disabled onchange="lvlProtect(2,this.checked)"><span class="toggle-slider"></span></label></div><div class="row" style="margin-top:10px"><button onclick="navigateTo('/calibration#pump2')" style="font-size:12px;padding:6px 10px">Calibrate</button></div></div><div class="speed-panel"><div class="muted speed-label">Speed</div><div class="mono speed-value" id="pump2-speed-display">—</div><input type="range" class="vertical" id="pump2-speed-slider" min="0" max="100" value="100" oninput="pump2SpeedPreview(this.value)" onchange="pump2SetSpeed(this.value)"><div class="speed-zero">0</div></div></div></div><div class="card" style="padding:12px"><h3 style="margin-top:0">System Status</h3><div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px"><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">State</div><div id="current-state" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Mode</div><div id="current-mode" style="font-size:14px">—</div></div><div style="flex:1;min-width:120px"><div class="muted" style="font-size:12px">Last Watering</div><div id="last-watering" data-k="last_watering" class="mono" style="font-size:14px">—</div></div></div><div id="sensor-status-details" style="display:none;border-top:1px solid var(--c-border);padding-top:12px;margin-top:4px"><div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px"><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Current Moisture</div><div id="status-current-moisture" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Target Range</div><div id="status-target-range" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:120px"><div class="muted" style="font-size:12px">Daily Water</div><div id="status-daily-water" class="mono" style="font-size:14px">—</div></div></div><div id="status-progress-row" style="display:none;margin-bottom:8px"><div class="muted" style="font-size:12px">Watering Progress</div><div id="status-watering-progress" class="mono" style="font-size:14px">—</div></div><div id="status-warning-row" class="notice" style="display:none;padding:8px"><div class="notice-text" style="font-weight:600">⚠️ Warning</div><div id="status-warning-message" class="notice-text" style="font-size:13px;margin-top:4px">—</div></div></div><div id="timer-status-details" style="display:none;border-top:1px solid var(--c-border);padding-top:12px;margin-top:4px"><div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px"><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Next Watering</div><div id="status-next-watering" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:100px"><div class="muted" style="font-size:12px">Schedules</div><div id="status-schedule-count" class="mono" style="font-size:14px">—</div></div><div style="flex:1;min-width:120px"><div class="muted" style="font-size:12px">Daily Water</div><div id="timer-daily-water" class="mono" style="font-size:14px">—</div></div></div><div id="timer-no-watering-today" class="notice" style="display:none;padding:8px;margin-bottom:8px"><span style="color:#e65100;font-size:13px">No watering in the next 24 h</span></div><div id="timer-watering-row" style="display:none;margin-bottom:8px"><div class="muted" style="font-size:12px">Watering Duration</div><div id="timer-watering-duration" class="mono" style="font-size:14px">—</div></div><div id="timer-warning-row" class="notice" style="display:none;padding:8px"><div class="notice-text" style="font-weight:600">⚠️ Warning</div><div id="timer-warning-message" class="notice-text" style="font-size:13px;margin-top:4px">—</div></div></div></div> <script>
 // Admin nav link, sleep(), mapStateToDisplay(), navigateTo() - moved to common.js
 
 // Флаги для предотвращения рекурсии при программном изменении toggles
@@ -260,8 +308,8 @@ async function updateHeader(){
 
     // Connection
     const ct = document.getElementById('conn-text');
-    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = '#fff'; }
-    else { ct.textContent = 'Offline'; ct.style.color = '#999'; }
+    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = 'var(--conn-online)'; }
+    else { ct.textContent = 'Offline'; ct.style.color = 'var(--conn-offline)'; }
 
     // Header state
     const rawState = s.system_state?.state || '';
@@ -399,8 +447,8 @@ async function updateStatus(){
 
       // Disable manual button while pump is running
       manualBtn.disabled = true;
-      manualBtn.style.background = '#ccc';
-      manualBtn.style.borderColor = '#aaa';
+      manualBtn.style.background = 'var(--c-surface-alt)';
+      manualBtn.style.borderColor = 'var(--c-border)';
 
       // Only update from server data if no local countdown (prevents flicker)
       if (!localCountdownActive) {
@@ -510,7 +558,7 @@ async function manualWater(){
 
   btn.disabled = true;
   btn.textContent = 'Starting...';
-  btn.style.background = '#ccc';
+  btn.style.background = 'var(--c-surface-alt)';
 
   try {
     const r = await API.post('/pump?sec=' + sec);
@@ -578,7 +626,7 @@ function showSensorDisconnectedWarning() {
     // Create warning element if it doesn't exist
     warningEl = document.createElement('div');
     warningEl.id = 'sensor-disconnect-warning';
-    warningEl.style.cssText = 'margin-top:12px;padding:10px;background:#fff3e0;border-radius:8px;border:1px solid #f57c00;color:#e65100;font-size:13px';
+    warningEl.style.cssText = 'margin-top:12px;padding:10px;background:var(--ob-notice-bg);border-radius:var(--border-radius-md);border:1px solid var(--ob-notice-text);color:#e65100;font-size:13px';
     warningEl.innerHTML = '<b>⚠️ Sensor not connected!</b><br>Connect Capacitive Sensor 1 (J7) before enabling auto watering. ADC must be > 100.';
     // Insert before the "Before enabling" hint
     const sensorControl = document.getElementById('sensor-auto-control');
@@ -811,15 +859,15 @@ if (IS_CLOUD && DEVICE_ID) {
   // ERROR: Cloud mode requires device_id parameter
   document.body.innerHTML = `
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;text-align:center;padding:20px">
-      <h1 style="color:#b00">⚠️ Missing Device ID</h1>
-      <p style="font-size:16px;color:#666;max-width:500px">
+      <h1 style="color:var(--c-destructive)">⚠️ Missing Device ID</h1>
+      <p style="font-size:16px;color:var(--c-text-secondary);max-width:500px">
         This page requires a device ID parameter to work in cloud mode.<br>
         Please select a device from the fleet page.
       </p>
-      <a href="/fleet" style="display:inline-block;margin-top:20px;padding:12px 24px;background:#2c5f2d;color:#fff;text-decoration:none;border-radius:8px;font-weight:600">
+      <a href="/fleet" style="display:inline-block;margin-top:20px;padding:12px 24px;background:var(--c-primary);color:var(--ob-on-primary);text-decoration:none;border-radius:var(--border-radius-lg);font-weight:600">
         ← Go to Fleet
       </a>
-      <p style="margin-top:40px;font-size:13px;color:#999">
+      <p style="margin-top:40px;font-size:13px;color:var(--c-muted)">
         Expected URL format: home.html?device=Polivalka-A1B2C3
       </p>
     </div>
@@ -1271,7 +1319,7 @@ function pump2UpdateLimit(){const unit=document.getElementById('pump2-unit').val
   d.addEventListener('input', save); d.addEventListener('change', save); u.addEventListener('change', save);
 });
 let J5T=null;
-function pump2ApplyType(t){J5T=t||null;j5ShowName(t);/* one rule: device_parts.js */const ic=document.getElementById('pump2-icon');if(ic)ic.textContent=j5DisplayIcon(t);const el=document.getElementById('pump2-title');if(el)el.textContent=j5DisplayName(t);/* sub-plan D: Not connected → only the type stays; no Start, no Pump 2 timer */const nc=t==='None';const b=document.getElementById('pump2-body');if(b)b.style.display=nc?'none':'flex';/* E2 #5: the board drops the Pump 2 timer */if(nc){const c2=document.getElementById('p2t');if(c2)c2.checked=false;P2SEL='manual';}p2Render();const pn=document.getElementById('p2t-note');if(pn&&nc)pn.textContent=J5_NOT_CONNECTED;}
+function pump2ApplyType(t){J5T=t||null;j5ShowName(t);/* one rule: device_parts.js */const ic=document.getElementById('pump2-icon');if(ic)ic.textContent=j5DisplayIcon(t);const el=document.getElementById('pump2-title');if(el)el.textContent=j5DisplayName(t);/* sub-plan D: Not connected → only the type stays; no Start, no Pump 2 timer */const nc=t==='None';const b=document.getElementById('pump2-body');if(b)b.style.display=nc?'none':'';const vt=document.querySelector('[data-k="pump2"] .volt-tag');if(vt)vt.style.display=nc?'none':'';/* E2 #5: the board drops the Pump 2 timer */if(nc){const c2=document.getElementById('p2t');if(c2)c2.checked=false;P2SEL='manual';}p2Render();const pn=document.getElementById('p2t-note');if(pn&&nc)pn.textContent=J5_NOT_CONNECTED;}
 async function pump2SetType(v){try{await API.post('/pump2/type?value='+encodeURIComponent(v));pump2ApplyType(v);showToast('J5 type: '+v,'success');}catch(e){showToast('Type set failed','error');}}
 async function loadPump2Status(){try{const s=await API.get('/pump2/status');if(s.type){const sel=document.getElementById('pump2-type');if(sel&&sel.value!==s.type)sel.value=s.type;pump2ApplyType(s.type);}document.getElementById('pump2-speed-slider').disabled=typeof s.speed!=='number';if(typeof s.speed==='number'){const sl=document.getElementById('pump2-speed-slider');if(document.activeElement!==sl){sl.value=s.speed;document.getElementById('pump2-speed-display').textContent=s.speed+'%';}}const run=s.running===true;document.getElementById('pump2-running').style.display=run?'block':'none';document.getElementById('btn-pump2-stop').disabled=!run;const rb=document.getElementById('btn-pump2');if(rb)rb.disabled=run;if(run&&!window.pump2Watchdog)pump2StartWatchdog();}catch(e){}}
 loadPump2Status();
