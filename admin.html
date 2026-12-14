@@ -3714,11 +3714,45 @@ if (urlDeviceId) {
 // Init
 //: 10.12.2026: кто админ — ответ сервера (GET /user/role). Первый заход без сохранённого ответа: сначала спросить,
 //: потом решать — иначе владелец увидел бы «Access Denied».
-(async function () {
-  //: сохранённого ответа нет или он «нет» — переспросить: роль могли выдать (один запрос; «да» не переспрашиваем)
-  if (localStorage.getItem('user_email') && (!adminRoleKnown() || !isAdmin())) await refreshAdminRole();
-  if (checkAdminAccess()) _startAdmin();
-})();
+//: 14.12.2026: три исхода, не два. «Не удалось спросить» (сеть, сервер, вход не обновился — refreshAdminRole вернул
+//: null) — НЕ «вам нельзя»: владелец открывал пуш на телефоне при плохой сети и видел «Access Denied». Теперь
+//: страница сама переспрашивает (через 2, 5, 10 с), потом показывает «не удалось проверить» с кнопкой Retry.
+//: «Access Denied» — только по прямому ответу сервера «нет».
+const ACCESS_RETRY_MS = [2000, 5000, 10000];
+
+function _accessScreen(html) {
+  let el = document.getElementById('access-check');
+  if (!html) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'access-check';
+    el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:#fff;text-align:center;padding:24px';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = html;
+}
+
+async function adminAccessGate(wait) {
+  wait = wait || (ms => new Promise(r => setTimeout(r, ms)));
+  if (!localStorage.getItem('user_email')) { checkAdminAccess(); return 'login'; }
+  //: сохранённое «да» не переспрашиваем; сохранённое «нет» или его отсутствие — спросить сервер
+  if (adminRoleKnown() && isAdmin()) { _accessScreen(null); _startAdmin(); return 'admin'; }
+  for (let i = 0; i <= ACCESS_RETRY_MS.length; i++) {
+    if (i > 0) {
+      _accessScreen('<div><p style="font-size:18px">Checking access…</p></div>');
+      await wait(ACCESS_RETRY_MS[i - 1]);
+    }
+    const r = await refreshAdminRole();
+    if (r === true) { _accessScreen(null); _startAdmin(); return 'admin'; }
+    if (r === false) { _accessScreen(null); checkAdminAccess(); return 'denied'; }
+  }
+  _accessScreen('<div><p style="font-size:18px">Could not check access — no connection to the server.</p>'
+    + '<button id="access-retry" style="margin-top:12px;padding:10px 24px;font-size:16px;border-radius:8px;border:0;background:#4caf50;color:#fff;cursor:pointer">Retry</button></div>');
+  document.getElementById('access-retry').onclick = () => adminAccessGate(wait);
+  return 'unknown';
+}
+
+adminAccessGate();
 
 function _startAdmin() {
   // If came from device page, show cards immediately with "Loading..."

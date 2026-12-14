@@ -44,11 +44,66 @@ check('сервер сказал «нет» — не админ', isAdmin() === 
 
 const adapter = fs.readFileSync(path.join(ROOT, 'api-adapter.js'), 'utf8');
 check('выход стирает ответ сервера', /removeItem\('user_email'\);[\s\S]{0,120}removeItem\('admin_role'\)/.test(adapter));
-const admin = fs.readFileSync(path.join(ROOT, 'admin.html'), 'utf8');
-check('админка: без ответа сервера сначала спрашивает, потом решает',
-  /if \(localStorage\.getItem\('user_email'\) && \(!adminRoleKnown\(\) \|\| !isAdmin\(\)\)\) await refreshAdminRole\(\);\s*if \(checkAdminAccess\(\)\) _startAdmin\(\);/.test(admin));
 const common = fs.readFileSync(path.join(ROOT, 'common.js'), 'utf8');
 check('роль спрашивается у /user/role', common.includes('/user/role'));
 
-console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
-process.exit(bad ? 1 : 0);
+// 14.12.2026: запуск админки — три исхода. Ворота вырезаются из admin.html и идут в песочнице: документ подменён,
+// ответы сервера — по сценарию (true / false / null = «не удалось спросить»), ожидание — мгновенное.
+const admin = fs.readFileSync(path.join(ROOT, 'admin.html'), 'utf8');
+function вырезать(начало) {
+  const н = admin.indexOf(начало);
+  if (н < 0) throw new Error('нет в admin.html: ' + начало);
+  return admin.slice(н, admin.indexOf('\n}\n', н) + 2);
+}
+const ворота = [
+  admin.slice(admin.indexOf('const ACCESS_RETRY_MS'), admin.indexOf('\n', admin.indexOf('const ACCESS_RETRY_MS'))),
+  вырезать('function checkAdminAccess()'), вырезать('function _accessScreen('), вырезать('async function adminAccessGate(')
+].join('\n');
+
+async function прогон(ответы, сохранено) {
+  const склад = { user_email: 'boss@example.com' };
+  if (сохранено !== undefined) склад.admin_role = JSON.stringify({ email: 'boss@example.com', is_admin: сохранено });
+  const узлы = {};
+  const тело = { innerHTML: '', appendChild(у) { узлы[у.id] = у; } };
+  const с = {
+    localStorage: { getItem: k => (k in склад ? склад[k] : null), setItem: (k, v) => { склад[k] = String(v); } },
+    window: { location: { href: '' } }, document: { body: тело,
+      getElementById: id => узлы[id] || ([тело, ...Object.values(узлы)].some(у => String(у.innerHTML || '').includes('id="' + id + '"'))
+        ? { set onclick(f) { с.повтор = f; } } : null),
+      createElement: () => ({ style: {}, set id(v) { this._id = v; }, get id() { return this._id; },
+                              remove() { delete узлы[this._id]; } }) },
+    стартов: 0, вопросов: 0, повтор: null,
+    _startAdmin() { с.стартов++; },
+    isAdmin() { try { const r = JSON.parse(склад.admin_role || 'null'); return !!(r && r.is_admin); } catch (e) { return false; } },
+    adminRoleKnown() { return 'admin_role' in склад; },
+    async refreshAdminRole() {
+      const r = ответы[Math.min(с.вопросов++, ответы.length - 1)];
+      if (r !== null) склад.admin_role = JSON.stringify({ email: 'boss@example.com', is_admin: r });
+      return r;
+    },
+  };
+  vm.createContext(с);
+  vm.runInContext(ворота, с);
+  const итог = await vm.runInContext('adminAccessGate(() => Promise.resolve())', с);
+  const экран = (узлы['access-check'] || {}).innerHTML || '';
+  return { итог, с, экран, тело: тело.innerHTML };
+}
+
+(async () => {
+  let р = await прогон([null]);
+  check('сервер не ответил ни разу — НЕ «Access Denied»', р.итог === 'unknown' && !р.тело.includes('Access Denied'), р.итог);
+  check('сервер не ответил — повторы 2/5/10 с, всего 4 вопроса', р.с.вопросов === 4, String(р.с.вопросов));
+  check('сервер не ответил — «Could not check access» и кнопка Retry',
+    р.экран.includes('Could not check access') && р.экран.includes('Retry'));
+  р = await прогон([null, null, true]);
+  check('ответил «да» с третьей попытки — админка открылась', р.итог === 'admin' && р.с.стартов === 1);
+  р = await прогон([false]);
+  check('сервер сказал «нет» — «Access Denied»', р.итог === 'denied' && р.тело.includes('Access Denied'));
+  р = await прогон([null], false);
+  check('сохранено «нет», сервер молчит — НЕ «Access Denied» (не проверено сейчас)', р.итог === 'unknown');
+  р = await прогон([null], true);
+  check('сохранено «да» — сервер не спрашиваем, админка открыта', р.итог === 'admin' && р.с.вопросов === 0);
+
+  console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
+  process.exit(bad ? 1 : 0);
+})();
