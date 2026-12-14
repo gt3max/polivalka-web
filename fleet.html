@@ -1745,14 +1745,14 @@ async function toggleAutomation(deviceId, enable) {
 }
 
 // The running button (owner 14.12.2026, was "<s> s = <ml> ml" since sub-plan C): a countdown to the automatic stop,
-// "<left> s left", and for Pump 1 the water poured so far, "· <ml> ml" — seconds so far × the board's own flow
+// "<left> s" (no word "left" — owner), and for Pump 1 the water poured so far, "· <ml> ml" — seconds so far × the board's own flow
 // (fleetFlow: speed and calibration included, the Device page's dose formula); flow unknown (Pump 2 (J5) has none in
 // Fleet's data, or an old board) → the countdown alone.
 function pumpRunText(deviceId, pump, elapsed) {
   const d = pump === 1 ? (allDevices.find(x => x.device_id === deviceId) || {}) : null;
   const flow = d ? fleetFlow(d) : null;
   const left = Math.max(0, maxWateringTime - elapsed);
-  return left + ' s left' + (typeof flow === 'number' && flow > 0 ? ' · ' + Math.round(elapsed * flow) + ' ml' : '');
+  return left + ' s' + (typeof flow === 'number' && flow > 0 ? ' · ' + Math.round(elapsed * flow) + ' ml' : '');
 }
 
 function updatePumpButton(deviceId, isRunning, elapsed = 0, total = maxWateringTime, pump = 1) {
