@@ -40,11 +40,15 @@
   --ob-notice-bg: #F6EDE3;
   --ob-notice-text: #8A4526;
   --ob-on-primary: #F5F2E8;
+  --ob-primary: #2C5540;
+  --ob-radius-pill: 999px;
   --ob-surface-shadow: 0px 10px 24px rgba(30,66,48,0.10);
   --ob-tint-panel: #E3F0DC;
   --spacing-lg: 16px;
   --spacing-md: 12px;
+  --spacing-sm: 8px;
   --spacing-xl: 20px;
+  --spacing-xs: 4px;
 }
 body{font-family:'Outfit',system-ui,sans-serif;background:var(--c-background);color:var(--c-text)}
 .ic{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;margin-right:.15em;flex-shrink:0;pointer-events:none}
