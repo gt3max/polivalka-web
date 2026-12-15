@@ -13,6 +13,7 @@
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
 <script src="common.js?v=f8f420ec"></script>
+<script src="vision-web.js?v=8cc2a96b"></script>
 <meta charset="utf-8"/>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -973,6 +974,19 @@ async function identifyPlant() {
     const imageFile = selectedFiles[0];
     const base64Image = await fileToBase64(imageFile);
 
+    // The Vision voice, as the app computes it on the phone: the same pack and photo preparation, in the browser
+    // (vision-web.js, contract 78). Not available → identification goes on without it, as before.
+    const loadingText = document.getElementById('loading-text');
+    const vision = window.VisionWeb ? await VisionWeb.identify(base64Image, () => {
+      if (loadingText) loadingText.textContent = 'Loading plant model (once, 130 MB)...';
+    }) : null;
+    if (loadingText) loadingText.textContent = 'Analyzing your plant...';
+    const body = { image: base64Image };
+    if (vision && vision.predictions.length) {
+      body.on_device_predictions = vision.predictions;
+      body.vision_pack_version = vision.packVersion;
+    }
+
     // Same identifier as the app, with the person's login: the server counts by their tier, not as anonymous
     // (contract 78). fetchGlobal adds the token and refreshes an expired one.
     const response = await API.fetchGlobal('/plants/identify', {
@@ -980,7 +994,7 @@ async function identifyPlant() {
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ image: base64Image })
+      body: JSON.stringify(body)
     });
 
     const data = await response.json();
