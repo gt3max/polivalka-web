@@ -1,25 +1,43 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Timer</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="icons.js?v=25093c0b"></script>
+<link rel="stylesheet" href="theme.css?v=6119dde6">
 <style>
-    body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
+    /* Maria's look (documentation/design/toolkit; theme.css = her palette, sizes, font) — as Device (14.12). Colours of
+       values the board shows too (mode badge, "Maximum reached", an unsynced clock) stay until the board batch. */
+    :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
+    body{margin:0;padding:0;max-width:100%}
     .top{position:sticky;top:0;z-index:1000}
-    .header{background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .header h1{margin:0;font-size:18px}
+    .header{background:var(--c-background);color:var(--c-text);border-bottom:1px solid var(--c-border);padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .header h1{margin:0;font-size:18px;color:var(--c-heading);font-weight:600}
+    .header .ic-sprout{color:var(--c-accent-light)}
     .header-info{font-size:12px;text-align:right;line-height:1.3}
-    .nav{background:#f0f0f0;padding:5px 8px;display:flex;gap:2px;border-bottom:1px solid #ddd;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-    .nav a{text-decoration:none;color:#333;padding:6px 8px;border-radius:6px;font-size:14px;flex-shrink:0}
-    .nav a.active{background:#2c5f2d;color:#fff}
-    .nav a:hover{background:#ddd}
+    .nav{background:var(--c-background);padding:8px 18px;display:flex;gap:4px;border-bottom:1px solid var(--c-border);overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+    .nav a{text-decoration:none;color:var(--c-text-secondary);font-weight:500;letter-spacing:-.2px;padding:7px 12px;border-radius:var(--border-radius-md);font-size:14px;flex-shrink:0}
+    .nav a:hover{background:var(--c-surface-alt)}
+    .nav a.active{background:var(--c-surface);color:var(--c-text);font-weight:700;box-shadow:var(--ob-surface-shadow);border:1px solid var(--c-border)}
+    .nav a.nav-plant{background:var(--c-surface-alt);color:var(--c-accent)}
     .container{padding:18px;max-width:760px}
-    .card{border:1px solid #ddd;padding:16px;border-radius:12px;margin:12px 0}
+    .card{background:var(--c-surface);border:1px solid var(--c-border);padding:14px;border-radius:var(--border-radius-lg);margin:10px 0}
+    .card h3,.modal-content h3{margin:0 0 8px;color:var(--c-heading);font-weight:600;letter-spacing:-.2px}
+    a{color:var(--c-primary)}
     .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
     .mono{font-family:ui-monospace,monospace}
-    button{padding:8px 12px;border-radius:8px;border:1px solid #888;background:#fafafa;cursor:pointer}
+    button{font-family:inherit;padding:8px 14px;border-radius:var(--border-radius-lg);border:1px solid var(--c-border);background:var(--c-surface);color:var(--c-text);cursor:pointer;font-weight:500}
+    button:hover{background:var(--c-surface-alt)}
     button:disabled{opacity:0.5;cursor:not-allowed}
-    button.danger{background:#ffebee;border-color:#c62828;color:#c62828}
-    button.primary{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
-    input,select{padding:6px 10px;border:1px solid #ccc;border-radius:8px}
-    .muted{color:#666;font-size:14px}
+    /* her main button: primary fill, on-primary text; her destructive for Delete */
+    button.primary{background:var(--c-primary);color:var(--ob-on-primary);border-color:var(--c-primary);font-weight:600}
+    button.primary:hover{background:var(--c-primary)}
+    button.danger{background:var(--c-surface);border-color:var(--c-destructive);color:var(--c-destructive)}
+    button.danger:hover{background:var(--c-surface-alt)}
+    input:not([type=checkbox]),select{font-family:inherit;background:var(--c-surface);color:var(--c-text);border:1px solid var(--c-border);border-radius:var(--border-radius-md);padding:8px 12px}
+    /* focus: her primary as a ring, the size stays (Fable 14.12 #3) */
+    input:focus,select:focus{outline:none;border-color:var(--c-primary);box-shadow:0 0 0 1px var(--c-primary)}
+    label{color:var(--c-text-secondary);font-size:13px;font-weight:600}
+    /* the window's "Enabled" box: her primary instead of the browser's blue */
+    input[type=checkbox]{accent-color:var(--c-primary);width:18px;height:18px;vertical-align:-4px;margin:0 6px 0 0;cursor:pointer}
+    .muted{color:var(--c-text-secondary);font-size:14px}
     .danger{color:#b00}
     .ok{color:#0a0}
     .status-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:600}
@@ -27,25 +45,47 @@
     .status-sensor{background:#fff3e0;color:#f57c00}
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
-    .schedule-item{border:1px solid #e0e0e0;padding:12px;border-radius:8px;margin:8px 0;background:#fafafa}
+    /* a schedule: her tinted panel inside the card; the time in her heading colour */
+    .schedule-item{border:0;padding:12px 14px;border-radius:var(--border-radius-md);margin:8px 0;background:var(--c-surface-alt)}
     .schedule-item.disabled{opacity:0.6}
-    .schedule-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-    .schedule-time{font-size:20px;font-weight:600}
-    .schedule-days{margin:6px 0;font-size:14px}
-    .day-btn{display:inline-block;width:32px;height:32px;line-height:32px;text-align:center;border:1px solid #ccc;border-radius:50%;margin:2px;cursor:pointer;background:#fff}
-    .day-btn.active{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
-    .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center}
+    .schedule-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap}
+    .schedule-time{font-size:20px;font-weight:600;color:var(--c-heading);letter-spacing:-.2px}
+    .schedule-days{margin:4px 0 0;font-size:14px}
+    /* which output this schedule waters (owner 15.12: plainly, not a grey tail) — her pill; Pump 1 in her primary,
+       the J5 part in her accent, so the two read apart at a glance */
+    /* the row wraps instead of pushing the page sideways; a long J5 name ends in "…" (Fable 15.12 #2) */
+    .schedule-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+    .schedule-main .muted{white-space:nowrap}
+    .out-chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;border-radius:var(--border-radius-full);padding:4px 11px;font-size:13px;font-weight:700;letter-spacing:-.1px;background:var(--c-surface);border:1px solid var(--c-border);white-space:nowrap}
+    .out-chip.out-1{color:var(--c-primary)}
+    .out-chip.out-2{color:var(--c-accent);border-color:var(--c-accent)}
+    /* days: round chips, the picked ones in her primary */
+    .day-btn{display:inline-block;width:34px;height:34px;line-height:34px;text-align:center;border:1px solid var(--c-border);border-radius:50%;margin:2px;cursor:pointer;background:var(--c-surface);color:var(--c-text);font-weight:600;font-size:13px}
+    .day-btn.active{background:var(--c-primary);color:var(--ob-on-primary);border-color:var(--c-primary)}
+    /* the window: her landing's waitlist window — forest dim blurred behind, a rounded card (kit/landing.css .wl-backdrop) */
+    .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15, 30, 12, 0.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:1000;align-items:center;justify-content:center}
     .modal.show{display:flex}
-    .modal-content{background:#fff;padding:20px;border-radius:12px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto}
+    .modal-content{background:var(--c-surface);padding:20px;border-radius:var(--border-radius-xl);max-width:500px;width:90%;max-height:80vh;overflow-y:auto;box-shadow:var(--landing-shadow-heavy)}
+    /* switch: track muted, on = her accent */
     .toggle-switch{position:relative;display:inline-block;width:51px;height:31px;flex-shrink:0}
     .toggle-switch input{opacity:0;width:0;height:0}
-    .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#ccc;border-radius:31px;transition:0.3s}
-    .toggle-slider:before{position:absolute;content:"";height:27px;width:27px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:0.3s}
-    input:checked+.toggle-slider{background:#34c759}
+    .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--c-muted);border-radius:31px;transition:0.3s}
+    .toggle-slider:before{position:absolute;content:"";height:27px;width:27px;left:2px;bottom:2px;background:var(--c-surface);border-radius:50%;transition:0.3s}
+    input:checked+.toggle-slider{background:var(--c-accent-light)}
     input:checked+.toggle-slider:before{transform:translateX(20px)}
+    /* keyboard focus on a switch shows on its track — the real box is invisible (Fable 15.12 #3) */
+    .toggle-switch input:focus-visible+.toggle-slider{box-shadow:0 0 0 2px var(--c-surface),0 0 0 4px var(--c-primary)}
     .no-transition .toggle-slider,.no-transition .toggle-slider:before{transition:none!important}
-  </style>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer" class="active">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container"><div class="card"><h3>Timer Mode</h3><p class="muted">Water on a schedule. Up to 8 schedules for each output: Pump 1 (J4) runs them in Timer mode, <span class="p2-name">Pump 2</span> (J5) when its Timer switch on the Device page is on.</p><div class="row"><button id="add-schedule-btn" class="primary" onclick="showModalWithCheck()">+ Add Schedule</button><span id="schedule-limit-info" class="muted" style="margin-left:8px"></span></div></div><div class="card"><h3>Active Schedules <span id="schedule-count" class="muted" style="font-weight:400;font-size:14px"></span></h3><div id="schedules-list"><div class="muted">No schedules configured. Click "+ Add Schedule" to create one.</div></div><div id="p1-off-note" class="muted" style="display:none;font-size:12px;margin-top:6px">Pump 1 (J4) Timer is off: its schedules wait until you switch Timer on (Device page, Timer card).</div><div id="p2-off-note" class="muted" style="display:none;font-size:12px;margin-top:6px"><span class="p2-name">Pump 2</span> (J5) timer is off: its schedules wait until you switch it on (Device page, Timer card).</div></div></div><div id="modal" class="modal"><div class="modal-content"><h3 id="modal-title">Add Schedule</h3><div id="output-row" style="margin:12px 0;display:none"><label>Output</label><br><select id="edit-output" style="font-size:16px;padding:6px"><option value="1">Pump 1 (J4)</option><option value="2" id="out2-opt">Pump 2 (J5)</option></select></div><div style="margin:12px 0"><label>Time</label><br><span id="edit-time"></span></div><div style="margin:12px 0"><label>Days</label><br><div id="days-selector" style="margin-top:8px"><span class="day-btn" data-day="1">M</span><span class="day-btn" data-day="2">T</span><span class="day-btn" data-day="3">W</span><span class="day-btn" data-day="4">T</span><span class="day-btn" data-day="5">F</span><span class="day-btn" data-day="6">S</span><span class="day-btn" data-day="7">S</span></div><button onclick="selectAllDays()" style="margin-top:8px;font-size:12px">Every day</button><button onclick="selectWeekdays()" style="margin-top:8px;font-size:12px">Weekdays</button></div><div style="margin:12px 0"><label>Duration</label><br><input id="edit-duration" type="number" min="1" max="600" value="30" style="width:100px;text-align:left;font-size:16px"><select id="edit-unit" style="width:100px" onchange="updateDurationLimit()"><option value="sec">seconds</option><option value="min">minutes</option></select><div id="duration-hint" class="muted" style="font-size:11px;margin-top:4px">Max: 10 minutes (600 sec)</div></div><div style="margin:12px 0"><label><input id="edit-enabled" type="checkbox" checked>
+    /* phones: a little denser, as Device */
+    @media (max-width:700px){
+      .container{padding:10px}
+      .card{margin:8px 0;padding:12px}
+      .schedule-time{font-size:18px}
+    }
+</style> <!-- her dynamic layer after the page's own style: it must win equal rules (Fable 15.12 #2) -->
+<link rel="stylesheet" href="motion.css?v=62e525e6">
+<script src="motion.js?v=042da476"></script>
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer" class="active">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container"><div class="card"><h3>Timer Mode</h3><p class="muted">Water on a schedule. Up to 8 schedules for each output: Pump 1 (J4) runs them in Timer mode, <span class="p2-name">Pump 2</span> (J5) when its Timer switch on the Device page is on.</p><div class="row"><button id="add-schedule-btn" class="primary" onclick="showModalWithCheck()">+ Add Schedule</button><span id="schedule-limit-info" class="muted" style="margin-left:8px"></span></div></div><div class="card"><h3>Schedules</h3><div id="schedule-count" class="muted" style="font-size:13px;margin:-4px 0 6px"></div><div id="schedules-list"><div class="muted">No schedules configured. Click "+ Add Schedule" to create one.</div></div><div id="p1-off-note" class="muted" style="display:none;font-size:12px;margin-top:6px">Pump 1 (J4) Timer is off: its schedules wait until you switch Timer on (Device page, Timer card).</div><div id="p2-off-note" class="muted" style="display:none;font-size:12px;margin-top:6px"><span class="p2-name">Pump 2</span> (J5) timer is off: its schedules wait until you switch it on (Device page, Timer card).</div></div></div><div id="modal" class="modal"><div class="modal-content"><h3 id="modal-title">Add Schedule</h3><div id="output-row" style="margin:12px 0;display:none"><label>Output</label><br><select id="edit-output" style="font-size:16px;padding:6px"><option value="1">Pump 1 (J4)</option><option value="2" id="out2-opt">Pump 2 (J5)</option></select></div><div style="margin:12px 0"><label>Time</label><br><span id="edit-time"></span></div><div style="margin:12px 0"><label>Days</label><br><div id="days-selector" style="margin-top:8px"><span class="day-btn" data-day="1">M</span><span class="day-btn" data-day="2">T</span><span class="day-btn" data-day="3">W</span><span class="day-btn" data-day="4">T</span><span class="day-btn" data-day="5">F</span><span class="day-btn" data-day="6">S</span><span class="day-btn" data-day="7">S</span></div><button onclick="selectAllDays()" style="margin-top:8px;font-size:12px">Every day</button><button onclick="selectWeekdays()" style="margin-top:8px;font-size:12px">Weekdays</button></div><div style="margin:12px 0"><label>Duration</label><br><input id="edit-duration" type="number" min="1" max="600" value="30" style="width:100px;text-align:left;font-size:16px"><select id="edit-unit" style="width:100px" onchange="updateDurationLimit()"><option value="sec">seconds</option><option value="min">minutes</option></select><div id="duration-hint" class="muted" style="font-size:11px;margin-top:4px">Max: 10 minutes (600 sec)</div></div><div style="margin:12px 0"><label><input id="edit-enabled" type="checkbox" checked>
 Enabled
 </label></div><div class="row" style="margin-top:16px"><button class="primary" onclick="saveSchedule()">Save</button><button onclick="closeModal()">Cancel</button></div></div></div>
 <script src="api-adapter.js?v=eb558260"></script>
@@ -62,7 +102,11 @@ async function loadJ5Type(){ try { const s = await API.get('/pump2/status');   /
   J5T = s.type || null; } catch(e) {}
   J5T_READ = true;
   j5ShowName(J5T); const o = document.getElementById('out2-opt');
-  if (o) { o.textContent = J5T === 'None' ? J5_NOT_CONNECTED : outName(2); o.disabled = J5T === 'None'; } }   // sub-plan D
+  if (o) { o.textContent = J5T === 'None' ? J5_NOT_CONNECTED : outName(2); o.disabled = J5T === 'None'; }   // sub-plan D
+  // Fable 15.12 #1: J5 turned "not connected" while the add window was open on it (re-read on return to the tab) →
+  // the choice goes back to Pump 1; an edit stays on its own output (the select is locked then)
+  const sel = document.getElementById('edit-output');
+  if (sel && J5T === 'None' && !sel.disabled && sel.value === '2') sel.value = '1'; }
 // Firmware 1.1.6+ pushes pump2_timer with its timer config; the cloud returns it with the schedules.
 // No field → older firmware (or not sent yet) → the Pump 2 option stays hidden. No command on page view.
 const P2 = {cap: false, on: null};
@@ -85,9 +129,11 @@ async function loadSchedules(){
     const n1 = scheds.filter(s => outOf(s) === 1).length, n2 = scheds.filter(s => outOf(s) === 2).length;
     const maxSchedules = 8;
 
-    // Update counter (8 per output)
+    // Update counter (8 per output); a part never breaks inside ("0 / of 8" on a phone)
+    const nb = t => String(t).replace(/ /g, '\u00a0');
     document.getElementById('schedule-count').textContent = P2.cap
-      ? `(Pump 1: ${n1}/${maxSchedules} · ${j5DisplayName(J5T)}: ${n2}/${maxSchedules})` : `(${n1}/${maxSchedules})`;
+      ? `Up to ${maxSchedules} for each output — ${nb('Pump 1 (J4): ' + n1 + ' of ' + maxSchedules)} · ${nb(j5DisplayName(J5T) + ' (J5): ' + n2 + ' of ' + maxSchedules)}`
+      : `Up to ${maxSchedules} schedules — ${nb(n1 + ' of ' + maxSchedules + ' used')}`;   // owner 15.12: say the limit plainly
     document.getElementById('p2-off-note').style.display = (n2 > 0 && P2.on === false) ? 'block' : 'none';
     P1N = n1; p1Note();
 
@@ -117,13 +163,14 @@ async function loadSchedules(){
       return `
         <div class="schedule-item ${s.enabled?'':'disabled'}">
           <div class="schedule-header">
-            <div style="display:flex;align-items:center;gap:10px">
+            <div class="schedule-main">
               <label class="toggle-switch no-transition">
                 <input type="checkbox" ${s.enabled?'checked':''} onchange="toggleSchedule(${Number(s.id)}, this.checked, ${Number(out)})">
                 <span class="toggle-slider"></span>
               </label>
               <span class="schedule-time">${escapeHtml(s.time)}</span>
-              <span class="muted">• ${escapeHtml(durationText)}${P2.cap ? ' · ' + escapeHtml(outName(out)) : ''}</span>
+              <span class="out-chip out-${Number(out)}">${escapeHtml(outName(out))}</span>
+              <span class="muted">${escapeHtml(durationText)}</span>
             </div>
             <div class="row">
               <button onclick="editSchedule(${Number(s.id)}, ${Number(out)})">Edit</button>
@@ -466,8 +513,8 @@ async function updateHeader(){
 
     // Connection
     const ct = document.getElementById('conn-text');
-    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = '#fff'; }
-    else { ct.textContent = 'Offline'; ct.style.color = '#999'; }
+    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = 'var(--conn-online)'; }
+    else { ct.textContent = 'Offline'; ct.style.color = 'var(--conn-offline)'; }
 
     // Header state
     const rawState = s.system_state?.state || '';
@@ -503,7 +550,7 @@ function stopPolling() {
 // Visibility: pause polling when tab hidden (saves API costs)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { stopPolling(); }
-  else { updateHeader(); loadSchedules(); startPolling(); }
+  else { J5T_READ = false; updateHeader(); loadSchedules(); startPolling(); }   // J5's type may have changed meanwhile (Device page)
 });
 
 // Cloud mode: show device ID immediately

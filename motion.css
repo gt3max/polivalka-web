@@ -24,7 +24,7 @@ button, .device-row, .plant-row, .device-card, .stat-card, .view-toggle button, 
   .device-row:hover { box-shadow: var(--ob-surface-shadow); }
 }
 /* only buttons sink: a row or card that shrank under the cursor lost a click near its edge (Fable 15.12 #1) */
-button:active { transform: scale(0.97); }
+button:not(:disabled):active { transform: scale(0.97); }   /* a disabled button does not pretend to work (Fable 15.12 Timer #4) */
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
   outline: none; box-shadow: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--c-primary);
 }
