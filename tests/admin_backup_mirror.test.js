@@ -9,7 +9,10 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
 const info = fs.readFileSync(path.join(__dirname, '..', 'admin-info.js'), 'utf8');
-const BEFORE = process.env.ADMIN_BEFORE || '/private/tmp/claude-501/s/778651178924/scratchpad/admin_before_rows.html';
+// The reference is admin.html BEFORE the change (commit 3e3438b, parent of 3dbe2fb), taken from git history — never
+// from a session temp folder (15.12: that folder was gone, the test failed and blocked every site commit).
+const BEFORE_SRC = process.env.ADMIN_BEFORE ? fs.readFileSync(process.env.ADMIN_BEFORE, 'utf8')
+  : require('child_process').execFileSync('git', ['show', '3e3438b:admin.html'], { cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 let ok = 0, bad = 0;
 const check = (n, c, i) => { if (c) { ok++; console.log('  ✅ ' + n); } else { bad++; console.log('  ❌ ' + n + (i ? ' — ' + i : '')); } };
 
@@ -36,7 +39,7 @@ const jobs = [
   { name: 'ssk-on-mount', label: 'SSK copy', trouble: 'offline', hours_ago: 10, numbers: {}, rank: 3 },
   { name: 'old-job', label: 'off job', off: '2026-11-01', numbers: {}, rank: 4 },
 ];
-const старая = панель(fs.readFileSync(BEFORE, 'utf8')), новая = панель(html);
+const старая = панель(BEFORE_SRC), новая = панель(html);
 
 const без = { jobs, updated_at: iso(2) };
 const s0 = старая(без), n0 = новая(без);
