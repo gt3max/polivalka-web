@@ -35,6 +35,7 @@
   --ob-motion-d-panel: 260ms;
   --ob-motion-d-rule: 200ms;
   --ob-motion-d-screen: 340ms;
+  --ob-motion-d-success: 300ms;
   --ob-motion-d-tile: 260ms;
   --ob-motion-enter: cubic-bezier(0.2, 0.9, 0.2, 1);
   --ob-notice-bg: #F6EDE3;
