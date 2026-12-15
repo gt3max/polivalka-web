@@ -526,6 +526,12 @@ async function updateStatus(){
 
     // Mode cards (owner 02.12, variant A): both shown; the other mode's switch is off (skip while a change is pending)
     if (!modeProtected) modeCardsOther(mode);
+    // Pair 1's switch in the same paint as its mode icon (owner 15.12: it used to wait ~3 s for the controller answer,
+    // showing a running automation as off). The server's one rule (automation_on) — the same as the controller answers
+    // and Fleet. Not while the mode is changing (Fable plan review 15.12 #2) or that mode's own command is pending.
+    const p1On = s.system_state?.controller_enabled;
+    if (!modeProtected && typeof p1On === 'boolean' && (mode === 'timer' || mode === 'sensor')
+        && Date.now() >= (mode === 'sensor' ? sensorCommandPendingUntil : timerCommandPendingUntil)) setModeToggle(mode, p1On);
   } catch(e) {
     // Suppress noisy network errors (ERR_INTERNET_DISCONNECTED, Failed to fetch)
     if (!e.message?.includes('fetch')) {
