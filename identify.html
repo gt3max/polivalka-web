@@ -973,8 +973,9 @@ async function identifyPlant() {
     const imageFile = selectedFiles[0];
     const base64Image = await fileToBase64(imageFile);
 
-    // Call our secure API (keys are server-side)
-    const response = await fetch(`${CONFIG.apiUrl}/plants/identify`, {
+    // Same identifier as the app, with the person's login: the server counts by their tier, not as anonymous
+    // (contract 78). fetchGlobal adds the token and refreshes an expired one.
+    const response = await API.fetchGlobal('/plants/identify', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

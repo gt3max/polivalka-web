@@ -26,7 +26,7 @@ const TOKENS = {
 const FROZEN = {
   'identify.html': {"'Standard'": 4, "'standard'": 1, '|| 35': 3, '|| 55': 3, 'Every 7-10 days': 3, '18-24°C': 3,
                     '40-60%': 3, "'Unknown'": 1, 'Bright indirect light': 3, 'PlantNet.org': 1,
-                    'sensor_preset_set': 1, 'sensor_set': 1, 'identify without login token': 1},
+                    'sensor_preset_set': 1, 'sensor_set': 1},
   'home.html': {'35-55%': 1, 'Every 7-10 days': 2, '18-24°C': 1, '40-60%': 1},
   'admin.html': {"plant.preset || 'Standard'": 1, "plant.scientific || 'Unknown'": 1},
 };
@@ -39,7 +39,8 @@ function count(text, file) {
   }
   if (file === 'identify.html') {
     // The request to /plants/identify must send the login: getAuthHeaders inside the same fetch(...) call.
-    const calls = text.match(/fetch\([^;]*?\/plants\/identify[`'"][\s\S]*?\}\s*\)/g) || [];
+    // API.fetchGlobal adds it itself; a bare fetch(...) must carry it explicitly.
+    const calls = text.match(/\bfetch\([^;]*?\/plants\/identify[`'"][\s\S]*?\}\s*\)/g) || [];
     const bare = calls.filter(c => !c.includes('getAuthHeaders')).length;
     if (bare) found['identify without login token'] = bare;
   }
@@ -63,7 +64,8 @@ for (const file of Object.keys(TOKENS)) {
 const dirty = "x || 35 'Standard' fetch(`${a}/plants/identify`, { method: 'POST', headers: {} })";
 const d = count(dirty, 'identify.html');
 if (!d['|| 35'] || !d["'Standard'"] || !d['identify without login token']) { console.log('  ❌ detector blind'); bad++; }
-const clean = count("fetch(`${a}/plants/identify`, { method: 'POST', headers: API.getAuthHeaders() })", 'identify.html');
+const clean = count("fetch(`${a}/plants/identify`, { method: 'POST', headers: API.getAuthHeaders() }) "
+                  + "API.fetchGlobal('/plants/identify', { method: 'POST', body: x })", 'identify.html');
 if (Object.keys(clean).length) { console.log('  ❌ detector fires on clean code: ' + JSON.stringify(clean)); bad++; }
 
 if (bad) process.exit(1);
