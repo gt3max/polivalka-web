@@ -1,57 +1,43 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Sensor Mode</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="api-adapter.js?v=eb558260"></script>
-<script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=f8f420ec"></script>
+<script src="icons.js?v=7e1ac461"></script>
+<link rel="stylesheet" href="theme.css?v=77a0dd4d">
+<!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
+     her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
+<link rel="stylesheet" href="ui.css?v=bbb0379b">
 <style>
-    body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
-    .top{position:sticky;top:0;z-index:1000}
-    .header{background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .header h1{margin:0;font-size:18px}
-    .header-info{font-size:12px;text-align:right;line-height:1.3}
-    .nav{background:#f0f0f0;padding:5px 8px;display:flex;gap:2px;border-bottom:1px solid #ddd;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-    .nav a{text-decoration:none;color:#333;padding:6px 8px;border-radius:6px;font-size:14px;flex-shrink:0}
-    .nav a.active{background:#2c5f2d;color:#fff}
-    .nav a:hover{background:#ddd}
-    .container{padding:18px;max-width:760px}
-    .card{border:1px solid #ddd;padding:16px;border-radius:12px;margin:12px 0}
-    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .mono{font-family:ui-monospace,monospace}
-    button{padding:8px 12px;border-radius:8px;border:1px solid #888;background:#fafafa;cursor:pointer}
-    button.primary{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
-    input,select{padding:6px 10px;border:1px solid #ccc;border-radius:8px}
-    .muted{color:#666;font-size:14px}
+    :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
     .danger{color:#b00}
-    .ok{color:#0a0}
-    .status-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:600}
     .status-timer{background:#e3f2fd;color:#1976d2}
     .status-sensor{background:#fff3e0;color:#f57c00}
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
-    .advanced-toggle{cursor:pointer;padding:8px;margin:12px 0;background:#f5f5f5;border-radius:8px;user-select:none}
-    .advanced-toggle:hover{background:#e0e0e0}
-    .advanced-section{display:none;padding:12px;background:#fafafa;border-radius:8px;margin-top:8px}
-    .advanced-section.open{display:block}
-    .autosave-indicator{display:inline-block;margin-left:8px;font-size:12px;color:#666;opacity:0;transition:opacity 0.3s}
-    .autosave-indicator.saving{opacity:1;color:#f57c00}
-    .autosave-indicator.saved{opacity:1;color:#0a0}
-  </style>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor" class="active">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container"><div class="card"><h3>Sensor Mode Settings<br>Capacitive Sensor 1 (J7) <span id="autosave-indicator" class="autosave-indicator"></span></h3><p class="muted">Automatic watering based on soil moisture level with pulsed delivery</p><p class="muted">See current moisture on <a href="/home">Device</a> page or <a href="/calibration">Calibration</a> page (Measure button)</p><div style="margin-top:16px"><label><b>Plant Type (preset)</b></label><br><select id="plant-preset" onchange="applyPreset()" style="width:100%;max-width:400px;padding:8px;font-size:14px"><option value="Succulents">Succulents/Cacti (15→25%)</option><option value="Standard">Standard houseplants (35→55%)</option><option value="Tropical">Tropical/Moisture-loving (55→75%)</option><option value="Herbs">Herbs/Seedlings (30→45%)</option><option value="Custom">— Custom (manually adjusted) —</option></select></div><div style="margin-top:12px"><label>Start Watering at (%)</label><br><input id="start-moisture-pct" type="number" min="5" max="90" style="width:80px" onchange="autoSave()"> %<br>
-<span class="muted" style="font-size:12px">Lower threshold to begin watering cycle</span></div><div style="margin-top:12px"><label>Stop Watering at (%)</label><br><input id="stop-moisture-pct" type="number" min="10" max="100" style="width:80px" onchange="autoSave()"> %<br>
-<span class="muted" style="font-size:12px">Target moisture level (≥ Start + 10pp recommended)</span></div><div style="margin-top:12px"><label>Pulse sec</label><br><input id="pulse-sec" type="number" min="1" max="60" style="width:80px" onchange="autoSave()"> sec <span id="pulse-ml-hint" class="muted" style="font-size:12px">(≈ — ml)</span>
-<br><span class="muted" style="font-size:12px">Duration of each pump pulse</span></div><div style="margin-top:12px"><label>Deep watering interval</label><br><input id="deep-watering-interval" type="number" min="0" max="10" style="width:80px" onchange="onDeepIntervalChange()"> cycles <label style="margin-left:12px;cursor:pointer"><input type="checkbox" id="deep-watering-toggle" onchange="onDeepToggleChange()" style="vertical-align:middle"> Enable</label><br>
-<span class="muted" style="font-size:12px">Every Nth cycle is deep (salt flush). 0 = disabled</span><br><span id="deep-cycle-readout" class="muted" style="font-size:12px;color:#1976d2"></span></div><div id="deep-watering-warning" style="margin-top:12px;padding:10px;background:#fff8e1;border-left:4px solid #ff9800;border-radius:4px;display:none"><span id="deep-warning-text" style="color:#e65100"></span><button id="deep-mark-done-btn" onclick="markDeepWateringDone()" style="margin-left:12px;padding:4px 10px;font-size:12px">Mark as done</button></div><div style="margin-top:12px"><label>Pause between pulses</label><br><input id="wait-sec" type="number" min="30" max="1200" style="width:80px" onchange="autoSave()"> sec<br>
-<span class="muted" style="font-size:12px">Time for water absorption before next moisture check</span></div><div id="advanced-section"><div style="margin-top:12px;display:none"><label>Max water/cycle (ml)</label><br><input id="max-water-cycle-ml" type="number" min="50" max="1000" style="width:80px" onchange="autoSave()"> ml<br>
-<span class="muted" style="font-size:12px">Maximum water per watering cycle (safety limit)</span></div><div style="margin-top:12px"><label>Cooldown (min)</label><br><input id="cooldown-min" type="number" min="10" max="1440" style="width:80px" onchange="autoSave()"> min<br>
-<span class="muted" style="font-size:12px">Minimum pause after completed cycle</span></div><div style="margin-top:12px"><label>Max water/day (ml)</label><br><input id="max-water-day-ml" type="number" min="50" max="2000" style="width:80px" onchange="autoSave()"> ml<br>
-<span class="muted" style="font-size:12px">Daily soft limit (24h rolling window)</span><br><span id="daily-water-readout" class="muted" style="font-size:12px;color:#1976d2"></span></div><div style="margin-top:12px"><label>Max water/session (ml)</label><br><input id="max-ml-per-session-strict" type="number" min="50" max="2000" style="width:80px" onchange="autoSave()"> ml<br>
-<span class="muted" style="font-size:12px">Hard cap per single watering session (channeling protection, v1.0.173+)</span></div><div style="margin-top:12px;display:none"><label>No-rise check volume (ml)</label><br><input id="no-rise-check-ml" type="number" min="10" max="500" style="width:80px" onchange="autoSave()"> ml<br>
-<span class="muted" style="font-size:12px">Alert if moisture doesn't rise after this amount (leak/hose misalignment detection)</span></div><div style="margin-top:12px;display:none"><label>Idle check interval (min)</label><br><input id="idle-check-interval-min" type="number" min="5" max="180" style="width:80px" onchange="autoSave()"> min<br>
-<span class="muted" style="font-size:12px">How often to check moisture in standby mode</span></div><div style="margin-top:12px;display:none"><label>Micro-prime interval (h)</label><br><input id="microprime-interval-hours" type="number" min="12" max="168" style="width:80px" onchange="autoSave()"> hours<br>
-<span class="muted" style="font-size:12px">Periodic tiny pulses for baseline learning (0 to disable)</span></div><div style="margin-top:12px;display:none"><label>Micro-prime pulse (sec)</label><br><input id="microprime-pulse-sec" type="number" min="1" max="20" style="width:80px" onchange="autoSave()"> sec<br>
-<span class="muted" style="font-size:12px">Duration of micro-prime pulse</span></div><div style="margin-top:12px;display:none"><label>Micro-prime settle (sec)</label><br><input id="microprime-settle-sec" type="number" min="30" max="600" style="width:80px" onchange="autoSave()"> sec<br>
-<span class="muted" style="font-size:12px">Pause after micro-prime before measurement</span></div><div style="margin-top:12px;display:none"><label>Δ%/ml baseline</label><br><input id="baseline-delta" type="text" style="width:100px;background:#f5f5f5" disabled> %/ml<br>
-<span class="muted" style="font-size:12px">Auto-learned soil sensitivity (not editable)</span></div></div><div class="muted" style="margin-top:12px;padding:12px;background:#e3f2fd;border-radius:8px"><div style="cursor:pointer" onclick="document.getElementById('help-text').style.display = document.getElementById('help-text').style.display === 'none' ? 'block' : 'none'"><b>▶ How it works (Pulsed Watering) - click to expand</b></div><div id="help-text" style="display:none;margin-top:8px">
+</style>
+<link rel="stylesheet" href="motion.css?v=b06ff6bf">
+<script src="motion.js?v=3c1378c2"></script>
+<script src="api-adapter.js?v=eb558260"></script>
+<script src="device_parts.js?v=e084e4f2"></script>
+<script src="common.js?v=0123f19e"></script>
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor" class="active">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
+<div class="container"><div class="card rv" id="sensor-card"><h3>Sensor Mode Settings<span class="sub">Capacitive Sensor 1 (J7) <span id="autosave-indicator" class="autosave"></span></span></h3><p class="lead">Automatic watering based on soil moisture level with pulsed delivery</p><p class="lead">See current moisture on <a href="/home">Device</a> page or <a href="/calibration">Calibration</a> page (Measure button)</p>
+<div class="field"><label class="field-label" for="plant-preset">Plant Type (preset)</label><select id="plant-preset" class="loading" onchange="applyPreset()"><option value="Succulents">Succulents/Cacti (15→25%)</option><option value="Standard">Standard houseplants (35→55%)</option><option value="Tropical">Tropical/Moisture-loving (55→75%)</option><option value="Herbs">Herbs/Seedlings (30→45%)</option><option value="Custom">— Custom (manually adjusted) —</option></select></div>
+<div class="field"><label class="field-label" for="start-moisture-pct">Start Watering at (%)</label><div class="field-row"><input id="start-moisture-pct" class="loading" type="number" min="5" max="90" onchange="autoSave()"><span class="unit">%</span></div><span class="hint">Lower threshold to begin watering cycle</span></div>
+<div class="field"><label class="field-label" for="stop-moisture-pct">Stop Watering at (%)</label><div class="field-row"><input id="stop-moisture-pct" class="loading" type="number" min="10" max="100" onchange="autoSave()"><span class="unit">%</span></div><span class="hint">Target moisture level (≥ Start + 10pp recommended)</span></div>
+<div class="field"><label class="field-label" for="pulse-sec">Pulse sec</label><div class="field-row"><input id="pulse-sec" class="loading" type="number" min="1" max="60" onchange="autoSave()"><span class="unit">sec</span><span id="pulse-ml-hint" class="unit">(≈ — ml)</span></div><span class="hint">Duration of each pump pulse</span></div>
+<div class="field"><label class="field-label" for="deep-watering-interval">Deep watering interval</label><div class="field-row"><input id="deep-watering-interval" class="loading" type="number" min="0" max="10" onchange="onDeepIntervalChange()"><span class="unit">cycles</span><label class="check"><input type="checkbox" id="deep-watering-toggle" onchange="onDeepToggleChange()"> Enable</label></div><span class="hint">Every Nth cycle is deep (salt flush). 0 = disabled</span><span id="deep-cycle-readout" class="readout"></span></div>
+<div id="deep-watering-warning" class="panel warn" style="display:none"><span>⚠️ <span id="deep-warning-text"></span></span><button id="deep-mark-done-btn" class="quiet" onclick="markDeepWateringDone()">Mark as done</button></div>
+<div class="field"><label class="field-label" for="wait-sec">Pause between pulses</label><div class="field-row"><input id="wait-sec" class="loading" type="number" min="30" max="1200" onchange="autoSave()"><span class="unit">sec</span></div><span class="hint">Time for water absorption before next moisture check</span></div>
+<div id="advanced-section"><div class="field" style="display:none"><label class="field-label" for="max-water-cycle-ml">Max water/cycle (ml)</label><div class="field-row"><input id="max-water-cycle-ml" type="number" min="50" max="1000" onchange="autoSave()"><span class="unit">ml</span></div><span class="hint">Maximum water per watering cycle (safety limit)</span></div>
+<div class="field"><label class="field-label" for="cooldown-min">Cooldown (min)</label><div class="field-row"><input id="cooldown-min" class="loading" type="number" min="10" max="1440" onchange="autoSave()"><span class="unit">min</span></div><span class="hint">Minimum pause after completed cycle</span></div>
+<div class="field"><label class="field-label" for="max-water-day-ml">Max water/day (ml)</label><div class="field-row"><input id="max-water-day-ml" class="loading" type="number" min="50" max="2000" onchange="autoSave()"><span class="unit">ml</span></div><span class="hint">Daily soft limit (24h rolling window)</span><span id="daily-water-readout" class="readout"></span><div class="meter" id="daily-water-meter" style="display:none"><i></i></div></div>
+<div class="field"><label class="field-label" for="max-ml-per-session-strict">Max water/session (ml)</label><div class="field-row"><input id="max-ml-per-session-strict" class="loading" type="number" min="50" max="2000" onchange="autoSave()"><span class="unit">ml</span></div><span class="hint">Hard cap per single watering session (channeling protection, v1.0.173+)</span></div>
+<div class="field" style="display:none"><label class="field-label" for="no-rise-check-ml">No-rise check volume (ml)</label><div class="field-row"><input id="no-rise-check-ml" type="number" min="10" max="500" onchange="autoSave()"><span class="unit">ml</span></div><span class="hint">Alert if moisture doesn't rise after this amount (leak/hose misalignment detection)</span></div>
+<div class="field" style="display:none"><label class="field-label" for="idle-check-interval-min">Idle check interval (min)</label><div class="field-row"><input id="idle-check-interval-min" type="number" min="5" max="180" onchange="autoSave()"><span class="unit">min</span></div><span class="hint">How often to check moisture in standby mode</span></div>
+<div class="field" style="display:none"><label class="field-label" for="microprime-interval-hours">Micro-prime interval (h)</label><div class="field-row"><input id="microprime-interval-hours" type="number" min="12" max="168" onchange="autoSave()"><span class="unit">hours</span></div><span class="hint">Periodic tiny pulses for baseline learning (0 to disable)</span></div>
+<div class="field" style="display:none"><label class="field-label" for="microprime-pulse-sec">Micro-prime pulse (sec)</label><div class="field-row"><input id="microprime-pulse-sec" type="number" min="1" max="20" onchange="autoSave()"><span class="unit">sec</span></div><span class="hint">Duration of micro-prime pulse</span></div>
+<div class="field" style="display:none"><label class="field-label" for="microprime-settle-sec">Micro-prime settle (sec)</label><div class="field-row"><input id="microprime-settle-sec" type="number" min="30" max="600" onchange="autoSave()"><span class="unit">sec</span></div><span class="hint">Pause after micro-prime before measurement</span></div>
+<div class="field" style="display:none"><label class="field-label" for="baseline-delta">Δ%/ml baseline</label><div class="field-row"><input id="baseline-delta" type="text" disabled><span class="unit">%/ml</span></div><span class="hint">Auto-learned soil sensitivity (not editable)</span></div></div>
+<div class="expander"><button type="button" class="expander-head" id="help-head" aria-expanded="false" aria-controls="help-text" onclick="toggleHelp()"><span>How it works (Pulsed Watering)</span><i data-icon="expand_more_rounded" data-icon-class="expand-icon"></i></button><div id="help-text" class="expander-body">
 <b>1. ARMING:</b> 60-second countdown when auto-watering enabled<br>
 <b>2. STANDBY:</b> Moisture checked by schedule (Idle check interval, default 60 min) and once after enabling<br>
 <b>3. When moisture < Start Watering at % → PULSE cycle begins:</b><br>
@@ -112,8 +98,13 @@ function updateReadouts(config){
   if (dailyEl) {
     // tail 3: the board's numbers or "—" (day water from the Sensor status, tail 7)
     const used = config.daily_water_ml, cap = config.max_water_day_ml;
-    dailyEl.textContent = typeof used === 'number' && typeof cap === 'number' && cap > 0
+    const known = typeof used === 'number' && typeof cap === 'number' && cap > 0;
+    dailyEl.textContent = known
       ? `💧 Today: ${used} ml / ${cap} ml (${Math.round(100*used/cap)}%)` : '💧 Today: —';
+    // her fill: the bar grows to the day's share of the limit
+    const meter = document.getElementById('daily-water-meter');
+    meter.style.display = known ? '' : 'none';
+    requestAnimationFrame(() => { meter.firstChild.style.width = known ? Math.min(100, Math.round(100*used/cap)) + '%' : '0'; });
   }
 }
 
@@ -132,7 +123,7 @@ function updateDeepWateringWarning(interval, lastTs, cyclesSince){
     const now = Math.floor(Date.now() / 1000);
     const days = Math.floor((now - lastTs) / 86400);
     if (days >= 42) {  // 6 weeks
-      warning.style.display = 'block';
+      warning.style.display = 'flex';
       text.textContent = 'Last deep watering: ' + (days >= 7 ? Math.floor(days/7) + ' weeks ago' : days + ' days ago');
       btn.style.display = 'inline-block';
       return;
@@ -195,8 +186,9 @@ async function updateHeader(){
 
     // Connection
     const ct = document.getElementById('conn-text');
-    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = '#fff'; }
-    else { ct.textContent = 'Offline'; ct.style.color = '#999'; }
+    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = 'var(--conn-online)'; }
+    else { ct.textContent = 'Offline'; ct.style.color = 'var(--conn-offline)'; }
+    document.getElementById('header-conn').classList.toggle('online', !!s.wifi_connected);   // her live pulse
 
     // Header state
     const rawState = s.system_state?.state || '';
@@ -240,21 +232,39 @@ function toggleAdvanced(){
   }
 }
 
+let autoSaveHide = null;
 function showAutoSaveIndicator(state){
   const indicator = document.getElementById('autosave-indicator');
-  indicator.className = 'autosave-indicator';
+  clearTimeout(autoSaveHide);
+  indicator.className = 'autosave';
+  indicator.textContent = '';
 
   if (state === 'saving') {
-    indicator.textContent = '💾 Saving...';
+    indicator.innerHTML = '<span class="spinner" aria-hidden="true"></span>💾 Saving...';   // her waiting spin
     indicator.classList.add('saving');
   } else if (state === 'saved') {
-    indicator.textContent = '✓ Saved';
+    indicator.textContent = '✓ Saved';                                                     // her done pop (motion.css)
     indicator.classList.add('saved');
-    setTimeout(() => {
-      indicator.className = 'autosave-indicator';
+    autoSaveHide = setTimeout(() => {
+      indicator.className = 'autosave';
       indicator.textContent = '';
     }, 2000);
   }
+}
+
+// a wrong number: the field shakes (her dShake) and stays marked until it changes
+function shakeField(id){
+  const el = document.getElementById(id);
+  el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  el.addEventListener('input', () => el.classList.remove('shake'), {once: true});
+}
+
+// "How it works": her ExpansionTile (motion.js unfolds it)
+function toggleHelp(){
+  const head = document.getElementById('help-head'), body = document.getElementById('help-text');
+  const open = !body.classList.contains('expanded');
+  body.classList.toggle('expanded', open);
+  head.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
 function autoSave(){
@@ -282,7 +292,7 @@ function autoSave(){
 
 let SETTINGS_LOADED = false;   // tail 3: Save never writes the page's starting numbers over the board's own settings
 async function saveSettings(){
-  if (!SETTINGS_LOADED) { alert('Settings not loaded — reload the page'); return; }
+  if (!SETTINGS_LOADED) { showToast('Settings not loaded — reload the page', 'error'); return; }
   // Get all parameter values
   const startPct = parseInt(document.getElementById('start-moisture-pct').value);
   const stopPct = parseInt(document.getElementById('stop-moisture-pct').value);
@@ -301,11 +311,13 @@ async function saveSettings(){
 
   // Validation
   if (stopPct <= startPct) {
-    alert('Stop moisture must be higher than start moisture!\nRecommended: Stop ≥ Start + 10pp');
+    shakeField('stop-moisture-pct');
+    showToast('Stop moisture must be higher than start moisture!\nRecommended: Stop ≥ Start + 10pp', 'error');
     return;
   }
   if (maxWaterDayMl > 2000) {
-    alert('Daily limit cannot exceed 2000ml (global hard cap)');
+    shakeField('max-water-day-ml');
+    showToast('Daily limit cannot exceed 2000ml (global hard cap)', 'error');
     return;
   }
 
@@ -335,10 +347,12 @@ async function saveSettings(){
       showAutoSaveIndicator('saved');
       console.log('[AutoSave] Settings saved successfully');
     } else {
-      alert('❌ Error: ' + (resp.message || 'Failed to save'));
+      showAutoSaveIndicator('');
+      showToast('❌ Error: ' + (resp.message || 'Failed to save'), 'error');
     }
   } catch(e) {
-    alert('Error saving settings: ' + e.message);
+    showAutoSaveIndicator('');
+    showToast('Error saving settings: ' + e.message, 'error');
   }
 }
 
@@ -369,7 +383,8 @@ async function applyPreset(){
     showAutoSaveIndicator('saved');
     console.log('[Preset] Applied:', presetName);
   } catch(e) {
-    alert('Error applying preset: ' + e.message);
+    showAutoSaveIndicator('');
+    showToast('Error applying preset: ' + e.message, 'error');
   }
 }
 
@@ -426,6 +441,8 @@ async function loadSensorSettings(){
   } catch(e) {
     console.error('[Load] Error:', e);
   }
+  // the board's answer is in (or failed): the fields stop shimmering
+  document.querySelectorAll('#sensor-card .loading').forEach(el => el.classList.remove('loading'));
 }
 
 async function loadPumpCalibration(){
@@ -491,7 +508,8 @@ if (IS_CLOUD) {
     const card = document.querySelector('.card');
     if (card) {
       const notice = document.createElement('div');
-      notice.style.cssText = 'background:#e3f2fd;color:#1565c0;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:13px';
+      notice.className = 'panel';
+      notice.style.margin = '0 0 12px';
       notice.innerHTML = '<b>Cloud Mode</b> — Changes are sent to device via MQTT (may take 1-2 seconds)';
       card.insertBefore(notice, card.firstChild);
     }

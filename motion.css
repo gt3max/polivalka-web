@@ -17,7 +17,8 @@ button, .device-row, .plant-row, .device-card, .stat-card, .view-toggle button, 
 }
 /* switches (owner 16.12: "не плавно"): her 200 ms rule on the front-loaded enter curve moved the knob 80 % of the way
    in the first 30 ms — a snap. A switch travels evenly: her success duration (300 ms) on an ease-in-out, the motion of the
-   Material switch her app uses (plantapp settings_screen.dart Switch) */
+   Material switch her app uses (plantapp settings_screen.dart Switch). Her Material 3 switch itself (200 ms easeOutBack,
+   kit/design_rules.md "switch") is shown on the Fleet / Device / Timer mockups in the final pass first (16.12). */
 .toggle-slider, .toggle-slider:before { transition: transform var(--ob-motion-d-success) ease-in-out,
                                          background-color var(--ob-motion-d-success) ease-in-out; }
 /* opening a row (owner 14.12: "slower, elegant"): motion.js unfolds the details to their real height over 0.6 s on
@@ -60,8 +61,9 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .day-btn:active { transform: scale(0.97); }
 @keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes motion-rise { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
-#ui-toast { animation: motion-toast var(--ob-motion-d-panel) var(--ob-motion-enter); }
-@keyframes motion-toast { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* her message (SnackBar): rises from the bottom in 250 ms (snack_bar.dart:28) */
+#ui-toast { animation: motion-toast 250ms var(--ob-motion-enter); }
+@keyframes motion-toast { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 /* the Cards / List switch is NOT animated: both views redraw on every data refresh — an entry animation would
    flicker the whole list each time */
 
@@ -70,3 +72,33 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .device-row .expand-icon, .plant-row .expand-icon { transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1); }
 /* Device (15.12): its sticky top is the header plus the page tabs — both frosted, or the tabs stay a solid band */
 .top .nav { background: var(--landing-glass-bg); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); }
+
+/* 16.12 — her techniques by name (kit/design_rules.md motion_map), opt-in classes a page puts where the map says */
+/* reveal one after another: cards of a page as it opens (her landing .rv: 0.8 s, steps of 0.1 s) */
+.rv { animation: motion-reveal .8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rv:nth-child(2) { animation-delay: .1s; } .rv:nth-child(3) { animation-delay: .2s; } .rv:nth-child(4) { animation-delay: .3s; }
+.rv:nth-child(5) { animation-delay: .4s; }
+@keyframes motion-reveal { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+/* live pulse: the "Online" dot (her .hero-label-dot pulseDot, 2.5 s) */
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-accent); animation: motion-pulse 2.5s ease-in-out infinite; }
+@keyframes motion-pulse { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-accent) 40%, transparent); }
+  50% { opacity: .6; box-shadow: 0 0 0 6px color-mix(in srgb, var(--c-accent) 0%, transparent); } }
+/* loading shimmer: a value not here yet (her shimmerGrad, 3 s) — the field waits instead of showing "—" */
+.loading { color: transparent !important; background: linear-gradient(90deg, var(--c-surface-alt), var(--c-surface), var(--c-surface-alt)) !important;
+  background-size: 300% 300% !important; animation: motion-shimmer 3s ease infinite; }
+@keyframes motion-shimmer { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+/* done pop: the saved / accepted mark (her successPop, 0.5 s) */
+.pop, .autosave.saved .ic { animation: motion-pop .5s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes motion-pop { 0% { transform: scale(0) rotate(-20deg); } 60% { transform: scale(1.15) rotate(5deg); } 100% { transform: scale(1) rotate(0); } }
+/* shake on error: a field with a wrong number (her dShake, 400 ms) */
+.shake { animation: motion-shake var(--ob-motion-d-shake) ease-in-out; }
+@keyframes motion-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+input.shake { border-color: var(--c-destructive); box-shadow: 0 0 0 1px var(--c-destructive); }
+/* waiting spin: something waits for the board (her spinner, 700 ms) */
+.spinner { width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  display: inline-block; animation: motion-spin var(--ob-motion-d-spinner) linear infinite; }
+@keyframes motion-spin { to { transform: rotate(360deg); } }
+.autosave.saving .ic { display: none; }
+/* fill a bar: the bar grows to its value (her progress fill, 500 ms) */
+.meter > i { transition: width var(--ob-motion-d-progress) var(--ob-motion-progress-fill); }

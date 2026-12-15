@@ -190,45 +190,10 @@ function batteryOnPower(b) {
  * @param {string} message - Message to display
  * @param {string} type - 'success', 'error', 'info', 'warning'
  */
+// Her message (SnackBar, 16.12): one box for every page message — showToast() and alert() both land in the click guard's
+// #ui-toast below (floating at the bottom, her primary green, red for a failure, 4 s, 250 ms in — kit/design_rules.md).
 function showToast(message, type = 'info') {
-  const toast = document.createElement('div');
-  toast.className = `toast toast-${type}`;
-  toast.textContent = canonBoardText(message);   // old boards' texts in today's names (sub-plan A)
-
-  const colors = {
-    success: 'var(--c-accent, #28a745)',
-    error: 'var(--c-destructive, #dc3545)',
-    warning: 'var(--c-gold, #ffc107)',
-    info: 'var(--c-info, #17a2b8)'
-  };
-
-  Object.assign(toast.style, {
-    position: 'fixed',
-    top: '20px',
-    right: '20px',
-    padding: '12px 20px',
-    borderRadius: '8px',
-    backgroundColor: colors[type] || colors.info,
-    color: type === 'warning' ? 'var(--c-heading, #000)' : 'var(--ob-on-primary, #fff)',
-    fontSize: '14px',
-    fontWeight: '500',
-    boxShadow: 'var(--ob-surface-shadow, 0 4px 12px rgba(0,0,0,0.3))',
-    zIndex: '10000',
-    opacity: '0',
-    transition: 'opacity 0.3s ease',
-    maxWidth: '400px'
-  });
-
-  document.body.appendChild(toast);
-
-  // Fade in
-  setTimeout(() => toast.style.opacity = '1', 10);
-
-  // Remove after 4 seconds
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    setTimeout(() => toast.remove(), 300);
-  }, 4000);
+  window.__uiMessage(canonBoardText(message), type, 4000);
 }
 
 // ============ Utilities ============
@@ -650,30 +615,38 @@ console.log('[Common] Utilities loaded');
     };
   }
 
-  // Toast instead of alert()
+  // Toast instead of alert() — her message (16.12): bottom centre, floating, radius 12, primary green (a failure in her
+  // destructive red, a warning in her gold), 14 px text, elevation shadow; a click closes it
   var box = null, timer = null;
-  function show(msg, err, ms) {
+  var BG = {error: 'var(--c-destructive, #c62828)', warning: 'var(--c-gold, #e6a23c)', info: 'var(--c-primary, #2e7d32)',
+            success: 'var(--c-primary, #2e7d32)'};
+  function show(msg, kind, ms) {
+    if (kind === true) kind = 'error'; else if (kind === false || !BG[kind]) kind = 'info';   // stored by an older page
     if (!document.body) {
-      document.addEventListener('DOMContentLoaded', function () { show(msg, err, ms); });
+      document.addEventListener('DOMContentLoaded', function () { show(msg, kind, ms); });
       return;
     }
     if (!box) {
       box = document.createElement('div');
       box.id = 'ui-toast';
       box.setAttribute('role', 'status');
-      box.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);max-width:92vw;' +
-        'z-index:100000;padding:10px 16px;border-radius:8px;color:var(--ob-on-primary,#fff);font:14px system-ui,Arial;' +
-        'white-space:pre-line;box-shadow:var(--ob-surface-shadow,0 4px 12px rgba(0,0,0,.3));cursor:pointer;transition:opacity .3s';
+      box.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);max-width:min(560px,92vw);' +
+        'box-sizing:border-box;z-index:100000;padding:12px 16px;border-radius:12px;color:var(--ob-on-primary,#fff);' +
+        'font-family:inherit;font-size:14px;letter-spacing:.25px;line-height:1.4;white-space:pre-line;' +
+        'box-shadow:var(--ob-surface-shadow,0 4px 12px rgba(0,0,0,.3));cursor:pointer;transition:opacity .25s';
       box.onclick = function () { hide(); };
       document.body.appendChild(box);
     }
     box.textContent = msg;
-    box.style.background = err ? 'var(--c-destructive, #c62828)' : 'var(--c-primary, #2e7d32)';
+    box.style.background = BG[kind];
+    box.style.color = kind === 'warning' ? 'var(--c-heading, #000)' : 'var(--ob-on-primary, #fff)';
+    box.style.display = 'none'; void box.offsetWidth;   // replay her rise for a new message
     box.style.opacity = '1';
     box.style.display = 'block';
     clearTimeout(timer);
     timer = setTimeout(hide, ms);
   }
+  window.__uiMessage = function (msg, kind, ms) { show(String(msg == null ? '' : msg), kind, ms || 4000); };
   function hide() {
     clearTimeout(timer);
     try { sessionStorage.removeItem(KEY); } catch (x) {}
@@ -686,7 +659,7 @@ console.log('[Common] Utilities loaded');
     var err = /error|fail|invalid|maximum|please|cannot|can't|denied|refused|wrong|❌|⚠/i.test(msg);
     var ms = Math.min(8000, Math.max(3000, msg.length * 60)) + (err ? 2000 : 0);
     try { sessionStorage.setItem(KEY, JSON.stringify({ m: msg, e: err, t: Date.now() + ms })); } catch (x) {}
-    show(msg, err, ms);
+    show(msg, err ? 'error' : 'info', ms);
   };
   try {
     var s = JSON.parse(sessionStorage.getItem(KEY) || 'null');

@@ -11,13 +11,14 @@
   --c-background: #F3F1E7;
   --c-border: #E4DFCF;
   --c-destructive: #C2452F;
+  --c-error: #EF4444;
   --c-gold: #DE9E3E;
   --c-heading: #233F2B;
-  --c-info: #3B82F6;
   --c-muted: #93A088;
   --c-primary: #2C5540;
   --c-primary-dark: #1E4230;
   --c-stat-water: #5D7FCB;
+  --c-success: #22C55E;
   --c-surface: #FCFBF5;
   --c-surface-alt: #F0F7EC;
   --c-text: #2D4A2D;
@@ -25,6 +26,7 @@
   --c-tox-bg: #F6E3DC;
   --c-tox-title: #A3552F;
   --c-track: #ECE7D8;
+  --c-warning: #F59E0B;
   --font-size-lg: 18px;
   --font-size-md: 16px;
   --font-size-xs: 13px;
@@ -33,11 +35,15 @@
   --landing-shadow-soft: 0 8px 32px rgba(26, 58, 26, 0.08);
   --ob-button-shadow: 0px 10px 24px rgba(30,66,48,0.18);
   --ob-motion-d-panel: 260ms;
+  --ob-motion-d-progress: 500ms;
   --ob-motion-d-rule: 200ms;
   --ob-motion-d-screen: 340ms;
+  --ob-motion-d-shake: 400ms;
+  --ob-motion-d-spinner: 700ms;
   --ob-motion-d-success: 300ms;
   --ob-motion-d-tile: 260ms;
   --ob-motion-enter: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --ob-motion-progress-fill: cubic-bezier(0.3, 0.8, 0.3, 1);
   --ob-notice-bg: #F6EDE3;
   --ob-notice-text: #8A4526;
   --ob-on-primary: #F5F2E8;
@@ -52,13 +58,16 @@
   --spacing-xs: 4px;
 }
 body{font-family:'Outfit',system-ui,sans-serif;background:var(--c-background);color:var(--c-text)}
-.ic{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;margin-right:.15em;flex-shrink:0;pointer-events:none}
+.ic{width:1.2em;height:1.2em;vertical-align:-.25em;fill:currentColor;margin-right:.15em;flex-shrink:0;pointer-events:none}
+.ic-ring{fill:none;stroke:currentColor;stroke-width:2}
 .ic-e{font-size:0;line-height:0;font-style:normal}
 .ic-mode{margin:0 .25em 0 0}
-.ic-sprout,.ic-leaf{color:var(--c-accent-light)}
-.ic-droplet{color:var(--c-stat-water)}
-.ic-alert,.ic-bolt{color:var(--c-gold)}
-.ic-off,.ic-xCircle,.ic-stop,.ic-ban,.ic-block{color:var(--c-destructive)}
-.ic-checkCircle,.ic-battery{color:var(--c-accent)}
-.ic-moon{color:var(--c-text-secondary)}
+.ic-eco_outlined,.ic-spa_outlined,.ic-local_florist_outlined{color:var(--c-accent-light)}
+.ic-water_drop_outlined,.ic-water_outlined,.ic-shower_outlined{color:var(--c-stat-water)}
+.ic-warning_amber_outlined,.ic-bolt_outlined{color:var(--c-gold)}
+.ic-error_outline,.ic-not_interested,.ic-stop_circle_outlined,.ic-crisis_alert,.ic-report_gmailerrorred{color:var(--c-destructive)}
+.ic-check_circle_outline,.ic-battery_3_bar_outlined{color:var(--c-accent)}
+.ic-bedtime_outlined{color:var(--c-text-secondary)}
+.ic-dot-error{color:var(--c-error)}.ic-dot-success{color:var(--c-success)}.ic-dot-warning{color:var(--c-warning)}
+.ic-dot-primary{color:var(--c-primary)}.ic-dot-textSecondary{color:var(--c-text-secondary)}
 button .ic,a .ic,.mode-badge .ic,[data-k] .ic,.toast .ic,#ui-toast .ic,.automation-control .ic{color:inherit}
