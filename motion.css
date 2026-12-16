@@ -64,16 +64,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 /* her message (SnackBar): rises from the bottom in 250 ms (snack_bar.dart:28) */
 #ui-toast { animation: motion-toast 250ms var(--ob-motion-enter); }
 @keyframes motion-toast { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
-/* Sensor 1 / Sensor 2 (Sensor 16.12): the raised part travels like the switches — her success duration on an
-   ease-in-out (owner 16.12: switches "не плавно" on the front-loaded curve); the labels change colour on her rule */
-.seg-thumb { transition: transform var(--ob-motion-d-success) ease-in-out; }
-.seg button { transition: color var(--ob-motion-d-rule) var(--ob-motion-enter); }
-/* the card's contents for the picked sensor: the old ones sink and fade on her panel duration, the new ones rise in on
-   her screen duration (as her windows, above); the page swaps them when the first move ends */
-.pair-out { animation: motion-sink var(--ob-motion-d-panel) var(--ob-motion-enter) forwards; }
-.pair-in { animation: motion-rise var(--ob-motion-d-screen) var(--ob-motion-enter); }
-/* the chip with the pump the sensor waters: her AnimatedSwitcher cross-fade (dPhotoCross 300 ms) */
-.chip.swap { animation: motion-fade var(--ob-motion-d-photo-cross) var(--ob-motion-enter); }
 /* the Cards / List switch is NOT animated: both views redraw on every data refresh — an entry animation would
    flicker the whole list each time */
 
@@ -112,3 +102,39 @@ input.shake { border-color: var(--c-destructive); box-shadow: 0 0 0 1px var(--c-
 .autosave.saving .ic { display: none; }
 /* fill a bar: the bar grows to its value (her progress fill, 500 ms) */
 .meter > i { transition: width var(--ob-motion-d-progress) var(--ob-motion-progress-fill); }
+
+/* 16.12 · a list (select) = her field + her menu (kit/design_rules.md "select (dropdown)": inputDecorationTheme + PopupMenuButton,
+   plantapp doctor_screen.dart:1465). On every page in her look (it links ui.css; Sensor first, 16.12): motion.js puts a button in her field over each <select> (the select stays, hidden,
+   and keeps the page's ids, values and onchange) and opens her menu under it: her cream canvas (_scaffoldBg #F3F1E7 =
+   --c-background, doctor_screen.dart:236), menu padding 8 top and bottom, items 12 at the sides (M3 popup_menu.dart:1868,1872),
+   the picked item tinted and ticked. Owner 16.12: the system list looked foreign next to her fields. */
+.msel { position: relative; display: inline-block; vertical-align: middle; }   /* beside a number (unit, hours) it keeps the place's width (motion.js) */
+.field .msel { display: block; width: 100%; max-width: 400px; }
+.msel > select { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.msel-btn { font-family: inherit; letter-spacing: 0; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
+  font-size: 14px; font-weight: 600; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border);
+  border-radius: var(--border-radius-md); padding: 8px 12px; }
+.msel-btn:hover { background: var(--c-surface); border-color: var(--c-primary); }
+.msel-btn[aria-expanded=true] { border-color: var(--c-primary); box-shadow: 0 0 0 1px var(--c-primary); }
+.msel-btn .expand-icon { color: var(--c-text-secondary); flex-shrink: 0; }
+.msel-btn[aria-expanded=true] .expand-icon { transform: rotate(180deg); }
+.msel-menu { position: absolute; left: 0; min-width: 100%; width: max-content; max-width: min(90vw, 480px); top: calc(100% + 4px); z-index: 50; background: var(--c-background);
+  border: 1px solid var(--c-border); border-radius: var(--border-radius-md); box-shadow: var(--ob-surface-shadow);
+  padding: 8px 0; max-height: 320px; overflow-y: auto; transform-origin: top center; }
+.msel-menu[hidden] { display: none; }
+.msel-item { white-space: nowrap; display: flex; align-items: center; gap: 8px; padding: 12px; font-size: 14px; font-weight: 600; line-height: 1.25;
+  color: var(--c-text); cursor: pointer; }
+.msel-item:hover, .msel-item.active { background: var(--c-surface-alt); }
+.msel-item[aria-selected=true] { color: var(--c-primary); font-weight: 700; }
+.msel-item .tick { width: 18px; flex-shrink: 0; color: var(--c-primary); visibility: hidden; }
+.msel-item[aria-selected=true] .tick { visibility: visible; }
+.msel-item[aria-disabled=true] { color: var(--c-text-secondary); cursor: default; }
+.msel.loading .msel-btn { color: var(--c-text-secondary); }
+/* a chip that is a list (owner 16.12: "pick the sensor right in the title chip"): her pill (ui.css .chip) with her arrow,
+   opening her menu */
+.msel.chip-select { display: inline-block; }
+.msel.chip-select .msel-btn { width: auto; gap: 4px; border-radius: var(--border-radius-full); padding: 4px 8px 4px 12px;
+  font-size: 14px; font-weight: 700; letter-spacing: -.1px; background: var(--c-surface-alt); color: var(--c-primary); border: 1px solid var(--c-border); }
+.msel.chip-select .msel-btn:hover { border-color: var(--c-primary); }
+.msel.chip-select .msel-btn .expand-icon { color: var(--c-primary); }
+.msel.chip-select .msel-menu { min-width: 100%; letter-spacing: 0; }

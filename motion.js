@@ -57,3 +57,120 @@
     });
   }).observe(document.documentElement, {subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true});
 })();
+
+// A list (select) in her field with her menu (16.12, owner: "the system list looks foreign"). Each <select> on a page that
+// loads this file gets a button over it; the select stays (hidden) with its id, value and onchange, so page code is untouched:
+// page code setting .value / .selectedIndex or changing option texts is mirrored on the button. Her menu opens on the
+// popup menu's 300 ms (M3 popup_menu.dart:42 _kMenuDuration): it grows down from the field and fades in, items fade in
+// after it on 150 ms (popup_menu.dart:592); it closes on a 150 ms fade. Reduced motion: no animation, same behaviour.
+(function () {
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var EASE = 'cubic-bezier(0.2, 0, 0, 1)';   // M3 emphasized decelerate (the popup menu's entrance)
+  var open = null;                            // the list whose menu is open
+  function label(sel) { var o = sel.options[sel.selectedIndex]; return o ? o.textContent : '—'; }
+  function close(w, focus) {
+    if (!w || w !== open) return;
+    open = null;
+    var m = w.querySelector('.msel-menu'), b = w.querySelector('.msel-btn');
+    b.setAttribute('aria-expanded', 'false');
+    if (focus) b.focus();
+    if (still || !m.animate) { m.hidden = true; return; }
+    m.getAnimations().forEach(function (a) { a.cancel(); });
+    m.animate([{opacity: 1}, {opacity: 0}], {duration: 150, easing: 'linear'}).onfinish = function () { if (open !== w) m.hidden = true; };
+  }
+  function pick(w, i) {
+    var sel = w.querySelector('select');
+    if (sel.options[i] && !sel.options[i].disabled && sel.selectedIndex !== i) {
+      sel.selectedIndex = i;
+      sel.dispatchEvent(new Event('input', {bubbles: true}));
+      sel.dispatchEvent(new Event('change', {bubbles: true}));   // runs the page's onchange
+    }
+    close(w, true);
+  }
+  function build(w) {
+    var sel = w.querySelector('select'), m = w.querySelector('.msel-menu');
+    m.innerHTML = '';
+    [].forEach.call(sel.options, function (o, i) {
+      var it = document.createElement('div');
+      it.className = 'msel-item'; it.setAttribute('role', 'option'); it.dataset.i = i;
+      it.setAttribute('aria-selected', String(i === sel.selectedIndex));
+      if (o.disabled) it.setAttribute('aria-disabled', 'true');
+      var t = document.createElement('i'); t.className = 'tick'; t.setAttribute('data-icon', 'check_rounded'); it.appendChild(t);
+      it.appendChild(document.createTextNode(o.textContent));
+      it.addEventListener('click', function () { pick(w, i); });
+      m.appendChild(it);
+    });
+  }
+  function show(w) {
+    if (open && open !== w) close(open);
+    var m = w.querySelector('.msel-menu'), b = w.querySelector('.msel-btn');
+    build(w); m.hidden = false; open = w;
+    b.setAttribute('aria-expanded', 'true');
+    var cur = m.querySelector('[aria-selected=true]'); if (cur) { cur.classList.add('active'); cur.scrollIntoView({block: 'nearest'}); }
+    if (still || !m.animate) return;
+    m.getAnimations().forEach(function (a) { a.cancel(); });
+    m.animate([{opacity: 0, transform: 'scaleY(.6)'}, {opacity: 1, transform: 'scaleY(1)'}], {duration: 300, easing: EASE});
+    [].forEach.call(m.children, function (it, k) {
+      it.animate([{opacity: 0}, {opacity: 1}], {duration: 150, delay: 60 + k * 20, easing: 'linear', fill: 'backwards'});
+    });
+  }
+  function move(w, d) {
+    var items = [].slice.call(w.querySelectorAll('.msel-item:not([aria-disabled=true])'));
+    var k = items.findIndex(function (x) { return x.classList.contains('active'); });
+    items.forEach(function (x) { x.classList.remove('active'); });
+    var n = items[Math.max(0, Math.min(items.length - 1, k + d))]; if (n) { n.classList.add('active'); n.scrollIntoView({block: 'nearest'}); }
+  }
+  function wrap(sel) {
+    if (sel.multiple || sel.closest('.msel')) return;
+    var w = document.createElement('div'); w.className = 'msel';
+    if (sel.classList.contains('chip-select')) w.classList.add('chip-select');   // a chip that is a list (Sensor's title, 16.12)
+    else if (!sel.closest('.field')) w.style.minWidth = (sel.offsetWidth || parseInt(sel.style.width) || 0) + 'px';   // keeps its place in a row
+    sel.parentNode.insertBefore(w, sel); w.appendChild(sel);
+    sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'msel-btn';
+    b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
+    var s = document.createElement('span'); var ic = document.createElement('i');
+    ic.setAttribute('data-icon', 'expand_more_rounded'); ic.setAttribute('data-icon-class', 'expand-icon');
+    b.appendChild(s); b.appendChild(ic);
+    var m = document.createElement('div'); m.className = 'msel-menu'; m.setAttribute('role', 'listbox'); m.hidden = true;
+    w.appendChild(b); w.appendChild(m);
+    if (sel.id) { var l = document.querySelector('label[for="' + sel.id + '"]'); if (l) l.addEventListener('click', function (e) { e.preventDefault(); b.focus(); }); }
+    function sync() {
+      s.textContent = label(sel); b.disabled = sel.disabled;
+      w.classList.toggle('loading', sel.classList.contains('loading'));
+      if (open === w) build(w);
+    }
+    // page code sets the value directly: mirror it (the instance property sits over the prototype's)
+    ['value', 'selectedIndex'].forEach(function (p) {
+      var d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, p);
+      Object.defineProperty(sel, p, {configurable: true, get: function () { return d.get.call(this); },
+        set: function (v) { d.set.call(this, v); sync(); }});
+    });
+    new MutationObserver(sync).observe(sel, {childList: true, subtree: true, characterData: true, attributes: true,
+      attributeFilter: ['class', 'disabled', 'selected']});
+    sel.addEventListener('change', sync);
+    b.addEventListener('click', function () { open === w ? close(w) : show(w); });
+    b.addEventListener('keydown', function (e) {
+      if (open !== w) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); show(w); } return; }
+      if (e.key === 'Escape') { e.preventDefault(); close(w, true); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(w, e.key === 'ArrowDown' ? 1 : -1); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); var a = w.querySelector('.msel-item.active'); if (a) pick(w, +a.dataset.i); }
+      else if (e.key === 'Tab') close(w);
+    });
+    sync();
+  }
+  document.addEventListener('click', function (e) { if (open && !open.contains(e.target)) close(open); }, true);
+  function start() {
+    // 16.12: Sensor first (the owner approved it there); Fleet, Device and Timer take it after their own mockups — a page
+    // opts in by linking ui.css, as for her static layer
+    if (!document.querySelector('link[href*="ui.css"]')) return;
+    [].forEach.call(document.querySelectorAll('select'), wrap);
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) { m.addedNodes.forEach(function (x) {
+        if (x.nodeType !== 1) return;
+        if (x.tagName === 'SELECT') wrap(x); else [].forEach.call(x.querySelectorAll('select'), wrap);
+      }); });
+    }).observe(document.body, {childList: true, subtree: true});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

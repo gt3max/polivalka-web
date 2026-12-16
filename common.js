@@ -573,7 +573,7 @@ console.log('[Common] Utilities loaded');
 
   document.addEventListener('click', function (e) {
     var t = e.target;
-    if (!t || !t.closest || t.closest('input,select,textarea,label')) return;
+    if (!t || !t.closest || t.closest('input,select,textarea,label,.msel')) return;   // .msel = a list in her look (motion.js, 16.12): skipped as a native select
     var el = t.closest('button,[onclick]');
     if (!el || el.disabled || isStop(el)) return;
     if (find(el)) { e.preventDefault(); e.stopImmediatePropagation(); return; }

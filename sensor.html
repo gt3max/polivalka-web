@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Sensor Mode</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="icons.js?v=7e1ac461"></script>
-<link rel="stylesheet" href="theme.css?v=fb55e506">
+<link rel="stylesheet" href="theme.css?v=09617179">
 <!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
      her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
-<link rel="stylesheet" href="ui.css?v=3f7d4838">
+<link rel="stylesheet" href="ui.css?v=248b6409">
 <style>
     :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
     .danger{color:#b00}
@@ -13,13 +13,13 @@
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
 </style>
-<link rel="stylesheet" href="motion.css?v=9ded31fa">
-<script src="motion.js?v=3c1378c2"></script>
+<link rel="stylesheet" href="motion.css?v=599a2784">
+<script src="motion.js?v=6e43f500"></script>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=0123f19e"></script>
+<script src="common.js?v=50f58a6d"></script>
 </head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor" class="active">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
-<div class="container"><div class="card rv" id="sensor-card"><h3 class="with-chip">Sensor Mode Settings <span class="chip" id="pair-chip">—</span><span id="autosave-indicator" class="autosave"></span></h3><div class="seg" id="pair-seg" role="tablist" aria-label="Moisture sensor" data-pick="1"><span class="seg-thumb" aria-hidden="true"></span><button type="button" role="tab" aria-selected="true" onclick="pickPair(1)">Capacitive Sensor 1 (J7)<small>Pump 1 (J4)</small></button><button type="button" role="tab" aria-selected="false" onclick="pickPair(2)">Capacitive Sensor 2 (J6)<small><span class="p2-name">Pump 2</span> (J5)</small></button></div><div id="pair-body"><p class="lead">Automatic watering based on soil moisture level with pulsed delivery. See current moisture on <a href="/home">Device</a> page or <a href="/calibration">Calibration</a> page (Measure button)</p>
+<div class="container"><div class="card rv" id="sensor-card"><h3 class="with-chip">Sensor Mode Settings <select id="pair-select" class="chip-select" aria-label="Moisture sensor" onchange="pickPair(parseInt(this.value))"><option value="1">Capacitive Sensor 1 (J7)</option><option value="2">Capacitive Sensor 2 (J6)</option></select><span id="autosave-indicator" class="autosave"></span></h3><p class="lead">Automatic watering based on soil moisture level with pulsed delivery. See current moisture on <a href="/home">Device</a> page or <a href="/calibration">Calibration</a> page (Measure button)</p><div id="pair-wrap"><div id="pair-body">
 <div class="field wide"><label class="field-label" for="plant-preset">Plant Type (preset)</label><select id="plant-preset" class="loading" onchange="applyPreset()"><option value="Succulents">Succulents/Cacti (15→25%)</option><option value="Standard">Standard houseplants (35→55%)</option><option value="Tropical">Tropical/Moisture-loving (55→75%)</option><option value="Herbs">Herbs/Seedlings (30→45%)</option><option value="Custom">— Custom (manually adjusted) —</option></select></div>
 <div class="field"><label class="field-label" for="start-moisture-pct">Start Watering at (%)</label><div class="field-row"><input id="start-moisture-pct" class="loading" type="number" min="5" max="90" onchange="autoSave()"><span class="unit">%</span></div><span class="hint">Lower threshold to begin watering cycle</span></div>
 <div class="field"><label class="field-label" for="stop-moisture-pct">Stop Watering at (%)</label><div class="field-row"><input id="stop-moisture-pct" class="loading" type="number" min="10" max="100" onchange="autoSave()"><span class="unit">%</span></div><span class="hint">Target moisture level (≥ Start + 10pp recommended)</span></div>
@@ -37,18 +37,15 @@
 <div class="field" style="display:none"><label class="field-label" for="microprime-pulse-sec">Micro-prime pulse (sec)</label><div class="field-row"><input id="microprime-pulse-sec" type="number" min="1" max="20" onchange="autoSave()"><span class="unit">sec</span></div><span class="hint">Duration of micro-prime pulse</span></div>
 <div class="field" style="display:none"><label class="field-label" for="microprime-settle-sec">Micro-prime settle (sec)</label><div class="field-row"><input id="microprime-settle-sec" type="number" min="30" max="600" onchange="autoSave()"><span class="unit">sec</span></div><span class="hint">Pause after micro-prime before measurement</span></div>
 <div class="field" style="display:none"><label class="field-label" for="baseline-delta">Δ%/ml baseline</label><div class="field-row"><input id="baseline-delta" type="text" disabled><span class="unit">%/ml</span></div><span class="hint">Auto-learned soil sensitivity (not editable)</span></div></div>
-<div class="expander"><button type="button" class="expander-head" id="help-head" aria-expanded="false" aria-controls="help-text" onclick="toggleHelp()"><span>How it works (Pulsed Watering)</span><i data-icon="expand_more_rounded" data-icon-class="expand-icon"></i></button><div id="help-text" class="expander-body">
-<b>1. ARMING:</b> 60-second countdown when auto-watering enabled<br>
-<b>2. STANDBY:</b> Moisture checked by schedule (Idle check interval, default 60 min) and once after enabling<br>
-<b>3. When moisture < Start Watering at % → PULSE cycle begins:</b><br>
-&nbsp;&nbsp;• Pump ON for <b>Pulse sec</b> → water delivered<br>
-&nbsp;&nbsp;• <b>SETTLE:</b> Wait <b>Wait sec</b> for soil absorption + sensor stabilization<br>
-&nbsp;&nbsp;• <b>CHECK:</b> Measure moisture<br>
-&nbsp;&nbsp;• If moisture < <b>Stop Watering at %</b> → next pulse<br>
-&nbsp;&nbsp;• Repeat until: target reached OR <b>Max water/cycle</b> exceeded<br>
-<b>4. COOLDOWN:</b> Rest for <b>Cooldown min</b> before next check<br>
-<b>5. Return to STANDBY</b><br><br><b>Safety:</b> No-rise detection, daily limits, global 2000ml hard cap, preflight checks
-</div></div></div><div id="pair2-body" hidden><div class="panel"><i data-icon="info_outline"></i> <b>Sensor mode for Capacitive Sensor 2 (J6) is not in the firmware yet.</b> It will water <span class="p2-name">Pump 2</span> (J5) by its own settings, as Sensor 1 does for Pump 1 (J4). Until then <span class="p2-name">Pump 2</span> (J5) waters on Timer — pick Timer in Pair 2 on the <a href="/home">Device</a> page.</div></div></div></div>
+<div class="expander"><button type="button" class="expander-head" id="help-head" aria-expanded="false" aria-controls="help-text" onclick="toggleHelp()"><span>How it works (Pulsed Watering)</span><i data-icon="expand_more_rounded" data-icon-class="expand-icon"></i></button><div id="help-text" class="expander-body"><ol>
+<li><b>Launch:</b> 60 s countdown after Sensor is switched on; the sensor is checked meanwhile.</li>
+<li><b>Standby:</b> moisture checked 10 s after launch, then every 60 min (less often while it holds steady).</li>
+<li><b>At or below Start Watering at %</b> → watering in pulses: pump runs <b>Pulse sec</b>, waits <b>Pause between pulses</b> (checks every 30 s), measures; below <b>Stop Watering at %</b> → next pulse.</li>
+<li><b>Ends</b> at Stop Watering at % or <b>Max water/session</b> → <b>Cooldown</b> → Standby.</li>
+</ol>
+<p><b>Deep watering:</b> every Nth cycle aims 20% higher (up to 90%).</p>
+<p><b>Safety:</b> stops if moisture does not rise; after <b>Max water/day</b> no new cycles until the 24 h window resets; daily hard cap up to 2000 ml; empty tank (level switch) skips watering.</p>
+</div></div></div><div id="pair2-body" hidden><div class="panel"><i data-icon="info_outline"></i> <b>Sensor mode for Capacitive Sensor 2 (J6) is not in the firmware yet.</b> It will water <span class="p2-name">Pump 2</span> (J5) by its own settings, as Sensor 1 does for Pump 1 (J4). Until then <span class="p2-name">Pump 2</span> (J5) waters on Timer — pick Timer in Pair 2 on the <a href="/home">Device</a> page.</div></div></div></div></div>
 <script>
 // Admin nav link handled by common.js showAdminNavLink()
 
@@ -260,32 +257,32 @@ function shakeField(id){
 }
 
 // "How it works": her ExpansionTile (motion.js unfolds it)
-// Sensor 1 / Sensor 2 (16.12, mockup — Pump2_Integration stage 5 not built): the thumb travels (motion.css), the card's
-// contents sink out and the picked sensor's rise in, the pump chip cross-fades. Sensor 2 shows only a notice for now.
+// Sensor 1 / Sensor 2 (16.12, mockup — Pump2_Integration stage 5 not built): the list is the sensor chip in the title
+// (owner 16.12); the card's contents sink out and the picked sensor's rise in. Sensor 2 shows only a notice for now.
 var pickedPair = 1, J5T = null;
-// the pump of a pair; J5 is named by its type, as everywhere (device_parts.js j5DisplayName)
-function pairPump(n){ return n === 2 ? j5DisplayName(J5T) + ' (J5)' : 'Pump 1 (J4)'; }
 async function loadJ5Type(){ try { const s = await API.get('/pump2/status'); J5T = s.type || null; } catch(e) {}   // stored in the cloud: no command to the board
-  j5ShowName(J5T); document.getElementById('pair-chip').textContent = pairPump(pickedPair); }
+  j5ShowName(J5T); }
 function pickPair(n){
   if (n === pickedPair) return;
   pickedPair = n;
-  var seg = document.getElementById('pair-seg'), chip = document.getElementById('pair-chip');
-  seg.dataset.pick = n;
-  seg.querySelectorAll('button').forEach(function(b, i){ b.setAttribute('aria-selected', String(i + 1 === n)); });
+  var wrap = document.getElementById('pair-wrap');
   var out = document.getElementById(n === 1 ? 'pair2-body' : 'pair-body'), inn = document.getElementById(n === 1 ? 'pair-body' : 'pair2-body');
-  var done = false, swap = function(){
-    if (done || pickedPair !== n) return; done = true;   // once; a quicker second click wins
-    document.querySelectorAll('#pair-body, #pair2-body').forEach(function(e){ e.classList.remove('pair-out', 'pair-in'); });
-    out.hidden = true;
-    inn.hidden = false; inn.classList.remove('pair-in'); void inn.offsetWidth; inn.classList.add('pair-in');
-    chip.textContent = pairPump(n);
-    chip.classList.remove('swap'); void chip.offsetWidth; chip.classList.add('swap');
+  [out, inn].forEach(function(e){ e.getAnimations().forEach(function(a){ a.cancel(); }); e.style.cssText = ''; });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { out.hidden = true; inn.hidden = false; return; }
+  // her tab switch (plantapp router.dart:366 AnimatedSwitcher): the old contents fade out and the new fade in at the same
+  // time, in place, 250 ms, easeIn out / easeOut in; while both are there the card keeps the taller one's height, then
+  // takes the new one's (AnimatedSwitcher's stack)
+  var h0 = wrap.getBoundingClientRect().height;
+  wrap.style.position = 'relative'; wrap.style.minHeight = h0 + 'px';
+  out.style.position = 'absolute'; out.style.top = '0'; out.style.left = '0'; out.style.right = '0';
+  inn.hidden = false;
+  out.animate([{opacity: 1}, {opacity: 0}], {duration: 250, easing: 'ease-in', fill: 'forwards'});
+  var a = inn.animate([{opacity: 0}, {opacity: 1}], {duration: 250, easing: 'ease-out'});
+  a.onfinish = function(){
+    if (pickedPair !== n) return;   // a quicker second pick took over
+    out.getAnimations().forEach(function(x){ x.cancel(); });
+    out.hidden = true; out.style.cssText = ''; wrap.style.cssText = '';
   };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();
-  out.classList.remove('pair-in'); out.classList.add('pair-out');   // the rise left on it would override the sink
-  out.addEventListener('animationend', swap, {once: true});
-  setTimeout(swap, 400);   // her panel duration is 260 ms: if the end never comes, swap anyway
 }
 
 function toggleHelp(){
