@@ -64,6 +64,16 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 /* her message (SnackBar): rises from the bottom in 250 ms (snack_bar.dart:28) */
 #ui-toast { animation: motion-toast 250ms var(--ob-motion-enter); }
 @keyframes motion-toast { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* Sensor 1 / Sensor 2 (Sensor 16.12): the raised part travels like the switches — her success duration on an
+   ease-in-out (owner 16.12: switches "не плавно" on the front-loaded curve); the labels change colour on her rule */
+.seg-thumb { transition: transform var(--ob-motion-d-success) ease-in-out; }
+.seg button { transition: color var(--ob-motion-d-rule) var(--ob-motion-enter); }
+/* the card's contents for the picked sensor: the old ones sink and fade on her panel duration, the new ones rise in on
+   her screen duration (as her windows, above); the page swaps them when the first move ends */
+.pair-out { animation: motion-sink var(--ob-motion-d-panel) var(--ob-motion-enter) forwards; }
+.pair-in { animation: motion-rise var(--ob-motion-d-screen) var(--ob-motion-enter); }
+/* the chip with the pump the sensor waters: her AnimatedSwitcher cross-fade (dPhotoCross 300 ms) */
+.chip.swap { animation: motion-fade var(--ob-motion-d-photo-cross) var(--ob-motion-enter); }
 /* the Cards / List switch is NOT animated: both views redraw on every data refresh — an entry animation would
    flicker the whole list each time */
 
