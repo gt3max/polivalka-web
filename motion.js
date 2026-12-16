@@ -72,6 +72,7 @@
     if (!w || w !== open) return;
     open = null;
     var m = w.querySelector('.msel-menu'), b = w.querySelector('.msel-btn');
+    m.style.pointerEvents = 'none';   // a tap during the closing fade is not a second pick (Fable 16.12 #2)
     b.setAttribute('aria-expanded', 'false');
     if (focus) b.focus();
     if (still || !m.animate) { m.hidden = true; return; }
@@ -79,6 +80,7 @@
     m.animate([{opacity: 1}, {opacity: 0}], {duration: 150, easing: 'linear'}).onfinish = function () { if (open !== w) m.hidden = true; };
   }
   function pick(w, i) {
+    if (open !== w) return;
     var sel = w.querySelector('select');
     if (sel.options[i] && !sel.options[i].disabled && sel.selectedIndex !== i) {
       sel.selectedIndex = i;
@@ -104,7 +106,7 @@
   function show(w) {
     if (open && open !== w) close(open);
     var m = w.querySelector('.msel-menu'), b = w.querySelector('.msel-btn');
-    build(w); m.hidden = false; open = w;
+    build(w); m.hidden = false; m.style.pointerEvents = ''; open = w;
     b.setAttribute('aria-expanded', 'true');
     var cur = m.querySelector('[aria-selected=true]'); if (cur) { cur.classList.add('active'); cur.scrollIntoView({block: 'nearest'}); }
     if (still || !m.animate) return;
@@ -127,6 +129,7 @@
     else if (!sel.closest('.field')) w.style.minWidth = (sel.offsetWidth || parseInt(sel.style.width) || 0) + 'px';   // keeps its place in a row
     sel.parentNode.insertBefore(w, sel); w.appendChild(sel);
     sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    sel.setAttribute('autocomplete', 'off');   // no restore on reload / back without a change event (Fable 16.12 #3)
     var b = document.createElement('button'); b.type = 'button'; b.className = 'msel-btn';
     b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
     var s = document.createElement('span'); var ic = document.createElement('i');
@@ -137,7 +140,7 @@
     if (sel.id) { var l = document.querySelector('label[for="' + sel.id + '"]'); if (l) l.addEventListener('click', function (e) { e.preventDefault(); b.focus(); }); }
     function sync() {
       s.textContent = label(sel); b.disabled = sel.disabled;
-      w.classList.toggle('loading', sel.classList.contains('loading'));
+      b.classList.toggle('loading', sel.classList.contains('loading'));   // tail 3: no made-up value while loading (Fable 16.12 #1)
       if (open === w) build(w);
     }
     // page code sets the value directly: mirror it (the instance property sits over the prototype's)
@@ -149,12 +152,16 @@
     new MutationObserver(sync).observe(sel, {childList: true, subtree: true, characterData: true, attributes: true,
       attributeFilter: ['class', 'disabled', 'selected']});
     sel.addEventListener('change', sync);
-    b.addEventListener('click', function () { open === w ? close(w) : show(w); });
+    var eatClick = false;
+    b.addEventListener('click', function () { if (eatClick) { eatClick = false; return; } open === w ? close(w) : show(w); });
     b.addEventListener('keydown', function (e) {
       if (open !== w) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); show(w); } return; }
       if (e.key === 'Escape') { e.preventDefault(); close(w, true); }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(w, e.key === 'ArrowDown' ? 1 : -1); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); var a = w.querySelector('.msel-item.active'); if (a) pick(w, +a.dataset.i); }
+      else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); var a = w.querySelector('.msel-item.active');
+        if (a) { if (e.key === ' ') { eatClick = true; setTimeout(function () { eatClick = false; }, 500); } pick(w, +a.dataset.i); }   // Fable 16.12 #4
+      }
       else if (e.key === 'Tab') close(w);
     });
     sync();

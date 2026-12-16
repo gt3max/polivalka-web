@@ -13,8 +13,8 @@
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
 </style>
-<link rel="stylesheet" href="motion.css?v=599a2784">
-<script src="motion.js?v=6e43f500"></script>
+<link rel="stylesheet" href="motion.css?v=c0bd63ec">
+<script src="motion.js?v=1f438046"></script>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
 <script src="common.js?v=50f58a6d"></script>
@@ -39,7 +39,7 @@
 <div class="field" style="display:none"><label class="field-label" for="baseline-delta">Δ%/ml baseline</label><div class="field-row"><input id="baseline-delta" type="text" disabled><span class="unit">%/ml</span></div><span class="hint">Auto-learned soil sensitivity (not editable)</span></div></div>
 <div class="expander"><button type="button" class="expander-head" id="help-head" aria-expanded="false" aria-controls="help-text" onclick="toggleHelp()"><span>How it works (Pulsed Watering)</span><i data-icon="expand_more_rounded" data-icon-class="expand-icon"></i></button><div id="help-text" class="expander-body"><ol>
 <li><b>Launch:</b> 60 s countdown after Sensor is switched on; the sensor is checked meanwhile.</li>
-<li><b>Standby:</b> moisture checked 10 s after launch, then every 60 min (less often while it holds steady).</li>
+<li><b>Standby:</b> moisture checked 10 s after launch, then by the preset's check interval (60 min by default; less often while it holds steady).</li>
 <li><b>At or below Start Watering at %</b> → watering in pulses: pump runs <b>Pulse sec</b>, waits <b>Pause between pulses</b> (checks every 30 s), measures; below <b>Stop Watering at %</b> → next pulse.</li>
 <li><b>Ends</b> at Stop Watering at % or <b>Max water/session</b> → <b>Cooldown</b> → Standby.</li>
 </ol>
@@ -267,7 +267,9 @@ function pickPair(n){
   pickedPair = n;
   var wrap = document.getElementById('pair-wrap');
   var out = document.getElementById(n === 1 ? 'pair2-body' : 'pair-body'), inn = document.getElementById(n === 1 ? 'pair-body' : 'pair2-body');
+  // a second pick inside the fade: put the card back to "only the old one shown" before measuring (Fable 16.12 #5)
   [out, inn].forEach(function(e){ e.getAnimations().forEach(function(a){ a.cancel(); }); e.style.cssText = ''; });
+  wrap.style.cssText = ''; out.hidden = false; inn.hidden = true;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { out.hidden = true; inn.hidden = false; return; }
   // her tab switch (plantapp router.dart:366 AnimatedSwitcher): the old contents fade out and the new fade in at the same
   // time, in place, 250 ms, easeIn out / easeOut in; while both are there the card keeps the taller one's height, then

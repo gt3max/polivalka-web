@@ -129,7 +129,7 @@ input.shake { border-color: var(--c-destructive); box-shadow: 0 0 0 1px var(--c-
 .msel-item .tick { width: 18px; flex-shrink: 0; color: var(--c-primary); visibility: hidden; }
 .msel-item[aria-selected=true] .tick { visibility: visible; }
 .msel-item[aria-disabled=true] { color: var(--c-text-secondary); cursor: default; }
-.msel.loading .msel-btn { color: var(--c-text-secondary); }
+/* while loading the button carries .loading (text hidden, her shimmer) — motion.js sync */
 /* a chip that is a list (owner 16.12: "pick the sensor right in the title chip"): her pill (ui.css .chip) with her arrow,
    opening her menu */
 .msel.chip-select { display: inline-block; }
