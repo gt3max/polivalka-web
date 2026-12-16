@@ -112,6 +112,22 @@ function careFieldsCheck(site, detail, values, watering) {
   const siteScale = [...((site.match(/const WATER_DEMAND_SCALE = \[([^\]]*)\]/) || [])[1] || '').matchAll(/'([^']+)'/g)]
     .map(m => m[1]).sort().join('|');
   if (!scale || scale !== siteScale) out.push(`water demand scale: site «${siteScale}», app «${scale}»`);
+  // Plant Info / Propagation: every card field the site reads there is one the app's card reads
+  const info = {};
+  const im = (site.match(/const APP_INFO_FIELDS = \{([\s\S]*?)\};/) || [])[1] || '';
+  for (const m of im.matchAll(/(\w+):\s*'(\w+)'/g)) info[m[1]] = m[2];
+  if (Object.keys(info).length < 9) out.push('APP_INFO_FIELDS not found or shrunk');
+  const appText = detail + values;
+  for (const [k, f] of Object.entries(info)) {
+    if (!new RegExp(`(_dbStr|_dbList|_dbInt)\\('${f}'\\)|care\\['${f}'\\]`).test(appText)) {
+      out.push(`«${k}»: site reads «${f}», the app's card does not`);
+    }
+  }
+  // nothing about the plant from the identifier's answer: only its name, score and the catalog id/cover
+  const fromIdentifier = (site.match(/result\.(details|toxicity|care\.(light|watering|temperature|humidity|tips))\b|enrichment\.(?!turso\b)\w+/g) || []);
+  const feeds = (site.match(/\bshow(InfoRows|CareRows|Safety)\((?!\{\}\)|card\.care \|\| \{\}\)|care\))[^)]*\)/g) || []);
+  if (feeds.length) out.push(`card blocks fed with something other than the card: ${feeds.join(', ')}`);
+  if (fromIdentifier.length) out.push(`card data taken from the identifier answer: ${[...new Set(fromIdentifier)].join(', ')}`);
   return out;
 }
 const detailDart = appFile('screens/plant_detail_screen.dart');
@@ -120,7 +136,10 @@ const wateringDart = appFile('utils/watering.dart');
 const siteText = fs.readFileSync(path.join(root, 'identify.html'), 'utf8');
 for (const p of careFieldsCheck(siteText, detailDart, valuesDart, wateringDart)) { console.log('  ❌ identify.html care: ' + p); bad++; }
 // detector: a renamed field on the site is caught
-if (!careFieldsCheck(siteText.replace("light: 'light_preferred'", "light: 'light'"), detailDart, valuesDart, wateringDart).length) {
+if (!careFieldsCheck(siteText.replace("light: 'light_preferred'", "light: 'light'"), detailDart, valuesDart, wateringDart).length
+    || !careFieldsCheck(siteText.replace("pruning: 'pruning_info'", "pruning: 'pruning_month'"), detailDart, valuesDart, wateringDart).length
+    || !careFieldsCheck(siteText + ' x = result.details.cycle; y = enrichment.growth_rate;', detailDart, valuesDart, wateringDart).length
+    || !careFieldsCheck(siteText + ' showInfoRows(result.enrichment || {});', detailDart, valuesDart, wateringDart).length) {
   console.log('  ❌ care detector blind'); bad++;
 }
 

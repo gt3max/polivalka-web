@@ -1340,13 +1340,51 @@ function showCareRows(care) {
   const tipsList = document.getElementById('care-tips');
   tipsList.innerHTML = '';
   tipsList.closest('.care-section').style.display = 'none';
-  // Soil: the card's soil_types in the Soil row (the app shows the same field)
-  const soil = careText(care, 'soil');
-  if (soil) {
-    document.getElementById('soil-type').textContent = soil;
-    document.getElementById('soil-item').style.display = '';
-    document.getElementById('propagation-section').style.display = '';
-  }
+}
+
+// Plant Info and Propagation & Maintenance — the card's fields the app shows for them (plant_detail_screen.dart
+// _cardData and the size guide). Hardiness zone and indoor are not card fields in the app (its zone is the person's
+// place) — no row. An empty field — no row; an empty block — no block.
+const APP_INFO_FIELDS = { height_min: 'height_min_cm', height_max: 'height_max_cm', growth: 'growth_rate',
+                          lifecycle: 'lifecycle', difficulty: 'difficulty', propagation_detail: 'propagation_detail',
+                          propagation_methods: 'propagation_methods', pruning: 'pruning_info', pests: 'common_pests' };
+
+function careList(care, field) {
+  let v = care[field];
+  if (typeof v === 'string' && v.trim().startsWith('[')) { try { v = JSON.parse(v); } catch (e) { /* text as is */ } }
+  if (Array.isArray(v)) return v.map(x => String(x).trim()).filter(Boolean).join(', ');
+  return typeof v === 'string' ? v.trim() : '';
+}
+
+function setInfoRow(itemId, valueId, text) {
+  document.getElementById(valueId).textContent = text || '';
+  document.getElementById(itemId).style.display = text ? '' : 'none';
+  return !!text;
+}
+
+function showInfoRows(care) {
+  const F = APP_INFO_FIELDS;
+  const num = k => (typeof care[F[k]] === 'number' && care[F[k]] > 0) ? Math.trunc(care[F[k]]) : 0;
+  const hMin = num('height_min'), hMax = num('height_max');
+  // the size guide: «h_min – h_max cm», only when the mature height is known
+  const size = hMax ? `${hMin ? hMin + ' – ' : ''}${hMax} cm` : '';
+  const lc = (typeof care[F.lifecycle] === 'string') ? care[F.lifecycle].trim().toLowerCase() : '';
+  let info = false;
+  info = setInfoRow('size-item', 'plant-size', size) || info;
+  info = setInfoRow('growth-item', 'growth-rate', careList(care, F.growth)) || info;
+  info = setInfoRow('cycle-item', 'life-cycle', lc ? lc[0].toUpperCase() + lc.slice(1) : '') || info;
+  info = setInfoRow('difficulty-item', 'care-difficulty', careList(care, F.difficulty)) || info;
+  setInfoRow('hardiness-item', 'hardiness-zone', '');
+  setInfoRow('indoor-item', 'indoor-suitable', '');
+  document.getElementById('info-section').style.display = info ? '' : 'none';
+
+  let prop = false;
+  prop = setInfoRow('propagation-item', 'propagation-methods',
+    careList(care, F.propagation_detail) || careList(care, F.propagation_methods)) || prop;
+  prop = setInfoRow('pruning-item', 'pruning-months', careList(care, F.pruning)) || prop;
+  prop = setInfoRow('soil-item', 'soil-type', careText(care, 'soil')) || prop;
+  prop = setInfoRow('pests-item', 'pest-info', careList(care, F.pests)) || prop;
+  document.getElementById('propagation-section').style.display = prop ? '' : 'none';
 }
 
 function showSafety(care) {
@@ -1403,6 +1441,7 @@ async function loadCardInto(result, request) {
   showIdentity(card.scientific || result.scientific, card.primary_common_name, card.family, photo);
   showCareRows(card.care || {});
   showSafety(card.care || {});
+  showInfoRows(card.care || {});
 }
 
 function showPlantCard(result) {
@@ -1428,92 +1467,8 @@ function showPlantCard(result) {
   showSafety({});
   loadCardInto(result, request);
 
-  // Detailed info from API — merge old 'details' with new 'enrichment' (Perenual data)
-  const enrichment = result.enrichment || {};
-  const details = {
-    ...(result.details || {}),
-    growth_rate: enrichment.growth_rate || (result.details || {}).growth_rate,
-    care_level: enrichment.care_level || (result.details || {}).care_level,
-    propagation: enrichment.propagation || (result.details || {}).propagation,
-    pruning_month: enrichment.pruning_month || (result.details || {}).pruning_month,
-    pest_susceptibility: enrichment.pest_susceptibility ? (Array.isArray(enrichment.pest_susceptibility) ? enrichment.pest_susceptibility.join(', ') : enrichment.pest_susceptibility) : (result.details || {}).pest_susceptibility,
-    indoor: enrichment.indoor !== undefined ? enrichment.indoor : (result.details || {}).indoor,
-    description: enrichment.description || (result.details || {}).description,
-  };
-
-  // Plant info section — reset all optional items first
-  const infoSection = document.getElementById('info-section');
-  let showInfo = false;
-  ['size-item','growth-item','cycle-item','difficulty-item','hardiness-item','indoor-item'].forEach(id => {
-    document.getElementById(id).style.display = 'none';
-  });
-
-  if (details.dimension) {
-    document.getElementById('size-item').style.display = '';
-    document.getElementById('plant-size').textContent = details.dimension;
-    showInfo = true;
-  }
-  if (details.growth_rate) {
-    document.getElementById('growth-item').style.display = '';
-    document.getElementById('growth-rate').textContent = capitalize(details.growth_rate);
-    showInfo = true;
-  }
-  if (details.cycle) {
-    document.getElementById('cycle-item').style.display = '';
-    document.getElementById('life-cycle').textContent = capitalize(details.cycle);
-    showInfo = true;
-  }
-  if (details.care_level) {
-    document.getElementById('difficulty-item').style.display = '';
-    document.getElementById('care-difficulty').textContent = capitalize(details.care_level);
-    showInfo = true;
-  }
-  if (details.hardiness_min || details.hardiness_max) {
-    document.getElementById('hardiness-item').style.display = '';
-    const zone = details.hardiness_min === details.hardiness_max
-      ? `Zone ${details.hardiness_min}`
-      : `Zone ${details.hardiness_min}-${details.hardiness_max}`;
-    document.getElementById('hardiness-zone').textContent = zone;
-    showInfo = true;
-  }
-  if (details.indoor !== undefined) {
-    document.getElementById('indoor-item').style.display = '';
-    document.getElementById('indoor-suitable').textContent = details.indoor ? '✓ Yes' : 'Outdoor only';
-    showInfo = true;
-  }
-  infoSection.style.display = showInfo ? '' : 'none';
-
-  // Propagation section — reset all optional items first
-  const propSection = document.getElementById('propagation-section');
-  let showProp = false;
-  ['propagation-item','pruning-item','soil-item','pests-item'].forEach(id => {
-    document.getElementById(id).style.display = 'none';
-  });
-
-  if (details.propagation && details.propagation.length > 0) {
-    document.getElementById('propagation-item').style.display = '';
-    document.getElementById('propagation-methods').textContent = details.propagation.slice(0,3).join(', ');
-    showProp = true;
-  }
-  if (details.pruning_month && details.pruning_month.length > 0) {
-    document.getElementById('pruning-item').style.display = '';
-    document.getElementById('pruning-months').textContent = details.pruning_month.slice(0,3).join(', ');
-    showProp = true;
-  }
-  // Soil — only the Library card's soil_types (showCareRows, step 1.4b), not the identifier's answer
-  if (details.pest_susceptibility) {
-    document.getElementById('pests-item').style.display = '';
-    document.getElementById('pest-info').textContent = details.pest_susceptibility;
-    showProp = true;
-  }
-  propSection.style.display = showProp ? '' : 'none';
-
+  showInfoRows({});
   showStep('card');
-}
-
-function capitalize(str) {
-  if (!str) return '';
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
 
 // ============ Actions ============
