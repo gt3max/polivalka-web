@@ -1,37 +1,47 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Settings</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="api-adapter.js?v=eb558260"></script>
-<script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=50f58a6d"></script>
+<script src="icons.js?v=7e1ac461"></script>
+<link rel="stylesheet" href="theme.css?v=01239e28">
+<!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
+     her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
+<link rel="stylesheet" href="ui.css?v=28554836">
 <style>
-    body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
-    .top{position:sticky;top:0;z-index:1000}
-    .header{background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .header h1{margin:0;font-size:18px}
-    .header-info{font-size:12px;text-align:right;line-height:1.3}
-    .nav{background:#f0f0f0;padding:5px 8px;display:flex;gap:2px;border-bottom:1px solid #ddd;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-    .nav a{text-decoration:none;color:#333;padding:6px 8px;border-radius:6px;font-size:14px;flex-shrink:0}
-    .nav a.active{background:#2c5f2d;color:#fff}
-    .nav a:hover{background:#ddd}
-    .container{padding:18px;max-width:760px}
-    .card{border:1px solid #ddd;padding:16px;border-radius:12px;margin:12px 0}
-    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .mono{font-family:ui-monospace,monospace}
-    button{padding:8px 12px;border-radius:8px;border:1px solid #888;background:#fafafa;cursor:pointer}
-    button.primary{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
-    input{padding:6px 10px;border:1px solid #ccc;border-radius:8px}
-    .muted{color:#666;font-size:14px}
+    :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
     .danger{color:#b00}
-    .ok{color:#0a0}
-    .status-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:600}
     .status-timer{background:#e3f2fd;color:#1976d2}
     .status-sensor{background:#fff3e0;color:#f57c00}
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
-  </style>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings" class="active">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container"><div class="card"><h3>📅 Date & Time</h3><div class="mono" id="current-time" style="margin:12px 0;font-size:18px">--:--</div><div style="margin-top:12px"><label style="display:block;margin-bottom:6px">Set date:</label><span id="date-input"></span></div><div style="margin-top:12px"><label style="display:block;margin-bottom:6px">Set time:</label><span id="time-input"></span></div><div class="row" style="margin-top:12px"><button class="primary" onclick="setTime()">Set Date & Time</button></div><div class="muted" style="margin-top:8px">
-Note: Time resets on power loss. Battery backup recommended.
-</div></div><div class="card"><h3>⏰ Time Zone</h3><p class="muted">Set your local timezone. Device will use this for scheduling and time display.</p><div style="margin:12px 0"><label>Select Timezone:</label><br><select id="timezone-select" style="width:100%;max-width:400px;margin-top:4px;font-size:16px;padding:8px;border:1px solid #ccc;border-radius:8px"><optgroup label="🌍 Europe"><option value="GMT0BST,M3.5.0,M10.5.0">🇬🇧 London (UTC+0/+1)</option><option value="WET0WEST,M3.5.0,M10.5.0">🇵🇹 Lisbon (UTC+0/+1)</option><option value="CET-1CEST,M3.5.0,M10.5.0/3">🇩🇪 Berlin/Paris/Rome (UTC+1/+2)</option><option value="EET-2EEST,M3.5.0,M10.5.0/3">🇺🇦 Kiev/Athens (UTC+2/+3)</option><option value="MSK-3">🇷🇺 Moscow (UTC+3)</option><option value="<TRT>-3">🇹🇷 Istanbul (UTC+3)</option></optgroup><optgroup label="🌎 North America"><option value="AKST9AKDT,M3.2.0,M11.1.0">🇺🇸 Alaska (UTC-9/-8)</option><option value="PST8PDT,M3.2.0,M11.1.0">🇺🇸 Los Angeles (UTC-8/-7)</option><option value="MST7MDT,M3.2.0,M11.1.0">🇺🇸 Denver (UTC-7/-6)</option><option value="MST7">🇺🇸 Arizona (UTC-7)</option><option value="CST6CDT,M3.2.0,M11.1.0">🇺🇸 Chicago/Mexico (UTC-6/-5)</option><option value="EST5EDT,M3.2.0,M11.1.0">🇺🇸 New York/Toronto (UTC-5/-4)</option><option value="AST4">🇵🇷 Puerto Rico (UTC-4)</option><option value="NST3:30NDT,M3.2.0,M11.1.0">🇨🇦 Newfoundland (UTC-3:30/-2:30)</option><option value="HST10">🇺🇸 Hawaii (UTC-10)</option></optgroup><optgroup label="🌎 South America"><option value="<-03>3">🇧🇷 Brasília/Buenos Aires (UTC-3)</option><option value="<-04>4">🇻🇪 Caracas (UTC-4)</option><option value="<-05>5">🇵🇪 Lima/Bogotá (UTC-5)</option><option value="<CLT>4<CLST>,M9.1.6/24,M4.1.6/24">🇨🇱 Santiago (UTC-4/-3)</option></optgroup><optgroup label="🌏 Asia - East"><option value="JST-9">🇯🇵 Tokyo (UTC+9)</option><option value="KST-9">🇰🇷 Seoul (UTC+9)</option><option value="CST-8">🇨🇳 Beijing/Hong Kong (UTC+8)</option><option value="<+07>-7">🇹🇭 Bangkok/Jakarta (UTC+7)</option><option value="<+0545>-5:45">🇳🇵 Kathmandu (UTC+5:45)</option><option value="IST-5:30">🇮🇳 Mumbai/Delhi (UTC+5:30)</option></optgroup><optgroup label="🌏 Asia - Middle East"><option value="<+04>-4">🇦🇪 Dubai (UTC+4)</option><option value="<+03>-3">🇸🇦 Riyadh/Kuwait (UTC+3)</option><option value="IST-2IDT,M3.4.4/26,M10.5.0">🇮🇱 Jerusalem (UTC+2/+3)</option></optgroup><optgroup label="🌏 Asia - Central"><option value="<+06>-6">🇰🇿 Almaty (UTC+6)</option><option value="<+05>-5">🇵🇰 Karachi (UTC+5)</option><option value="<+045>-4:30">🇦🇫 Kabul (UTC+4:30)</option></optgroup><optgroup label="🌍 Africa"><option value="EET-2">🇪🇬 Cairo (UTC+2)</option><option value="CAT-2">🇿🇦 Johannesburg (UTC+2)</option><option value="EAT-3">🇰🇪 Nairobi (UTC+3)</option><option value="WAT-1">🇳🇬 Lagos (UTC+1)</option></optgroup><optgroup label="🌏 Oceania"><option value="AEST-10AEDT,M10.1.0,M4.1.0">🇦🇺 Sydney/Melbourne (UTC+10/+11)</option><option value="ACST-9:30ACDT,M10.1.0,M4.1.0">🇦🇺 Adelaide (UTC+9:30/+10:30)</option><option value="AWST-8">🇦🇺 Perth (UTC+8)</option><option value="NZST-12NZDT,M9.5.0,M4.1.0">🇳🇿 Auckland (UTC+12/+13)</option><option value="<+11>-11">🇫🇯 Fiji (UTC+11)</option></optgroup><optgroup label="🌊 Pacific Islands"><option value="<+10>-10">🇵🇬 Papua New Guinea (UTC+10)</option><option value="<-11>11">🇦🇸 Samoa (UTC-11)</option></optgroup></select></div><div class="row" style="margin-top:12px"><button class="primary" onclick="saveTimezone()">Save Timezone</button></div><div class="muted" style="margin-top:8px" id="timezone-status">Current: Loading...</div></div><div class="card"><h3>Device Identity</h3><p class="muted">Organize your devices: Location → Room → Device Name</p><div style="margin:12px 0"><label>Location (e.g. Greenhouse-1, Balcony-North)</label><br><input id="device-location" type="text" placeholder="Location" style="width:100%;max-width:400px;margin-top:4px;font-size:16px"></div><div style="margin:12px 0"><label>Room/Zone (e.g. Section-A, Shelf-2)</label><br><input id="device-room" type="text" placeholder="Room or Zone" style="width:100%;max-width:400px;margin-top:4px;font-size:16px"></div><div style="margin:12px 0"><label>Device Name (e.g. Tomato-1, Basil-Main)</label><br><input id="device-name-input" type="text" placeholder="Device Name" value="Device" style="width:100%;max-width:400px;margin-top:4px;font-size:16px"></div><div class="row" style="margin-top:12px"><button class="primary" onclick="saveDeviceInfo()">Save Identity</button></div></div><div class="card"><h3>Device Info</h3><div style="margin:8px 0"><span class="muted">Access Point:</span><span class="mono" id="device-ap">—</span></div><div style="margin:8px 0"><span class="muted">IP Address:</span><span class="mono" id="device-ip">—</span></div><div style="margin:8px 0"><span class="muted">Connection:</span><span class="mono" id="device-connection">—</span></div><div style="margin:8px 0"><span class="muted">Firmware:</span><span class="mono" id="device-firmware" data-k="firmware">—</span></div><div style="margin:8px 0"><span class="muted">Restarts:</span><span class="mono" id="device-restarts" data-k="restarts">—</span></div></div><div class="card"><h3>Soft Reset</h3><p class="muted" style="font-size:12px"><b>Resets:</b> Pump 1 + <span class="p2-name">Pump 2</span> stop, mode → Manual, sensor preset → Standard, Pump 1 + <span class="p2-name">Pump 2</span> stats (water/runtime) → 0.<br><b>Keeps:</b> WiFi, calibration, device name, schedules (disabled), restart counters.</p><div class="row"><button style="background:#fff3e0;border-color:#f57c00;color:#e65100" onclick="softReset()">Soft Reset</button></div></div></div>
+</style>
+<link rel="stylesheet" href="motion.css?v=b5506277">
+<script src="motion.js?v=34fa9ddb"></script>
+<script src="api-adapter.js?v=eb558260"></script>
+<script src="device_parts.js?v=e084e4f2"></script>
+<script src="common.js?v=50f58a6d"></script>
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings" class="active">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
+<div class="container">
+<div class="card rv" id="time-card"><h3 class="with-chip">📅 Date & Time <span class="chip mono loading" id="current-time">--:--</span></h3>
+<div class="field"><span class="field-label">Set date</span><span id="date-input" class="field-row"></span></div>
+<div class="field"><span class="field-label">Set time</span><span id="time-input" class="field-row"></span></div>
+<div class="actions"><button class="primary" onclick="setTime()">Set Date & Time</button><span id="time-mark" class="autosave"></span></div>
+<p class="hint note">Note: Time resets on power loss. Battery backup recommended.</p></div>
+<div class="card rv" id="tz-card"><h3>⏰ Time Zone</h3><p class="lead">Set your local timezone. Device will use this for scheduling and time display.</p>
+<div class="field wide"><label class="field-label" for="timezone-select">Select Timezone</label><select id="timezone-select" class="loading"><optgroup label="🌍 Europe"><option value="GMT0BST,M3.5.0,M10.5.0">🇬🇧 London (UTC+0/+1)</option><option value="WET0WEST,M3.5.0,M10.5.0">🇵🇹 Lisbon (UTC+0/+1)</option><option value="CET-1CEST,M3.5.0,M10.5.0/3">🇩🇪 Berlin/Paris/Rome (UTC+1/+2)</option><option value="EET-2EEST,M3.5.0,M10.5.0/3">🇺🇦 Kiev/Athens (UTC+2/+3)</option><option value="MSK-3">🇷🇺 Moscow (UTC+3)</option><option value="<TRT>-3">🇹🇷 Istanbul (UTC+3)</option></optgroup><optgroup label="🌎 North America"><option value="AKST9AKDT,M3.2.0,M11.1.0">🇺🇸 Alaska (UTC-9/-8)</option><option value="PST8PDT,M3.2.0,M11.1.0">🇺🇸 Los Angeles (UTC-8/-7)</option><option value="MST7MDT,M3.2.0,M11.1.0">🇺🇸 Denver (UTC-7/-6)</option><option value="MST7">🇺🇸 Arizona (UTC-7)</option><option value="CST6CDT,M3.2.0,M11.1.0">🇺🇸 Chicago/Mexico (UTC-6/-5)</option><option value="EST5EDT,M3.2.0,M11.1.0">🇺🇸 New York/Toronto (UTC-5/-4)</option><option value="AST4">🇵🇷 Puerto Rico (UTC-4)</option><option value="NST3:30NDT,M3.2.0,M11.1.0">🇨🇦 Newfoundland (UTC-3:30/-2:30)</option><option value="HST10">🇺🇸 Hawaii (UTC-10)</option></optgroup><optgroup label="🌎 South America"><option value="<-03>3">🇧🇷 Brasília/Buenos Aires (UTC-3)</option><option value="<-04>4">🇻🇪 Caracas (UTC-4)</option><option value="<-05>5">🇵🇪 Lima/Bogotá (UTC-5)</option><option value="<CLT>4<CLST>,M9.1.6/24,M4.1.6/24">🇨🇱 Santiago (UTC-4/-3)</option></optgroup><optgroup label="🌏 Asia - East"><option value="JST-9">🇯🇵 Tokyo (UTC+9)</option><option value="KST-9">🇰🇷 Seoul (UTC+9)</option><option value="CST-8">🇨🇳 Beijing/Hong Kong (UTC+8)</option><option value="<+07>-7">🇹🇭 Bangkok/Jakarta (UTC+7)</option><option value="<+0545>-5:45">🇳🇵 Kathmandu (UTC+5:45)</option><option value="IST-5:30">🇮🇳 Mumbai/Delhi (UTC+5:30)</option></optgroup><optgroup label="🌏 Asia - Middle East"><option value="<+04>-4">🇦🇪 Dubai (UTC+4)</option><option value="<+03>-3">🇸🇦 Riyadh/Kuwait (UTC+3)</option><option value="IST-2IDT,M3.4.4/26,M10.5.0">🇮🇱 Jerusalem (UTC+2/+3)</option></optgroup><optgroup label="🌏 Asia - Central"><option value="<+06>-6">🇰🇿 Almaty (UTC+6)</option><option value="<+05>-5">🇵🇰 Karachi (UTC+5)</option><option value="<+045>-4:30">🇦🇫 Kabul (UTC+4:30)</option></optgroup><optgroup label="🌍 Africa"><option value="EET-2">🇪🇬 Cairo (UTC+2)</option><option value="CAT-2">🇿🇦 Johannesburg (UTC+2)</option><option value="EAT-3">🇰🇪 Nairobi (UTC+3)</option><option value="WAT-1">🇳🇬 Lagos (UTC+1)</option></optgroup><optgroup label="🌏 Oceania"><option value="AEST-10AEDT,M10.1.0,M4.1.0">🇦🇺 Sydney/Melbourne (UTC+10/+11)</option><option value="ACST-9:30ACDT,M10.1.0,M4.1.0">🇦🇺 Adelaide (UTC+9:30/+10:30)</option><option value="AWST-8">🇦🇺 Perth (UTC+8)</option><option value="NZST-12NZDT,M9.5.0,M4.1.0">🇳🇿 Auckland (UTC+12/+13)</option><option value="<+11>-11">🇫🇯 Fiji (UTC+11)</option></optgroup><optgroup label="🌊 Pacific Islands"><option value="<+10>-10">🇵🇬 Papua New Guinea (UTC+10)</option><option value="<-11>11">🇦🇸 Samoa (UTC-11)</option></optgroup></select></div>
+<div class="actions"><button class="primary" onclick="saveTimezone()">Save Timezone</button><span id="tz-mark" class="autosave"></span></div>
+<p class="hint note loading" id="timezone-status">Current: Loading...</p></div>
+<div class="card rv" id="identity-card"><h3>Device Identity</h3><p class="lead">Organize your devices: Location → Room → Device Name</p>
+<div class="field"><label class="field-label" for="device-location">Location</label><input id="device-location" class="loading" type="text" placeholder="Location"><span class="hint">e.g. Greenhouse-1, Balcony-North</span></div>
+<div class="field"><label class="field-label" for="device-room">Room/Zone</label><input id="device-room" class="loading" type="text" placeholder="Room or Zone"><span class="hint">e.g. Section-A, Shelf-2</span></div>
+<div class="field"><label class="field-label" for="device-name-input">Device Name</label><input id="device-name-input" class="loading" type="text" placeholder="Device Name"><span class="hint">e.g. Tomato-1, Basil-Main</span></div>
+<div class="actions"><button class="primary" onclick="saveDeviceInfo()">Save Identity</button><span id="identity-mark" class="autosave"></span></div></div>
+<div class="card rv" id="info-card"><h3>Device Info</h3>
+<div class="field"><span class="field-label">Access Point</span><span class="value mono loading" id="device-ap">—</span></div>
+<div class="field"><span class="field-label">IP Address</span><span class="value mono loading" id="device-ip">—</span></div>
+<div class="field"><span class="field-label">Connection</span><span class="value mono loading" id="device-connection">—</span></div>
+<div class="field"><span class="field-label">Firmware</span><span class="value mono loading" id="device-firmware" data-k="firmware">—</span></div>
+<div class="field"><span class="field-label">Restarts</span><span class="value mono loading" id="device-restarts" data-k="restarts">—</span></div></div>
+<div class="card rv" id="reset-card"><h3>Soft Reset</h3><p class="lead"><b>Resets:</b> Pump 1 + <span class="p2-name">Pump 2</span> stop, mode → Manual, sensor preset → Standard, Pump 1 + <span class="p2-name">Pump 2</span> stats (water/runtime) → 0.<br><b>Keeps:</b> WiFi, calibration, device name, schedules (disabled), restart counters.</p>
+<div class="actions"><button class="destructive" onclick="softReset()">Soft Reset</button><span id="reset-mark" class="autosave"></span></div></div></div>
 <script>
 // Admin nav link + mapStateToDisplay() - moved to common.js
 
@@ -69,8 +79,9 @@ async function updateHeader(){
 
     // Connection
     const ct = document.getElementById('conn-text');
-    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = '#fff'; }
-    else { ct.textContent = 'Offline'; ct.style.color = '#999'; }
+    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = 'var(--conn-online)'; }
+    else { ct.textContent = 'Offline'; ct.style.color = 'var(--conn-offline)'; }
+    document.getElementById('header-conn').classList.toggle('online', !!s.wifi_connected);   // her live pulse
 
     // Header state
     const rawState = s.system_state?.state || '';
@@ -95,8 +106,8 @@ async function loadAllData(){
     // Connection status in device info card
     const connectionEl = document.getElementById('device-connection');
     // the cloud cannot tell whether the board also runs its own WiFi: Online / Offline, no guessed mode
-    if (s.wifi_connected) { connectionEl.textContent = 'Online'; connectionEl.style.color = '#0a0'; }
-    else { connectionEl.textContent = 'Offline'; connectionEl.style.color = '#999'; }
+    if (s.wifi_connected) { connectionEl.textContent = 'Online'; connectionEl.style.color = 'var(--conn-online)'; }
+    else { connectionEl.textContent = 'Offline'; connectionEl.style.color = 'var(--conn-offline)'; }
 
     if (s.system_state?.device_name) {
       document.getElementById('device-name-input').value = s.system_state.device_name;
@@ -127,16 +138,50 @@ async function loadAllData(){
   }
 }
 
-async function saveDeviceInfo(){
+// her marks beside a button: waiting spin while the board answers, then her done pop on "Saved" (as Sensor's autosave)
+const _markHide = {};
+function mark(id, state){
+  const m = document.getElementById(id);
+  clearTimeout(_markHide[id]);
+  m.className = 'autosave'; m.textContent = '';
+  if (state === 'saving') {
+    m.innerHTML = '<span class="spinner" aria-hidden="true"></span>💾 Saving...';
+    m.classList.add('saving');
+  } else if (state === 'saved') {
+    m.textContent = '✓ Saved';
+    m.classList.add('saved');
+    _markHide[id] = setTimeout(() => { m.className = 'autosave'; m.textContent = ''; }, 2000);
+  }
+}
+// a wrong value: the field shakes (her dShake) and stays marked until it changes
+function shakeField(el){
+  if (typeof el === 'string') el = document.getElementById(el);
+  el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  el.addEventListener('input', () => el.classList.remove('shake'), {once: true});
+  el.addEventListener('animationend', () => { if (el.tagName !== 'INPUT') el.classList.remove('shake'); }, {once: true});
+}
+// one press = one command: a second press while the board answers does nothing
+const _busy = {};
+async function once(key, fn){
+  if (_busy[key]) return;
+  _busy[key] = true;
+  try { await fn(); } finally { _busy[key] = false; }
+}
+function stopLoading(sel){ document.querySelectorAll(sel).forEach(el => el.classList.remove('loading')); }
+
+function saveDeviceInfo(){ return once('identity', _saveDeviceInfo); }
+async function _saveDeviceInfo(){
   const name = document.getElementById('device-name-input').value.trim();
   const location = document.getElementById('device-location').value.trim();
   const room = document.getElementById('device-room').value.trim();
 
   if (!name) {
-    alert('Please enter a device name');
+    shakeField('device-name-input');
+    showToast('Please enter a device name', 'error');
     return;
   }
 
+  mark('identity-mark', 'saving');
   try {
     // POST to /info - sends MQTT command to ESP32 (ESP32 is source of truth)
     const response = await API.post('/info', {
@@ -159,19 +204,22 @@ async function saveDeviceInfo(){
         }
       } else ok = true;  // older cloud without command_id
       if (ok) {
-        alert('Device identity saved!');
+        mark('identity-mark', 'saved');
+        showToast('Device identity saved!', 'success');
         loadAllData(); // Reload to show updated values
+        return;
       } else if (refused !== null) {
-        alert('Device refused' + (refused ? ': ' + refused : '') + ' — not saved.');
+        showToast('Device refused' + (refused ? ': ' + refused : '') + ' — not saved.', 'error');
       } else {
-        alert('Device is offline — not saved. Try again when it is online.');
+        showToast('Device is offline — not saved. Try again when it is online.', 'error');
       }
     } else {
-      alert('Error: ' + (response.message || 'Failed to save'));
+      showToast('Error: ' + (response.message || 'Failed to save'), 'error');
     }
   } catch(e) {
-    alert('Error saving device identity: ' + e.message);
+    showToast('Error saving device identity: ' + e.message, 'error');
   }
+  mark('identity-mark', null);
 }
 
 async function updateTime(){
@@ -194,16 +242,17 @@ async function updateTime(){
       timeEl.textContent = hours + ':' + mins;
       timeEl.className = 'mono';
       currentTimeEl.textContent = day + ' ' + month + ' ' + year + ', ' + hours + ':' + mins;
-      currentTimeEl.className = 'mono';
+      currentTimeEl.className = 'chip mono';
     } else {
       timeEl.textContent = '--:--';
       timeEl.className = 'mono danger';
       currentTimeEl.textContent = 'Not synchronized';
-      currentTimeEl.className = 'mono danger';
+      currentTimeEl.className = 'chip mono danger';
     }
   } catch(e) {
     console.error('Time update failed:', e);
   }
+  stopLoading('#current-time');
 }
 
 // Own English time/date pickers (owner's 1.0.217 check #8): native type="time"/"date" show the phone
@@ -212,14 +261,14 @@ function pad2(n){return String(n).padStart(2,'0');}
 function selOpts(a,b,lab){let h='';for(let i=a;i<=b;i++)h+='<option value="'+Number(i)+'">'+(lab?lab[i-a]:pad2(i))+'</option>';return h;}
 function makeHM(id){
   const e=document.getElementById(id);
-  e.innerHTML='<select style="font-size:16px;padding:6px">'+selOpts(0,23)+'</select> : <select style="font-size:16px;padding:6px">'+selOpts(0,59)+'</select>';
+  e.innerHTML='<select aria-label="Hour">'+selOpts(0,23)+'</select> : <select aria-label="Minute">'+selOpts(0,59)+'</select>';
   const s=e.querySelectorAll('select');
   Object.defineProperty(e,'value',{get(){return pad2(s[0].value)+':'+pad2(s[1].value);},
     set(v){const p=String(v).split(':').map(Number);if(p.length===2&&p[0]>=0&&p[0]<24&&p[1]>=0&&p[1]<60){s[0].value=p[0];s[1].value=p[1];}}});
 }
 function makeYMD(id){
   const e=document.getElementById(id), y=new Date().getFullYear();
-  e.innerHTML='<select style="font-size:16px;padding:6px">'+selOpts(1,31)+'</select> <select style="font-size:16px;padding:6px">'+selOpts(1,12,['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'])+'</select> <select style="font-size:16px;padding:6px">'+selOpts(y-1,y+1)+'</select>';
+  e.innerHTML='<select aria-label="Day">'+selOpts(1,31)+'</select> <select aria-label="Month">'+selOpts(1,12,['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'])+'</select> <select aria-label="Year">'+selOpts(y-1,y+1)+'</select>';
   const s=e.querySelectorAll('select');
   Object.defineProperty(e,'value',{get(){return s[2].value+'-'+pad2(s[1].value)+'-'+pad2(s[0].value);},
     set(v){const p=String(v).split('-').map(Number);if(p.length===3){s[2].value=p[0];s[1].value=p[1];s[0].value=p[2];}}});
@@ -232,18 +281,21 @@ makeYMD('date-input');
   document.getElementById('time-input').value=n.getHours()+':'+n.getMinutes();
 }
 
-async function setTime(){
+function setTime(){ return once('time', _setTime); }
+async function _setTime(){
   const dateInput = document.getElementById('date-input').value;
   const timeInput = document.getElementById('time-input').value;
 
   {
     const [y, m, d] = dateInput.split('-').map(Number);
     if (new Date(y, m - 1, d).getDate() !== d) {
-      alert('There is no such date: ' + d + '.' + m + '.' + y);
+      shakeField('date-input');
+      showToast('There is no such date: ' + d + '.' + m + '.' + y, 'error');
       return;
     }
   }
 
+  mark('time-mark', 'saving');
   try {
     // Parse date and time into components
     const [year, month, day] = dateInput.split('-').map(Number);
@@ -253,19 +305,26 @@ async function setTime(){
     const data = await API.post('/time/set', {year, month, day, hour, minute, second: 0});
 
     if (data.success || data.command_id) {
-      alert('Date & Time set successfully!');
+      mark('time-mark', 'saved');
+      showToast('Date & Time set successfully!', 'success');
       updateTime();
+      return;
     } else {
-      alert('Error: ' + (data.error || 'Unknown error'));
+      showToast('Error: ' + (data.error || 'Unknown error'), 'error');
     }
   } catch(e) {
-    alert('Error setting time: ' + e.message);
+    showToast('Error setting time: ' + e.message, 'error');
   }
+  mark('time-mark', null);
 }
 
-async function softReset(){
-  if (!confirm('Soft Reset will:\n\n• Stop Pump 1\n• Stop ' + j5DisplayName(J5T) + '\n• Switch to Manual mode\n• Reset sensor preset to Standard\n• Reset Pump 1 stats (water/runtime) to 0\n• Reset ' + j5DisplayName(J5T) + ' stats to 0\n\nWiFi, calibration, device name, and restart counters will be preserved.\n\nContinue?')) return;
+function softReset(){ return once('reset', _softReset); }
+async function _softReset(){
+  // her window (uiConfirm, motion.js) instead of the browser's own window; the words are the same
+  if (!await uiConfirm({title: 'Soft Reset', action: 'Soft Reset', destructive: true,
+      body: 'Soft Reset will:\n\n• Stop Pump 1\n• Stop ' + j5DisplayName(J5T) + '\n• Switch to Manual mode\n• Reset sensor preset to Standard\n• Reset Pump 1 stats (water/runtime) to 0\n• Reset ' + j5DisplayName(J5T) + ' stats to 0\n\nWiFi, calibration, device name, and restart counters will be preserved.\n\nContinue?'})) return;
 
+  mark('reset-mark', 'saving');
   try {
     // 1. Stop pump first
     try {
@@ -317,12 +376,15 @@ async function softReset(){
       console.log('Pump 2 stats reset skipped:', e);
     }
 
-    alert('Soft Reset complete!\n\nDevice is ready for a new plant:\n• Mode: Manual\n• Sensor preset: Standard\n• Pump 1 stats: Reset to 0\n• ' + j5DisplayName(J5T) + ' stats: Reset to 0');
+    mark('reset-mark', 'saved');
+    showToast('Soft Reset complete!\n\nDevice is ready for a new plant:\n• Mode: Manual\n• Sensor preset: Standard\n• Pump 1 stats: Reset to 0\n• ' + j5DisplayName(J5T) + ' stats: Reset to 0', 'success');
 
-    // Refresh to show updated status
-    setTimeout(() => location.reload(true), 2000);
+    // Refresh to show updated status — after her message has been read (it stays 4 s)
+    await new Promise(r => setTimeout(r, 4000));
+    location.reload();
   } catch(e) {
-    alert('Error during Soft Reset: ' + e.message);
+    mark('reset-mark', null);
+    showToast('Error during Soft Reset: ' + e.message, 'error');
   }
 }
 
@@ -342,39 +404,48 @@ async function loadTimezone(){
       statusEl.innerHTML = '⚠️ <b>Timezone not set</b> — this device may run on the wrong hour (e.g. water at night). ' +
         (guess ? 'Detected <b>' + escapeHtml(guessName) + '</b> — press <b>Save Timezone</b> to confirm.'
                : 'Please pick your timezone and Save.');
-      statusEl.style.color = '#e65100';
+      statusEl.className = 'panel warn';   // her gold panel
     } else {
       selectEl.value = t.timezone;
       const opt = selectEl.options[selectEl.selectedIndex];
       const tzName = opt ? opt.text : t.timezone;
       statusEl.textContent = 'Current: ' + tzName;
-      statusEl.style.color = '';
+      statusEl.className = 'hint note';
     }
   } catch(e) {
     console.error('Load timezone failed:', e);
-    document.getElementById('timezone-status').textContent = 'Current: —';
+    const statusEl = document.getElementById('timezone-status');
+    statusEl.textContent = 'Current: —';
+    statusEl.className = 'hint note';
   }
+  stopLoading('#timezone-select');
 }
 
-async function saveTimezone(){
+function saveTimezone(){ return once('tz', _saveTimezone); }
+async function _saveTimezone(){
   const timezone = document.getElementById('timezone-select').value;
   if (!timezone) {
-    alert('Please select a timezone');
+    showToast('Please select a timezone', 'error');
     return;
   }
+  if (document.getElementById('timezone-select').classList.contains('loading')) return;   // the board's zone is not known yet
 
+  mark('tz-mark', 'saving');
   try {
     const data = await API.post('/time/timezone', {timezone});
 
     if (data.success) {
+      mark('tz-mark', 'saved');
       loadTimezone();
       updateTime();
+      return;
     } else {
-      alert('Error: ' + (data.error || 'Unknown error'));
+      showToast('Error: ' + (data.error || 'Unknown error'), 'error');
     }
   } catch(e) {
-    alert('Error saving timezone: ' + e.message);
+    showToast('Error saving timezone: ' + e.message, 'error');
   }
+  mark('tz-mark', null);
 }
 
 // Initial load - SINGLE fetch instead of 3
@@ -382,7 +453,7 @@ async function saveTimezone(){
 let J5T = null;
 async function loadJ5Type() { try { J5T = (await API.get('/pump2/status')).type || null; } catch (e) {} j5ShowName(J5T); }
 updateTime();
-loadAllData();
+loadAllData().finally(() => stopLoading('#identity-card .loading, #info-card .loading'));
 loadTimezone();
 loadJ5Type();
 

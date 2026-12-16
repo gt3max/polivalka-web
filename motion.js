@@ -92,7 +92,15 @@
   function build(w) {
     var sel = w.querySelector('select'), m = w.querySelector('.msel-menu');
     m.innerHTML = '';
+    var group = null;
     [].forEach.call(sel.options, function (o, i) {
+      // a group of the list (Settings' regions, 16.12): her section header (_SectionHeader, settings_screen.dart:867) over its items
+      var g = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode : null;
+      if (g && g !== group) {
+        var h = document.createElement('div'); h.className = 'msel-group'; h.setAttribute('role', 'presentation');
+        h.textContent = g.label; m.appendChild(h);
+      }
+      group = g;
       var it = document.createElement('div');
       it.className = 'msel-item'; it.setAttribute('role', 'option'); it.dataset.i = i;
       it.setAttribute('aria-selected', String(i === sel.selectedIndex));
@@ -108,7 +116,7 @@
     var m = w.querySelector('.msel-menu'), b = w.querySelector('.msel-btn');
     build(w); m.hidden = false; m.style.pointerEvents = ''; open = w;
     b.setAttribute('aria-expanded', 'true');
-    var cur = m.querySelector('[aria-selected=true]'); if (cur) { cur.classList.add('active'); cur.scrollIntoView({block: 'nearest'}); }
+    var cur = m.querySelector('[aria-selected=true]'); if (cur) { cur.classList.add('active'); m.scrollTop = Math.max(0, cur.offsetTop - m.clientHeight / 2); }   // the menu's own scroll: the page stays put
     if (still || !m.animate) return;
     m.getAnimations().forEach(function (a) { a.cancel(); });
     m.animate([{opacity: 0, transform: 'scaleY(.6)'}, {opacity: 1, transform: 'scaleY(1)'}], {duration: 300, easing: EASE});
@@ -120,7 +128,12 @@
     var items = [].slice.call(w.querySelectorAll('.msel-item:not([aria-disabled=true])'));
     var k = items.findIndex(function (x) { return x.classList.contains('active'); });
     items.forEach(function (x) { x.classList.remove('active'); });
-    var n = items[Math.max(0, Math.min(items.length - 1, k + d))]; if (n) { n.classList.add('active'); n.scrollIntoView({block: 'nearest'}); }
+    var n = items[Math.max(0, Math.min(items.length - 1, k + d))];
+    if (n) {
+      n.classList.add('active');
+      var m = n.parentNode;   // keep it in view inside the menu without scrolling the page
+      if (n.offsetTop < m.scrollTop) m.scrollTop = n.offsetTop; else if (n.offsetTop + n.offsetHeight > m.scrollTop + m.clientHeight) m.scrollTop = n.offsetTop + n.offsetHeight - m.clientHeight;
+    }
   }
   function wrap(sel) {
     if (sel.multiple || sel.closest('.msel')) return;
@@ -137,7 +150,7 @@
     b.appendChild(s); b.appendChild(ic);
     var m = document.createElement('div'); m.className = 'msel-menu'; m.setAttribute('role', 'listbox'); m.hidden = true;
     w.appendChild(b); w.appendChild(m);
-    if (sel.id) { var l = document.querySelector('label[for="' + sel.id + '"]'); if (l) l.addEventListener('click', function (e) { e.preventDefault(); b.focus(); }); }
+    if (sel.id) { var l = document.querySelector('label[for="' + CSS.escape(sel.id) + '"]'); if (l) l.addEventListener('click', function (e) { e.preventDefault(); b.focus(); }); }
     function sync() {
       s.textContent = label(sel); b.disabled = sel.disabled;
       b.classList.toggle('loading', sel.classList.contains('loading'));   // tail 3: no made-up value while loading (Fable 16.12 #1)
@@ -180,4 +193,53 @@
     }).observe(document.body, {childList: true, subtree: true});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* 16.12 · her one window for every question (_warmDialog, plantapp settings_screen.dart:692 — "одна на все"; kit/design_rules.md
+   "window"): title, text, a quiet Cancel and her filled main button (destructive: her brick). It fades in over 150 ms like a
+   Material 3 dialog and fades out the same way. uiConfirm({title, body, action, cancel, destructive}) → Promise<boolean>:
+   Cancel, Escape and a tap outside answer false; the main button answers true; an answer is given once. */
+(function () {
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var n = 0;
+  window.uiConfirm = function (o) {
+    o = o || {};
+    return new Promise(function (done) {
+      var back = document.activeElement, id = 'uiw-t' + (++n), answered = false;
+      var bg = document.createElement('div'); bg.className = 'uiw';
+      var box = document.createElement('div'); box.className = 'uiw-box';
+      box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', id);
+      var h = document.createElement('div'); h.className = 'uiw-title'; h.id = id; h.textContent = o.title || '';
+      var p = document.createElement('div'); p.className = 'uiw-text'; p.textContent = o.body || '';
+      var row = document.createElement('div'); row.className = 'uiw-actions';
+      var no = document.createElement('button'); no.type = 'button'; no.className = 'uiw-cancel'; no.textContent = o.cancel || 'Cancel';
+      var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'uiw-main' + (o.destructive ? ' destructive' : '');
+      yes.textContent = o.action || 'OK';
+      row.appendChild(no); row.appendChild(yes);
+      box.appendChild(h); if (o.body) box.appendChild(p); box.appendChild(row); bg.appendChild(box);
+      function answer(v) {
+        if (answered) return;
+        answered = true;
+        document.removeEventListener('keydown', key, true);
+        bg.style.pointerEvents = 'none';
+        function gone() { bg.remove(); if (back && back.focus) back.focus(); }
+        if (still || !bg.animate) gone();
+        else bg.animate([{opacity: 1}, {opacity: 0}], {duration: 150, easing: 'linear', fill: 'forwards'}).onfinish = gone;
+        done(v);
+      }
+      function key(e) {
+        if (e.key === 'Escape') { e.preventDefault(); answer(false); }
+        else if (e.key === 'Tab') {   // focus stays inside the window
+          e.preventDefault(); (document.activeElement === no ? yes : no).focus();
+        }
+      }
+      no.addEventListener('click', function () { answer(false); });
+      yes.addEventListener('click', function () { answer(true); });
+      bg.addEventListener('click', function (e) { if (e.target === bg) answer(false); });
+      document.addEventListener('keydown', key, true);
+      document.body.appendChild(bg);
+      no.focus();   // a stray Enter never confirms a destructive question
+      if (!still && bg.animate) bg.animate([{opacity: 0}, {opacity: 1}], {duration: 150, easing: 'linear'});
+    });
+  };
 })();

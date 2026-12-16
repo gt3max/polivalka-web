@@ -129,6 +129,10 @@ input.shake { border-color: var(--c-destructive); box-shadow: 0 0 0 1px var(--c-
 .msel-item .tick { width: 18px; flex-shrink: 0; color: var(--c-primary); visibility: hidden; }
 .msel-item[aria-selected=true] .tick { visibility: visible; }
 .msel-item[aria-disabled=true] { color: var(--c-text-secondary); cursor: default; }
+/* a group of the list: her section header — micro caps 11.5 / 700, letters 0.18 em, text secondary (settings_screen.dart:867) */
+.msel-group { padding: 12px 12px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--c-text-secondary); cursor: default; white-space: nowrap; }
+.msel-group:not(:first-child) { border-top: 1px solid var(--c-divider); margin-top: 4px; }
 /* while loading the button carries .loading (text hidden, her shimmer) — motion.js sync */
 /* a chip that is a list (owner 16.12: "pick the sensor right in the title chip"): her pill (ui.css .chip) with her arrow,
    opening her menu */
