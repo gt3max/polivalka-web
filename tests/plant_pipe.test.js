@@ -8,6 +8,9 @@
  * a new one is red, a removed one must be crossed out (also red until then). Fable review:
  * plantapp/documentation/Fable/2026-12-15_device_pipe_leaks_review.md.
  *
+ * 16.12.2026 (step 1.4e): the Plant tab shows the app's own card (built from the app's code, Pages of
+ * gt3max/plantapp-web-card); the site's own card blocks are gone and may not come back.
+ *
  * Run: node tests/plant_pipe.test.js
  */
 const fs = require('fs');
@@ -34,6 +37,13 @@ const FROZEN = {
   'admin.html': {"plant.preset || 'Standard'": 1, "plant.scientific || 'Unknown'": 1},
 };
 
+//: The app side of the card (step 1.4e): where it is published and the words of the handshake — read from the app repo
+//: next door, so a change on either side is red here.
+const APP = path.join(root, '..', 'plantapp');
+const appText = f => fs.readFileSync(path.join(APP, f), 'utf8');
+const APP_CARD_URL = (appText('scripts/web_card.py').match(/^PAGES = '([^']+)'/m) || [])[1] + '/';
+const APP_WORDS = ['plantapp-card-ready', 'plantapp-card'];
+
 function count(text, file) {
   const found = {};
   for (const t of TOKENS[file]) {
@@ -49,10 +59,13 @@ function count(text, file) {
     // Step 1.4a: who the plant is comes from the Library card, read at view time; its photo only from our cloud.
     if (!/fetch\(`\$\{CONFIG\.apiUrl\}\/plants\/db\/\$\{/.test(text)) found['card not read from /plants/db'] = 1;
     if (!text.includes('ourCloudPhoto(card.image_url)')) found['card photo not filtered to our cloud'] = 1;
-    if (!text.includes("flagToxic(care && care.toxic_to_humans)")) found['toxicity not from the card'] = 1;
-    // Step 1.4b: a care row gets the card's value or nothing — any literal text is an invented value
-    const literal = (text.match(/setCareRow\('[\w-]+',\s*['"`][^'"`]+['"`]/g) || []).length;
-    if (literal) found['care row with a fixed value'] = literal;
+    // Step 1.4e: the card IS the app's card (PlantCardFull built for the web) — the site keeps no blocks of its own,
+    // and the Library card goes only to that frame.
+    const own = (text.match(/id="(safety-section|info-section|propagation-section|care-tips|care-watering|care-light)"|function (showCareRows|showInfoRows|showSafety|setCareRow)\b/g) || []).length;
+    if (own) found['site card blocks of its own'] = own;
+    if (!text.includes(`const APP_CARD_URL = '${APP_CARD_URL}'`) || !/^\s+showAppCard\(card\);/m.test(text)) found['app card not embedded'] = 1;
+    const wide = (text.match(/postMessage\([^;]*,\s*['"]\*['"]\s*\)/g) || []).length;
+    if (wide) found['card sent to any origin'] = wide;
     // Step 1.4c: no copy of the card on the site — a card edit is seen at the next opening. No browser storage writes.
     const stored = (text.match(/\.setItem\(|sessionStorage|indexedDB|caches\.open|document\.cookie\s*=/g) || []).length;
     if (stored) found['card copy kept in the browser'] = stored;
@@ -75,72 +88,36 @@ for (const file of Object.keys(TOKENS)) {
 
 // The detector itself: a sample with every kind fires, a clean sample stays quiet.
 const dirty = "x || 35 'Standard' fetch(`${a}/plants/identify`, { method: 'POST', headers: {} }) "
-            + "setCareRow('care-moisture', '35-55%') localStorage.setItem('card', JSON.stringify(card))";
+            + "function showCareRows(care) {} <div id=\"info-section\"> frame.contentWindow.postMessage(msg, '*') "
+            + "localStorage.setItem('card', JSON.stringify(card))";
 const d = count(dirty, 'identify.html');
 if (!d['|| 35'] || !d["'Standard'"] || !d['identify without login token'] || !d['card not read from /plants/db']
-    || !d['card photo not filtered to our cloud'] || !d['care row with a fixed value']
+    || !d['card photo not filtered to our cloud'] || d['site card blocks of its own'] !== 2
+    || !d['app card not embedded'] || !d['card sent to any origin']
     || !d['card copy kept in the browser']) { console.log('  ❌ detector blind'); bad++; }
 const clean = count("fetch(`${a}/plants/identify`, { method: 'POST', headers: API.getAuthHeaders() }) "
                   + "API.fetchGlobal('/plants/identify', { method: 'POST', body: x }) "
                   + "fetch(`${CONFIG.apiUrl}/plants/db/${id}`) ourCloudPhoto(card.image_url) "
-                  + "flagToxic(care && care.toxic_to_humans) setCareRow('care-moisture', '') "
-                  + "setCareRow('care-light', careText(care, 'light'))", 'identify.html');
+                  + `const APP_CARD_URL = '${APP_CARD_URL}';\n  showAppCard(card); `
+                  + "frame.contentWindow.postMessage(JSON.stringify(m), APP_CARD_ORIGIN)", 'identify.html');
 if (Object.keys(clean).length) { console.log('  ❌ detector fires on clean code: ' + JSON.stringify(clean)); bad++; }
 
-// Step 1.4b: care on the card — the app's own fields (plant_detail_screen.dart _dbCareStr, plant_card_values.dart
-// idealTempRange, watering.dart waterDemandScale), read from the app repo next door, as the Vision pack guard does.
-// A field renamed on either side is red.
-const APP = path.join(root, '..', 'plantapp', 'lib');
-const appFile = f => fs.readFileSync(path.join(APP, f), 'utf8');
-function careFieldsCheck(site, detail, values, watering) {
-  const out = [];
-  const map = {};
-  const fm = (detail.match(/String _dbCareStr\(String key\) \{[\s\S]*?const fieldMap = \{([\s\S]*?)\};/) || [])[1] || '';
-  for (const m of fm.matchAll(/'(\w+)':\s*'(\w+)'/g)) map[m[1]] = m[2];
-  const temp = (values.match(/idealTempRange[\s\S]*?care\['(\w+)'\][\s\S]*?care\['(\w+)'\]/) || []).slice(1);
-  const want = { light: map.light, humidity: map.humidity, watering_demand: map.watering_demand, soil: map.soil,
-                 temp_low: temp[0], temp_high: temp[1] };
-  const siteMap = {};
-  const sm = (site.match(/const APP_CARE_FIELDS = \{([\s\S]*?)\};/) || [])[1] || '';
-  for (const m of sm.matchAll(/(\w+):\s*'(\w+)'/g)) siteMap[m[1]] = m[2];
-  for (const [k, v] of Object.entries(want)) {
-    if (!v) out.push(`app field for «${k}» not found in the app code`);
-    else if (siteMap[k] !== v) out.push(`«${k}»: site reads «${siteMap[k]}», the app reads «${v}»`);
-  }
-  const scale = [...((watering.match(/const waterDemandScale = <String, int>\{([\s\S]*?)\};/) || [])[1] || '')
-    .matchAll(/'([^']+)':/g)].map(m => m[1]).sort().join('|');
-  const siteScale = [...((site.match(/const WATER_DEMAND_SCALE = \[([^\]]*)\]/) || [])[1] || '').matchAll(/'([^']+)'/g)]
-    .map(m => m[1]).sort().join('|');
-  if (!scale || scale !== siteScale) out.push(`water demand scale: site «${siteScale}», app «${scale}»`);
-  // Plant Info / Propagation: every card field the site reads there is one the app's card reads
-  const info = {};
-  const im = (site.match(/const APP_INFO_FIELDS = \{([\s\S]*?)\};/) || [])[1] || '';
-  for (const m of im.matchAll(/(\w+):\s*'(\w+)'/g)) info[m[1]] = m[2];
-  if (Object.keys(info).length < 9) out.push('APP_INFO_FIELDS not found or shrunk');
-  const appText = detail + values;
-  for (const [k, f] of Object.entries(info)) {
-    if (!new RegExp(`(_dbStr|_dbList|_dbInt)\\('${f}'\\)|care\\['${f}'\\]`).test(appText)) {
-      out.push(`«${k}»: site reads «${f}», the app's card does not`);
-    }
-  }
-  // nothing about the plant from the identifier's answer: only its name, score and the catalog id/cover
-  const fromIdentifier = (site.match(/result\.(details|toxicity|care\.(light|watering|temperature|humidity|tips))\b|enrichment\.(?!turso\b)\w+/g) || []);
-  const feeds = (site.match(/\bshow(InfoRows|CareRows|Safety)\((?!\{\}\)|card\.care \|\| \{\}\)|care\))[^)]*\)/g) || []);
-  if (feeds.length) out.push(`card blocks fed with something other than the card: ${feeds.join(', ')}`);
-  if (fromIdentifier.length) out.push(`card data taken from the identifier answer: ${[...new Set(fromIdentifier)].join(', ')}`);
-  return out;
-}
-const detailDart = appFile('screens/plant_detail_screen.dart');
-const valuesDart = appFile('utils/plant_card_values.dart');
-const wateringDart = appFile('utils/watering.dart');
+// Step 1.4e: both sides speak the same words — the site and lib/web/plant_card_web.dart + plant_card_message.dart.
 const siteText = fs.readFileSync(path.join(root, 'identify.html'), 'utf8');
-for (const p of careFieldsCheck(siteText, detailDart, valuesDart, wateringDart)) { console.log('  ❌ identify.html care: ' + p); bad++; }
-// detector: a renamed field on the site is caught
-if (!careFieldsCheck(siteText.replace("light: 'light_preferred'", "light: 'light'"), detailDart, valuesDart, wateringDart).length
-    || !careFieldsCheck(siteText.replace("pruning: 'pruning_info'", "pruning: 'pruning_month'"), detailDart, valuesDart, wateringDart).length
-    || !careFieldsCheck(siteText + ' x = result.details.cycle; y = enrichment.growth_rate;', detailDart, valuesDart, wateringDart).length
-    || !careFieldsCheck(siteText + ' showInfoRows(result.enrichment || {});', detailDart, valuesDart, wateringDart).length) {
-  console.log('  ❌ care detector blind'); bad++;
+function handshakeCheck(site, appSide) {
+  const p = [];
+  for (const w of APP_WORDS) {
+    if (!site.includes(`'${w}'`)) p.push(`site does not speak «${w}»`);
+    if (!appSide.includes(`'${w}'`) && !appSide.includes(`"${w}"`)) p.push(`app card does not speak «${w}»`);
+  }
+  if (!/^https:\/\/[\w.-]+\/[\w-]+\/$/.test(APP_CARD_URL)) p.push(`app card URL not found in web_card.py: ${APP_CARD_URL}`);
+  return p;
+}
+const appSide = appText('lib/web/plant_card_web.dart') + appText('lib/web/plant_card_message.dart');
+for (const p of handshakeCheck(siteText, appSide)) { console.log('  ❌ app card handshake: ' + p); bad++; }
+if (!handshakeCheck(siteText.split("'plantapp-card-ready'").join("'card-ready'"), appSide).length
+    || !handshakeCheck(siteText, appSide.split('plantapp-card').join('plant-card')).length) {
+  console.log('  ❌ handshake detector blind'); bad++;
 }
 
 if (bad) process.exit(1);

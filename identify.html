@@ -69,19 +69,8 @@
   .plant-card{display:none}
   .plant-card.visible{display:block}
   .plant-card-header{display:flex;gap:16px;align-items:start;margin-bottom:16px}
-  .plant-card-photo{width:100px;height:100px;border-radius:12px;object-fit:cover;background:#f0f0f0}
   .plant-card-info{flex:1}
   .plant-card-name{font-size:20px;font-weight:600;color:#2c5f2d}
-  .plant-card-scientific{font-size:14px;color:#666;font-style:italic}
-  .plant-card-names{font-size:12px;color:#999;margin-top:4px}
-  .care-section{margin:16px 0}
-  .care-section h4{margin:0 0 8px 0;font-size:14px;color:#666}
-  .care-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .care-item{background:#f5f5f5;padding:10px;border-radius:8px;font-size:13px}
-  .care-label{font-size:11px;color:#999;display:block}
-  .care-value{font-weight:600;color:#333}
-  .tips-list{margin:0;padding-left:20px;font-size:13px;color:#666}
-  .tips-list li{margin:4px 0}
 
   /* Actions */
   .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
@@ -284,115 +273,17 @@
     <a href="#" class="nav-back" onclick="goBackToResults();return false">← Back to results</a>
 
     <div class="plant-card-header">
-      <img class="plant-card-photo" id="card-photo" src="" alt="">
       <div class="plant-card-info">
         <div style="display:flex;align-items:center;gap:6px">
           <div class="plant-card-name" id="card-name">-</div>
           <button onclick="editPlantName()" style="background:none;border:1px solid #ccc;border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;color:#666" title="Edit name">✏️</button>
         </div>
-        <div class="plant-card-scientific" id="card-scientific">-</div>
-        <div class="plant-card-names" id="card-names">-</div>
       </div>
     </div>
 
-    <!-- Safety Warning (CRITICAL - show first!) -->
-    <div id="safety-section" class="care-section" style="display:none">
-      <h4 style="color:#c62828">Safety Warning</h4>
-      <div class="care-grid">
-        <div class="care-item" id="toxic-humans-item" style="display:none;background:#ffebee">
-          <span class="care-label">Humans</span>
-          <span class="care-value" id="toxic-humans" style="color:#c62828">-</span>
-        </div>
-        <div class="care-item" id="toxic-pets-item" style="display:none;background:#ffebee">
-          <span class="care-label">Pets</span>
-          <span class="care-value" id="toxic-pets" style="color:#c62828">-</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Plant Info -->
-    <div id="info-section" class="care-section" style="display:none">
-      <h4>Plant Info</h4>
-      <div class="care-grid">
-        <div class="care-item" id="size-item" style="display:none">
-          <span class="care-label">Mature Size</span>
-          <span class="care-value" id="plant-size">-</span>
-        </div>
-        <div class="care-item" id="growth-item" style="display:none">
-          <span class="care-label">Growth Rate</span>
-          <span class="care-value" id="growth-rate">-</span>
-        </div>
-        <div class="care-item" id="cycle-item" style="display:none">
-          <span class="care-label">Life Cycle</span>
-          <span class="care-value" id="life-cycle">-</span>
-        </div>
-        <div class="care-item" id="difficulty-item" style="display:none">
-          <span class="care-label">Difficulty</span>
-          <span class="care-value" id="care-difficulty">-</span>
-        </div>
-        <div class="care-item" id="hardiness-item" style="display:none">
-          <span class="care-label">Hardiness Zone</span>
-          <span class="care-value" id="hardiness-zone">-</span>
-        </div>
-        <div class="care-item" id="indoor-item" style="display:none">
-          <span class="care-label">Indoor</span>
-          <span class="care-value" id="indoor-suitable">-</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="care-section">
-      <h4>Care Recommendations</h4>
-      <div class="care-grid">
-        <div class="care-item">
-          <span class="care-label">Watering</span>
-          <span class="care-value" id="care-watering">-</span>
-        </div>
-        <div class="care-item">
-          <span class="care-label">Soil Moisture</span>
-          <span class="care-value" id="care-moisture">-</span>
-        </div>
-        <div class="care-item">
-          <span class="care-label">Light</span>
-          <span class="care-value" id="care-light">-</span>
-        </div>
-        <div class="care-item">
-          <span class="care-label">Air Temperature</span>
-          <span class="care-value" id="care-temp">-</span>
-        </div>
-        <div class="care-item">
-          <span class="care-label">Air Humidity</span>
-          <span class="care-value" id="care-humidity">-</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Propagation & Maintenance -->
-    <div id="propagation-section" class="care-section" style="display:none">
-      <h4>Propagation & Maintenance</h4>
-      <div class="care-grid">
-        <div class="care-item" id="propagation-item" style="display:none">
-          <span class="care-label">Propagation</span>
-          <span class="care-value" id="propagation-methods">-</span>
-        </div>
-        <div class="care-item" id="pruning-item" style="display:none">
-          <span class="care-label">Pruning</span>
-          <span class="care-value" id="pruning-months">-</span>
-        </div>
-        <div class="care-item" id="soil-item" style="display:none">
-          <span class="care-label">Soil</span>
-          <span class="care-value" id="soil-type">-</span>
-        </div>
-        <div class="care-item" id="pests-item" style="display:none">
-          <span class="care-label">Pests</span>
-          <span class="care-value" id="pest-info">-</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="care-section">
-      <h4>Tips</h4>
-      <ul class="tips-list" id="care-tips"></ul>
+    <!-- The app's own plant card (step 1.4e): built from the app's code, gets the Library card, shows what the app shows -->
+    <div id="app-card-wrap" style="display:none;margin:12px 0 16px">
+      <iframe id="app-card" title="Plant card" src="about:blank" style="display:block;width:100%;height:min(80vh,820px);border:0;border-radius:16px;background:#F6F3E4"></iframe>
     </div>
 
     <div class="actions" id="plant-actions">
@@ -1215,16 +1106,6 @@ async function loadCatalogCard(plantId) {
   } catch (e) { return null; }
 }
 
-// The app's rule (plant_detail_screen.dart _flagToxic): true/1, or text saying toxic and not «non-toxic».
-function flagToxic(v) {
-  if (v === true || v === 1) return true;
-  if (typeof v === 'string') {
-    const s = v.toLowerCase().trim();
-    return s.includes('toxic') && !s.startsWith('non-toxic') && !s.startsWith('nontoxic') && !s.startsWith('not toxic');
-  }
-  return false;
-}
-
 function useDirectName() {
   const nameInput = document.getElementById('direct-plant-name');
   const name = (nameInput.value || '').trim();
@@ -1302,130 +1183,36 @@ function selectResult(index) {
 // a species not in the catalog stays just a name: no photo, no care (no data — no display).
 let cardRequest = 0;   // the latest selection wins: an older card answering late is dropped
 
-function setCareRow(id, text) {
-  const el = document.getElementById(id);
-  el.textContent = text || '';
-  el.closest('.care-item').style.display = text ? '' : 'none';
+function showIdentity(name) {
+  document.getElementById('card-name').textContent = name || '';
 }
 
-// The app's fields and rules (plant_detail_screen.dart _dbCareStr / _cardData, plant_card_values.dart): the catalog's
-// text as it is, an empty field — no row. Watering by month and place is stage 3, soil moisture stage 2: not here.
-const APP_CARE_FIELDS = { light: 'light_preferred', humidity: 'humidity_level', watering_demand: 'water_demand',
-                          soil: 'soil_types', temp_low: 'temp_opt_low_c', temp_high: 'temp_opt_high_c' };
-// waterDemandScale (watering.dart): a value off the scale is not shown, as in the app
-const WATER_DEMAND_SCALE = ['minimum', 'low', 'medium', 'high', 'very high'];
-
-function careText(care, key) {
-  const v = care[APP_CARE_FIELDS[key]];
-  return typeof v === 'string' ? v.trim() : '';
+// ============ The app's plant card (step 1.4e, contract 78) ============
+// The card is the app's own (PlantCardFull, built by plantapp/scripts/build_web_card.sh, published to Pages). The site
+// sends it the Library card and nothing else; it renders what the app renders, by the app's rules.
+const APP_CARD_URL = 'https://gt3max.github.io/plantapp-web-card/';
+const APP_CARD_ORIGIN = 'https://gt3max.github.io';
+let appCardPending = null;   // the Library card the frame should show
+let appCardReady = false;    // the frame said it listens
+window.addEventListener('message', e => {
+  if (e.origin !== APP_CARD_ORIGIN) return;
+  let m;
+  try { m = JSON.parse(e.data); } catch (_) { return; }
+  if (m && m.type === 'plantapp-card-ready') { appCardReady = true; sendAppCard(); }
+});
+function sendAppCard() {
+  const frame = document.getElementById('app-card');
+  if (!appCardReady || !appCardPending || !frame.contentWindow) return;
+  frame.contentWindow.postMessage(JSON.stringify({ type: 'plantapp-card', card: appCardPending }), APP_CARD_ORIGIN);
 }
-
-// idealTempRange: both ends, low ≤ high — otherwise nothing (never a guessed range)
-function idealTemp(care) {
-  const low = care[APP_CARE_FIELDS.temp_low], high = care[APP_CARE_FIELDS.temp_high];
-  if (typeof low !== 'number' || typeof high !== 'number' || low > high) return '';
-  return `${Math.trunc(low)}°C–${Math.trunc(high)}°C`;
-}
-
-function showCareRows(care) {
-  const demand = careText(care, 'watering_demand');
-  setCareRow('care-watering', WATER_DEMAND_SCALE.includes(demand.toLowerCase()) ? `${demand} water demand` : '');
-  setCareRow('care-moisture', '');
-  setCareRow('care-light', careText(care, 'light'));
-  setCareRow('care-temp', idealTemp(care));
-  setCareRow('care-humidity', careText(care, 'humidity'));
-  const anyCare = ['care-watering', 'care-moisture', 'care-light', 'care-temp', 'care-humidity']
-    .some(id => document.getElementById(id).textContent);
-  document.getElementById('care-watering').closest('.care-section').style.display = anyCare ? '' : 'none';
-  const tipsList = document.getElementById('care-tips');
-  tipsList.innerHTML = '';
-  tipsList.closest('.care-section').style.display = 'none';
-}
-
-// Plant Info and Propagation & Maintenance — the card's fields the app shows for them (plant_detail_screen.dart
-// _cardData and the size guide). Hardiness zone and indoor are not card fields in the app (its zone is the person's
-// place) — no row. An empty field — no row; an empty block — no block.
-const APP_INFO_FIELDS = { height_min: 'height_min_cm', height_max: 'height_max_cm', growth: 'growth_rate',
-                          lifecycle: 'lifecycle', difficulty: 'difficulty', propagation_detail: 'propagation_detail',
-                          propagation_methods: 'propagation_methods', pruning: 'pruning_info', pests: 'common_pests' };
-
-function careList(care, field) {
-  let v = care[field];
-  if (typeof v === 'string' && v.trim().startsWith('[')) { try { v = JSON.parse(v); } catch (e) { /* text as is */ } }
-  if (Array.isArray(v)) return v.map(x => String(x).trim()).filter(Boolean).join(', ');
-  return typeof v === 'string' ? v.trim() : '';
-}
-
-function setInfoRow(itemId, valueId, text) {
-  document.getElementById(valueId).textContent = text || '';
-  document.getElementById(itemId).style.display = text ? '' : 'none';
-  return !!text;
-}
-
-function showInfoRows(care) {
-  const F = APP_INFO_FIELDS;
-  const num = k => (typeof care[F[k]] === 'number' && care[F[k]] > 0) ? Math.trunc(care[F[k]]) : 0;
-  const hMin = num('height_min'), hMax = num('height_max');
-  // the size guide: «h_min – h_max cm», only when the mature height is known
-  const size = hMax ? `${hMin ? hMin + ' – ' : ''}${hMax} cm` : '';
-  const lc = (typeof care[F.lifecycle] === 'string') ? care[F.lifecycle].trim().toLowerCase() : '';
-  let info = false;
-  info = setInfoRow('size-item', 'plant-size', size) || info;
-  info = setInfoRow('growth-item', 'growth-rate', careList(care, F.growth)) || info;
-  info = setInfoRow('cycle-item', 'life-cycle', lc ? lc[0].toUpperCase() + lc.slice(1) : '') || info;
-  info = setInfoRow('difficulty-item', 'care-difficulty', careList(care, F.difficulty)) || info;
-  setInfoRow('hardiness-item', 'hardiness-zone', '');
-  setInfoRow('indoor-item', 'indoor-suitable', '');
-  document.getElementById('info-section').style.display = info ? '' : 'none';
-
-  let prop = false;
-  prop = setInfoRow('propagation-item', 'propagation-methods',
-    careList(care, F.propagation_detail) || careList(care, F.propagation_methods)) || prop;
-  prop = setInfoRow('pruning-item', 'pruning-months', careList(care, F.pruning)) || prop;
-  prop = setInfoRow('soil-item', 'soil-type', careText(care, 'soil')) || prop;
-  prop = setInfoRow('pests-item', 'pest-info', careList(care, F.pests)) || prop;
-  document.getElementById('propagation-section').style.display = prop ? '' : 'none';
-}
-
-function showSafety(care) {
-  const safetySection = document.getElementById('safety-section');
-  const toxicHumansItem = document.getElementById('toxic-humans-item');
-  const toxicPetsItem = document.getElementById('toxic-pets-item');
-  safetySection.querySelectorAll('.toxicity-note').forEach(el => el.remove());
-  toxicHumansItem.style.display = 'none';
-  toxicPetsItem.style.display = 'none';
-  // «Toxic — we say so, otherwise nothing», as the app: only the catalog's fields, by the app's rule.
-  const humans = flagToxic(care && care.toxic_to_humans);
-  const pets = flagToxic(care && care.toxic_to_pets);
-  if (humans || pets) {
-    if (care.toxicity_note) {
-      const noteEl = document.createElement('div');
-      noteEl.className = 'toxicity-note';
-      noteEl.style.cssText = 'font-size:12px;color:#e65100;background:#fff3e0;padding:8px 10px;border-radius:6px;margin-bottom:8px';
-      noteEl.textContent = `${care.toxicity_note}` + (pets ? ' - Keep away from pets' : '');
-      safetySection.insertBefore(noteEl, safetySection.querySelector('.care-grid'));
-    } else {
-      if (humans) {
-        toxicHumansItem.style.display = '';
-        document.getElementById('toxic-humans').textContent = 'Caution';
-      }
-      if (pets) {
-        toxicPetsItem.style.display = '';
-        document.getElementById('toxic-pets').textContent = 'Keep away from pets';
-      }
-    }
-  }
-  safetySection.style.display = (humans || pets) ? '' : 'none';
-}
-
-function showIdentity(name, commonName, family, photo) {
-  document.getElementById('card-name').textContent = name || '';       // Scientific = primary
-  document.getElementById('card-scientific').textContent = commonName || '';  // Common = secondary
-  document.getElementById('card-names').textContent = family ? `Family: ${family}` : '';
-  const cardPhoto = document.getElementById('card-photo');
-  cardPhoto.onerror = function() { this.onerror = null; this.style.display = 'none'; };
-  if (photo) { cardPhoto.src = photo; cardPhoto.style.display = ''; }
-  else { cardPhoto.removeAttribute('src'); cardPhoto.style.display = 'none'; }
+function showAppCard(card) {
+  const wrap = document.getElementById('app-card-wrap');
+  const frame = document.getElementById('app-card');
+  appCardPending = card;
+  if (!card) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  if (frame.getAttribute('src') === 'about:blank') { appCardReady = false; frame.src = APP_CARD_URL; }
+  else sendAppCard();
 }
 
 async function loadCardInto(result, request) {
@@ -1438,10 +1225,8 @@ async function loadCardInto(result, request) {
     selectedPlant.family = card.family || '';
     selectedPlant.photos = photo ? [photo] : [];
   }
-  showIdentity(card.scientific || result.scientific, card.primary_common_name, card.family, photo);
-  showCareRows(card.care || {});
-  showSafety(card.care || {});
-  showInfoRows(card.care || {});
+  showIdentity(card.scientific || result.scientific);
+  showAppCard(card);
 }
 
 function showPlantCard(result) {
@@ -1462,12 +1247,9 @@ function showPlantCard(result) {
   selectedPlant = plantData;
   selectedResult = result;  // Store full result for saveToProfile
 
-  showIdentity(result.scientific, '', '', '');
-  showCareRows({});
-  showSafety({});
+  showIdentity(result.scientific);
+  showAppCard(null);
   loadCardInto(result, request);
-
-  showInfoRows({});
   showStep('card');
 }
 
