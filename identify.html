@@ -239,10 +239,6 @@
 
     <div class="preview-area" id="preview-area"></div>
 
-    <div id="gdpr-section" style="display:none;margin:16px 0;padding:10px 12px;background:#e3f2fd;border-radius:8px;font-size:12px;color:#1565c0">
-      ℹ️ Photo will be sent to PlantNet.org for identification
-    </div>
-
     <button class="primary" id="identify-btn" onclick="identifyPlant()" disabled style="width:100%;margin-top:16px">
       Identify Plant
     </button>
@@ -517,6 +513,7 @@ if (getDeviceId()) {
 }
 
 // ============ Wikipedia Image Fallback ============
+// Still used by the current plant and My Plants blocks — they move to the Library card in step 1.6.
 function wikiImgFallback(el) {
   el.onerror = null;
   const names = JSON.parse(el.dataset.wikiNames || '[]');
@@ -950,7 +947,6 @@ function updatePreview() {
   });
 
   // Show GDPR checkbox if files selected
-  document.getElementById('gdpr-section').style.display = selectedFiles.length > 0 ? 'flex' : 'none';
 }
 
 function updateIdentifyButton() {
@@ -1169,29 +1165,19 @@ function renderResults(results) {
     div.className = 'result-item';
     div.onclick = () => selectResult(index);
 
-    let imagesHtml = '';
-    // Show PlantNet images with Wikipedia fallback chain (scientific → genus → family)
-    const wikiNames = [result.scientific, result.genus, result.family].filter(Boolean).map(n => encodeURIComponent(n.replace(/ /g, '_')));
-    if (result.images && result.images.length > 0) {
-      imagesHtml = '<div class="result-images">' +
-        result.images.map(url => `<img src="${escapeHtml(url)}" alt="" data-wiki-names="${escapeHtml(JSON.stringify(wikiNames))}" onerror="wikiImgFallback(this)">`).join('') +
-        '</div>';
-    }
-
-    // Show care preset badge
-    const care = result.care || {};
-    const presetBadge = care.preset ? `<span style="background:#e8f5e9;color:#2c5f2d;padding:2px 8px;border-radius:10px;font-size:11px;margin-left:8px">${escapeHtml(care.preset)}</span>` : '';
-    const verifiedBadge = result.serpapi_verification?.verified ? '<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:10px;font-size:10px;margin-left:4px">✓ Verified</span>' : '';
+    // Photo: only our catalog cover of this species (our cloud), as the app's picker. No outside photos (step 1.4a).
+    const cover = ourCloudPhoto(result.enrichment?.turso?.image_url);
+    const imagesHtml = cover ? `<div class="result-images"><img src="${escapeHtml(cover)}" alt=""></div>` : '';
     const familyInfo = result.family ? `<div style="font-size:11px;color:#888;margin-top:2px">Family: ${escapeHtml(result.family)}</div>` : '';
 
     div.innerHTML = `
       <div class="result-header">
         <input type="radio" name="result" class="result-radio" ${index === 0 ? 'checked' : ''}>
         <div class="result-info">
-          <div class="result-name">${escapeHtml(result.scientific)}${presetBadge}${verifiedBadge}</div>
+          <div class="result-name">${escapeHtml(result.scientific)}</div>
           <div class="result-common">${escapeHtml(result.commonNames.slice(0, 2).join(', ') || 'No common name')}</div>
           ${familyInfo}
-          <div class="result-score">${escapeHtml(result.score)}% match${care.watering ? ' • ' + escapeHtml(care.watering) : ''}</div>
+          <div class="result-score">${escapeHtml(result.score)}% match</div>
         </div>
       </div>
       ${imagesHtml}
@@ -1199,16 +1185,44 @@ function renderResults(results) {
 
     container.appendChild(div);
   });
+}
 
-  // Timeout fallback: if PlantNet images don't load in 2s (DNS hang), force Wikipedia
-  container.querySelectorAll('img[data-wiki-names]').forEach(img => {
-    const tid = setTimeout(() => {
-      if (!img.complete || img.naturalWidth === 0) {
-        wikiImgFallback(img);
-      }
-    }, 2000);
-    img.addEventListener('load', () => clearTimeout(tid));
-  });
+// ============ Library card (contract 78, step 1.4) ============
+// The plant is known only to the app's Library: the site reads its card at the moment of viewing, keeps no copy.
+// Photos only from our cloud (CLAUDE.md 6.5).
+function ourCloudPhoto(url) {
+  if (!url) return '';
+  try {
+    const host = new URL(url).hostname;
+    return (host === 'res.cloudinary.com' || host === 'ik.imagekit.io') ? url : '';
+  } catch (e) { return ''; }
+}
+
+// Catalog id the same way the app takes it (plants_screen.dart): vetted library match → enrichment cover's id →
+// name slug. A slug the catalog does not know comes back as not_in_library (the server never guesses a species).
+function catalogIdOf(result) {
+  return result.library_match?.plant_id || result.enrichment?.turso?.plant_id
+    || (result.scientific || '').toLowerCase().trim().replace(/\s+/g, '_');
+}
+
+async function loadCatalogCard(plantId) {
+  if (!plantId) return null;
+  try {
+    const r = await fetch(`${CONFIG.apiUrl}/plants/db/${encodeURIComponent(plantId)}?lang=en`);
+    if (!r.ok) return null;
+    const card = await r.json();
+    return (card && !card.not_in_library && !card.error) ? card : null;
+  } catch (e) { return null; }
+}
+
+// The app's rule (plant_detail_screen.dart _flagToxic): true/1, or text saying toxic and not «non-toxic».
+function flagToxic(v) {
+  if (v === true || v === 1) return true;
+  if (typeof v === 'string') {
+    const s = v.toLowerCase().trim();
+    return s.includes('toxic') && !s.startsWith('non-toxic') && !s.startsWith('nontoxic') && !s.startsWith('not toxic');
+  }
+  return false;
 }
 
 function useDirectName() {
@@ -1225,7 +1239,7 @@ function useDirectName() {
     genus: '',
     score: 100,
     images: [],
-    care: { preset: 'Standard', start_pct: 35, stop_pct: 55, watering: 'Every 7-10 days', light: 'Bright indirect light', temperature: '18-24°C', humidity: 'Average (40-60%)', tips: 'Adjust care based on your plant\'s specific needs.' },
+    care: {},          // no data — no display: the card comes from the Library (catalogIdOf → /plants/db)
     toxicity: null
   };
 
@@ -1264,7 +1278,7 @@ function useManualName() {
     genus: '',
     score: 100,
     images: [],
-    care: { preset: 'Standard', start_pct: 35, stop_pct: 55, watering: 'Every 7-10 days', light: 'Bright indirect light', temperature: '18-24°C', humidity: 'Average (40-60%)', tips: 'Adjust care based on your plant\'s specific needs.' },
+    care: {},          // no data — no display: the card comes from the Library (catalogIdOf → /plants/db)
     toxicity: null
   };
 
@@ -1284,82 +1298,109 @@ function selectResult(index) {
 }
 
 // ============ Plant Card ============
-function showPlantCard(result) {
-  // Use care data from API (new format with family mapping)
-  const apiCare = result.care || {};
+// Who it is — from the Library card (step 1.4a). What the identifier said is only the name until the card answers;
+// a species not in the catalog stays just a name: no photo, no care (no data — no display).
+let cardRequest = 0;   // the latest selection wins: an older card answering late is dropped
 
-  // Build plantData from API result
+function setCareRow(id, text) {
+  const el = document.getElementById(id);
+  el.textContent = text || '';
+  el.closest('.care-item').style.display = text ? '' : 'none';
+}
+
+function showCareRows(care) {
+  // Filled from the card in step 1.4b; until then nothing is shown rather than an invented value.
+  setCareRow('care-watering', '');
+  setCareRow('care-moisture', '');
+  setCareRow('care-light', '');
+  setCareRow('care-temp', '');
+  setCareRow('care-humidity', '');
+  const anyCare = ['care-watering', 'care-moisture', 'care-light', 'care-temp', 'care-humidity']
+    .some(id => document.getElementById(id).textContent);
+  document.getElementById('care-watering').closest('.care-section').style.display = anyCare ? '' : 'none';
+  const tipsList = document.getElementById('care-tips');
+  tipsList.innerHTML = '';
+  tipsList.closest('.care-section').style.display = 'none';
+}
+
+function showSafety(care) {
+  const safetySection = document.getElementById('safety-section');
+  const toxicHumansItem = document.getElementById('toxic-humans-item');
+  const toxicPetsItem = document.getElementById('toxic-pets-item');
+  safetySection.querySelectorAll('.toxicity-note').forEach(el => el.remove());
+  toxicHumansItem.style.display = 'none';
+  toxicPetsItem.style.display = 'none';
+  // «Toxic — we say so, otherwise nothing», as the app: only the catalog's fields, by the app's rule.
+  const humans = flagToxic(care && care.toxic_to_humans);
+  const pets = flagToxic(care && care.toxic_to_pets);
+  if (humans || pets) {
+    if (care.toxicity_note) {
+      const noteEl = document.createElement('div');
+      noteEl.className = 'toxicity-note';
+      noteEl.style.cssText = 'font-size:12px;color:#e65100;background:#fff3e0;padding:8px 10px;border-radius:6px;margin-bottom:8px';
+      noteEl.textContent = `${care.toxicity_note}` + (pets ? ' - Keep away from pets' : '');
+      safetySection.insertBefore(noteEl, safetySection.querySelector('.care-grid'));
+    } else {
+      if (humans) {
+        toxicHumansItem.style.display = '';
+        document.getElementById('toxic-humans').textContent = 'Caution';
+      }
+      if (pets) {
+        toxicPetsItem.style.display = '';
+        document.getElementById('toxic-pets').textContent = 'Keep away from pets';
+      }
+    }
+  }
+  safetySection.style.display = (humans || pets) ? '' : 'none';
+}
+
+function showIdentity(name, commonName, family, photo) {
+  document.getElementById('card-name').textContent = name || '';       // Scientific = primary
+  document.getElementById('card-scientific').textContent = commonName || '';  // Common = secondary
+  document.getElementById('card-names').textContent = family ? `Family: ${family}` : '';
+  const cardPhoto = document.getElementById('card-photo');
+  cardPhoto.onerror = function() { this.onerror = null; this.style.display = 'none'; };
+  if (photo) { cardPhoto.src = photo; cardPhoto.style.display = ''; }
+  else { cardPhoto.removeAttribute('src'); cardPhoto.style.display = 'none'; }
+}
+
+async function loadCardInto(result, request) {
+  const card = await loadCatalogCard(catalogIdOf(result));
+  if (request !== cardRequest || !card) return;      // another plant chosen meanwhile, or not in the catalog
+  const photo = ourCloudPhoto(card.image_url);
+  if (selectedPlant) {
+    selectedPlant.scientific = card.scientific || selectedPlant.scientific;
+    selectedPlant.names = { en: card.primary_common_name || selectedPlant.scientific };
+    selectedPlant.family = card.family || '';
+    selectedPlant.photos = photo ? [photo] : [];
+  }
+  showIdentity(card.scientific || result.scientific, card.primary_common_name, card.family, photo);
+  showCareRows(card.care || {});
+  showSafety(card.care || {});
+}
+
+function showPlantCard(result) {
+  const request = ++cardRequest;
+
+  // The identifier's answer: only the name until the Library card comes. care stays as the server sent it, for the
+  // device binding only (step 1.5 replaces the binding); nothing from it is shown.
   const plantData = {
     id: result.id,
     scientific: result.scientific,
-    family: result.family || 'Unknown',
+    family: '',
     genus: result.genus || '',
-    names: { en: result.commonNames[0] || result.scientific },
-    care: {
-      preset: apiCare.preset || 'Standard',
-      start_pct: apiCare.start_pct || 35,
-      stop_pct: apiCare.stop_pct || 55,
-      watering: apiCare.watering || 'Every 7-10 days',
-      light: apiCare.light || 'Bright indirect light'
-    },
-    photos: result.images || []
+    names: { en: result.scientific },
+    care: result.care || {},
+    photos: []
   };
 
   selectedPlant = plantData;
   selectedResult = result;  // Store full result for saveToProfile
 
-  // Populate card photo: PlantNet → Wikipedia (scientific name) → Wikipedia (genus)
-  const cardPhoto = document.getElementById('card-photo');
-  const plantNetUrl = plantData.photos[0] || '';
-  function tryWikiImage(el, names, idx) {
-    if (idx >= names.length) return;
-    fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(names[idx])}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(d => {
-        if (d && d.thumbnail) { el.src = d.thumbnail.source; selectedPlant.wikiImage = d.thumbnail.source; }
-        else tryWikiImage(el, names, idx + 1);
-      })
-      .catch(() => tryWikiImage(el, names, idx + 1));
-  }
-  cardPhoto.onerror = function() {
-    this.onerror = null;
-    const names = [result.scientific, result.genus, result.family].filter(Boolean).map(n => n.replace(/ /g, '_'));
-    tryWikiImage(this, names, 0);
-  };
-  if (plantNetUrl) {
-    cardPhoto.src = plantNetUrl;
-    // Timeout fallback: if PlantNet doesn't load in 2s (DNS hang), force Wikipedia
-    const cardTimeout = setTimeout(() => {
-      if (!cardPhoto.complete || cardPhoto.naturalWidth === 0) {
-        cardPhoto.onerror();
-      }
-    }, 2000);
-    cardPhoto.addEventListener('load', () => clearTimeout(cardTimeout), { once: true });
-  } else {
-    // No PlantNet URL at all — go straight to Wikipedia
-    const names = [result.scientific, result.genus, result.family].filter(Boolean).map(n => n.replace(/ /g, '_'));
-    tryWikiImage(cardPhoto, names, 0);
-  }
-  document.getElementById('card-name').textContent = plantData.scientific;  // Scientific = primary
-  document.getElementById('card-scientific').textContent = plantData.names.en || '';  // Common = secondary
-
-  // Show family info
-  const familyText = plantData.family ? `Family: ${plantData.family}` : '';
-  const sourceInfo = result.serpapi_verification?.verified ? ' • Verified by Google' : '';
-  document.getElementById('card-names').textContent = familyText + sourceInfo;
-
-  // Care info from API
-  const care = plantData.care;
-  document.getElementById('care-watering').textContent = care.watering;
-  document.getElementById('care-moisture').textContent = `${care.start_pct}% - ${care.stop_pct}%`;
-  document.getElementById('care-light').textContent = care.light;
-  document.getElementById('care-temp').textContent = care.temperature || '18-24°C';
-  document.getElementById('care-humidity').textContent = care.humidity || 'Average (40-60%)';
-
-  // Tips from API (use textContent to prevent XSS)
-  const tipsList = document.getElementById('care-tips');
-  tipsList.innerHTML = '<li></li>';
-  tipsList.querySelector('li').textContent = care.tips || 'Water when top inch of soil is dry.';
+  showIdentity(result.scientific, '', '', '');
+  showCareRows({});
+  showSafety({});
+  loadCardInto(result, request);
 
   // Detailed info from API — merge old 'details' with new 'enrichment' (Perenual data)
   const enrichment = result.enrichment || {};
@@ -1374,44 +1415,6 @@ function showPlantCard(result) {
     indoor: enrichment.indoor !== undefined ? enrichment.indoor : (result.details || {}).indoor,
     description: enrichment.description || (result.details || {}).description,
   };
-
-  // Safety section - toxicity from API (TOXIC_FAMILIES on backend)
-  const safetySection = document.getElementById('safety-section');
-  const toxicHumansItem = document.getElementById('toxic-humans-item');
-  const toxicPetsItem = document.getElementById('toxic-pets-item');
-  let showSafety = false;
-
-  // Reset safety section: remove dynamic notes, hide items
-  safetySection.querySelectorAll('.toxicity-note').forEach(el => el.remove());
-  toxicHumansItem.style.display = 'none';
-  toxicPetsItem.style.display = 'none';
-
-  const toxicity = result.toxicity;
-  if (toxicity) {
-    if (toxicity.toxicity_note) {
-      const noteEl = document.createElement('div');
-      noteEl.className = 'toxicity-note';
-      noteEl.style.cssText = 'font-size:12px;color:#e65100;background:#fff3e0;padding:8px 10px;border-radius:6px;margin-bottom:8px';
-      let noteText = `${toxicity.toxicity_note}`;
-      if (toxicity.poisonous_to_pets) noteText += ' - Keep away from pets';
-      noteEl.textContent = noteText;
-      safetySection.insertBefore(noteEl, safetySection.querySelector('.care-grid'));
-      showSafety = true;
-    } else {
-      if (toxicity.poisonous_to_humans === true) {
-        toxicHumansItem.style.display = '';
-        document.getElementById('toxic-humans').textContent = 'Caution';
-        showSafety = true;
-      }
-      if (toxicity.poisonous_to_pets === true) {
-        toxicPetsItem.style.display = '';
-        document.getElementById('toxic-pets').textContent = 'Keep away from pets';
-        showSafety = true;
-      }
-    }
-  }
-
-  safetySection.style.display = showSafety ? '' : 'none';
 
   // Plant info section — reset all optional items first
   const infoSection = document.getElementById('info-section');
@@ -1504,7 +1507,10 @@ async function confirmPlant() {
     return;
   }
 
-  const care = selectedPlant.care;
+  // Board thresholds on binding — the old behaviour, kept as it was until step 1.5 takes it out of the binding.
+  // Not shown on the card (step 1.4a).
+  const c = selectedPlant.care || {};
+  const care = { preset: c.preset || 'Standard', start_pct: c.start_pct || 35, stop_pct: c.stop_pct || 55 };
   const plantName = selectedPlant.scientific;  // Scientific name - universal across all languages
 
   // Check if auto-watering is enabled

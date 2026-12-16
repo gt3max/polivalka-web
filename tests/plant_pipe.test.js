@@ -17,16 +17,19 @@ const root = path.join(__dirname, '..');
 //: What each page must not hold. home.html Plant row belongs to the device terminal (step 1.7), admin.html — to us.
 const TOKENS = {
   'identify.html': ["'Standard'", "'standard'", '|| 35', '|| 55', 'Every 7-10 days', '18-24°C', '40-60%', "'Unknown'",
-                    'Bright indirect light', 'PlantNet.org', 'sensor_preset_set', 'sensor_set'],
+                    'Bright indirect light', 'PlantNet.org', 'sensor_preset_set', 'sensor_set',
+                    // step 1.4a: no outside photos, no outside «verified» stamps
+                    'wikipedia.org', 'Verified by Google', 'serpapi'],
   'home.html': ['35-55%', 'Every 7-10 days', '18-24°C', '40-60%'],
   'admin.html': ["plant.preset || 'Standard'", "plant.scientific || 'Unknown'"],
 };
 
 //: Known, 15.12.2026. Only shrinks.
 const FROZEN = {
-  'identify.html': {"'Standard'": 4, "'standard'": 1, '|| 35': 3, '|| 55': 3, 'Every 7-10 days': 3, '18-24°C': 3,
-                    '40-60%': 3, "'Unknown'": 1, 'Bright indirect light': 3, 'PlantNet.org': 1,
-                    'sensor_preset_set': 1, 'sensor_set': 1},
+  //: 16.12 (step 1.4a): the identify result and the card hold none; what is left is the current plant block (1.6),
+  //: the device binding (1.5) and the My Plants photo fallback (1.6).
+  'identify.html': {"'Standard'": 2, "'standard'": 1, '|| 35': 3, '|| 55': 3,
+                    'sensor_preset_set': 1, 'sensor_set': 1, 'wikipedia.org': 1},
   'home.html': {'35-55%': 1, 'Every 7-10 days': 2, '18-24°C': 1, '40-60%': 1},
   'admin.html': {"plant.preset || 'Standard'": 1, "plant.scientific || 'Unknown'": 1},
 };
@@ -43,6 +46,10 @@ function count(text, file) {
     const calls = text.match(/\bfetch\([^;]*?\/plants\/identify[`'"][\s\S]*?\}\s*\)/g) || [];
     const bare = calls.filter(c => !c.includes('getAuthHeaders')).length;
     if (bare) found['identify without login token'] = bare;
+    // Step 1.4a: who the plant is comes from the Library card, read at view time; its photo only from our cloud.
+    if (!/fetch\(`\$\{CONFIG\.apiUrl\}\/plants\/db\/\$\{/.test(text)) found['card not read from /plants/db'] = 1;
+    if (!text.includes('ourCloudPhoto(card.image_url)')) found['card photo not filtered to our cloud'] = 1;
+    if (!text.includes("flagToxic(care && care.toxic_to_humans)")) found['toxicity not from the card'] = 1;
   }
   return found;
 }
@@ -63,9 +70,12 @@ for (const file of Object.keys(TOKENS)) {
 // The detector itself: a sample with every kind fires, a clean sample stays quiet.
 const dirty = "x || 35 'Standard' fetch(`${a}/plants/identify`, { method: 'POST', headers: {} })";
 const d = count(dirty, 'identify.html');
-if (!d['|| 35'] || !d["'Standard'"] || !d['identify without login token']) { console.log('  ❌ detector blind'); bad++; }
+if (!d['|| 35'] || !d["'Standard'"] || !d['identify without login token'] || !d['card not read from /plants/db']
+    || !d['card photo not filtered to our cloud']) { console.log('  ❌ detector blind'); bad++; }
 const clean = count("fetch(`${a}/plants/identify`, { method: 'POST', headers: API.getAuthHeaders() }) "
-                  + "API.fetchGlobal('/plants/identify', { method: 'POST', body: x })", 'identify.html');
+                  + "API.fetchGlobal('/plants/identify', { method: 'POST', body: x }) "
+                  + "fetch(`${CONFIG.apiUrl}/plants/db/${id}`) ourCloudPhoto(card.image_url) "
+                  + "flagToxic(care && care.toxic_to_humans)", 'identify.html');
 if (Object.keys(clean).length) { console.log('  ❌ detector fires on clean code: ' + JSON.stringify(clean)); bad++; }
 
 if (bad) process.exit(1);
