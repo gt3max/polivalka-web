@@ -63,7 +63,6 @@ a { color: var(--c-primary); }
 .value { font-size: 14px; font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; }
 span.loading { display: inline-block; min-width: 96px; border-radius: var(--border-radius-sm); }   /* her shimmer needs a place */
 .field input[type=text] { width: 100%; max-width: 400px; box-sizing: border-box; }
-.field-row .msel { display: inline-block; width: auto; }   /* lists side by side in one row (Settings' date and time) */
 /* buttons under a card's rows, with her saving mark beside them; a note under them */
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .actions .autosave { margin-left: 0; }
@@ -135,7 +134,7 @@ button.quiet:hover { background: var(--c-surface-alt); }
 .uiw-cancel:hover { background: var(--c-surface-alt); }
 .uiw-main { background: var(--c-primary); color: var(--ob-on-primary); font-weight: 700; padding: 12px 20px; box-shadow: none; }
 .uiw-main:hover { background: var(--c-primary); }
-.uiw-main.destructive, .uiw-main.destructive:hover { background: var(--c-destructive); }
+.uiw-main.destructive, .uiw-main.destructive:hover { background: var(--c-destructive); color: var(--ob-on-primary); border-color: transparent; }
 
 /* a dangerous action on a page: her destructive row colour (settings_screen.dart:395 — her brick, not the cold error red) */
 button.destructive { color: var(--c-destructive); border-color: var(--c-destructive); background: var(--c-surface); font-weight: 600; }

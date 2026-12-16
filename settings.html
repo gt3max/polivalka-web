@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="theme.css?v=01239e28">
 <!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
      her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
-<link rel="stylesheet" href="ui.css?v=28554836">
+<link rel="stylesheet" href="ui.css?v=150c840e">
 <style>
     :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
     .danger{color:#b00}
@@ -13,7 +13,7 @@
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
 </style>
-<link rel="stylesheet" href="motion.css?v=b5506277">
+<link rel="stylesheet" href="motion.css?v=30595ed3">
 <script src="motion.js?v=34fa9ddb"></script>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
@@ -21,8 +21,8 @@
 </head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings" class="active">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
 <div class="container">
 <div class="card rv" id="time-card"><h3 class="with-chip">📅 Date & Time <span class="chip mono loading" id="current-time">--:--</span></h3>
-<div class="field"><span class="field-label">Set date</span><span id="date-input" class="field-row"></span></div>
-<div class="field"><span class="field-label">Set time</span><span id="time-input" class="field-row"></span></div>
+<div class="field wide"><span class="field-label">Set date</span><span id="date-input" class="field-row"></span></div>
+<div class="field wide"><span class="field-label">Set time</span><span id="time-input" class="field-row"></span></div>
 <div class="actions"><button class="primary" onclick="setTime()">Set Date & Time</button><span id="time-mark" class="autosave"></span></div>
 <p class="hint note">Note: Time resets on power loss. Battery backup recommended.</p></div>
 <div class="card rv" id="tz-card"><h3>⏰ Time Zone</h3><p class="lead">Set your local timezone. Device will use this for scheduling and time display.</p>
