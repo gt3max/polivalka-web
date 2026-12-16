@@ -53,6 +53,9 @@ function count(text, file) {
     // Step 1.4b: a care row gets the card's value or nothing — any literal text is an invented value
     const literal = (text.match(/setCareRow\('[\w-]+',\s*['"`][^'"`]+['"`]/g) || []).length;
     if (literal) found['care row with a fixed value'] = literal;
+    // Step 1.4c: no copy of the card on the site — a card edit is seen at the next opening. No browser storage writes.
+    const stored = (text.match(/\.setItem\(|sessionStorage|indexedDB|caches\.open|document\.cookie\s*=/g) || []).length;
+    if (stored) found['card copy kept in the browser'] = stored;
   }
   return found;
 }
@@ -72,10 +75,11 @@ for (const file of Object.keys(TOKENS)) {
 
 // The detector itself: a sample with every kind fires, a clean sample stays quiet.
 const dirty = "x || 35 'Standard' fetch(`${a}/plants/identify`, { method: 'POST', headers: {} }) "
-            + "setCareRow('care-moisture', '35-55%')";
+            + "setCareRow('care-moisture', '35-55%') localStorage.setItem('card', JSON.stringify(card))";
 const d = count(dirty, 'identify.html');
 if (!d['|| 35'] || !d["'Standard'"] || !d['identify without login token'] || !d['card not read from /plants/db']
-    || !d['card photo not filtered to our cloud'] || !d['care row with a fixed value']) { console.log('  ❌ detector blind'); bad++; }
+    || !d['card photo not filtered to our cloud'] || !d['care row with a fixed value']
+    || !d['card copy kept in the browser']) { console.log('  ❌ detector blind'); bad++; }
 const clean = count("fetch(`${a}/plants/identify`, { method: 'POST', headers: API.getAuthHeaders() }) "
                   + "API.fetchGlobal('/plants/identify', { method: 'POST', body: x }) "
                   + "fetch(`${CONFIG.apiUrl}/plants/db/${id}`) ourCloudPhoto(card.image_url) "
