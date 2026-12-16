@@ -120,5 +120,22 @@ if (!handshakeCheck(siteText.split("'plantapp-card-ready'").join("'card-ready'")
   console.log('  ❌ handshake detector blind'); bad++;
 }
 
+// 16.12: the frame takes up to a minute on a slow network — the page's spinner shows while it loads and goes when the
+// frame says it listens (otherwise the owner sees an empty box under the plant name).
+function loadingCheck(site) {
+  const p = [];
+  if (!/<div id="app-card-loading" class="spinner"/.test(site)) p.push('no spinner in the card frame');
+  const show = (site.match(/function showAppCard\(card\) \{[\s\S]*?\n\}/) || [''])[0];
+  if (!/appCardLoading\(true\);\s*frame\.src = APP_CARD_URL/.test(show)) p.push('spinner not shown while the frame loads');
+  if (!/'plantapp-card-ready'\) \{[^}]*appCardLoading\(false\)/.test(site)) p.push('spinner not hidden when the frame is ready');
+  return p;
+}
+for (const p of loadingCheck(siteText)) { console.log('  ❌ app card loading: ' + p); bad++; }
+if (!loadingCheck(siteText.replace('id="app-card-loading" class="spinner"', 'id="app-card-loading"')).length
+    || !loadingCheck(siteText.replace('appCardLoading(true); frame.src', 'frame.src')).length
+    || !loadingCheck(siteText.replace('appCardReady = true; appCardLoading(false);', 'appCardReady = true;')).length) {
+  console.log('  ❌ loading detector blind'); bad++;
+}
+
 if (bad) process.exit(1);
 console.log('  ✅ device plant pipe: no new invented values; frozen debts unchanged');

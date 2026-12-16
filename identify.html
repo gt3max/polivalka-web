@@ -282,7 +282,8 @@
     </div>
 
     <!-- The app's own plant card (step 1.4e): built from the app's code, gets the Library card, shows what the app shows -->
-    <div id="app-card-wrap" style="display:none;margin:12px 0 16px">
+    <div id="app-card-wrap" style="display:none;position:relative;margin:12px 0 16px">
+      <div id="app-card-loading" class="spinner" style="display:none;position:absolute;top:40%;left:50%;margin-left:-20px"></div>
       <iframe id="app-card" title="Plant card" src="about:blank" style="display:block;width:100%;height:min(80vh,820px);border:0;border-radius:16px;background:#F6F3E4"></iframe>
     </div>
 
@@ -1198,20 +1199,23 @@ window.addEventListener('message', e => {
   if (e.origin !== APP_CARD_ORIGIN) return;
   let m;
   try { m = JSON.parse(e.data); } catch (_) { return; }
-  if (m && m.type === 'plantapp-card-ready') { appCardReady = true; sendAppCard(); }
+  if (m && m.type === 'plantapp-card-ready') { appCardReady = true; appCardLoading(false); sendAppCard(); }
 });
 function sendAppCard() {
   const frame = document.getElementById('app-card');
   if (!appCardReady || !appCardPending || !frame.contentWindow) return;
   frame.contentWindow.postMessage(JSON.stringify({ type: 'plantapp-card', card: appCardPending }), APP_CARD_ORIGIN);
 }
+// The frame takes up to a minute on a slow network: the page's own spinner over it until the frame says it listens
+function appCardLoading(on) { document.getElementById('app-card-loading').style.display = on ? '' : 'none'; }
+
 function showAppCard(card) {
   const wrap = document.getElementById('app-card-wrap');
   const frame = document.getElementById('app-card');
   appCardPending = card;
   if (!card) { wrap.style.display = 'none'; return; }
   wrap.style.display = '';
-  if (frame.getAttribute('src') === 'about:blank') { appCardReady = false; frame.src = APP_CARD_URL; }
+  if (frame.getAttribute('src') === 'about:blank') { appCardReady = false; appCardLoading(true); frame.src = APP_CARD_URL; }
   else sendAppCard();
 }
 
