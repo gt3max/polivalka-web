@@ -132,7 +132,8 @@
     if (n) {
       n.classList.add('active');
       var m = n.parentNode;   // keep it in view inside the menu without scrolling the page
-      if (n.offsetTop < m.scrollTop) m.scrollTop = n.offsetTop; else if (n.offsetTop + n.offsetHeight > m.scrollTop + m.clientHeight) m.scrollTop = n.offsetTop + n.offsetHeight - m.clientHeight;
+      var h = n.previousElementSibling, top = h && h.classList.contains('msel-group') ? (h === m.firstElementChild ? 0 : h.offsetTop) : n.offsetTop;   // its group header too (Fable 16.12 Settings #5)
+      if (top < m.scrollTop) m.scrollTop = top; else if (n.offsetTop + n.offsetHeight > m.scrollTop + m.clientHeight) m.scrollTop = n.offsetTop + n.offsetHeight - m.clientHeight;
     }
   }
   function wrap(sel) {
@@ -176,6 +177,16 @@
         if (a) { if (e.key === ' ') { eatClick = true; setTimeout(function () { eatClick = false; }, 500); } pick(w, +a.dataset.i); }   // Fable 16.12 #4
       }
       else if (e.key === 'Tab') close(w);
+      else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); move(w, e.key === 'Home' ? -1e6 : 1e6); }
+      else if (e.key.length === 1 && /\S/.test(e.key)) {   // type a letter: the next item that starts with it (a long list, as a native select)
+        var items = [].slice.call(w.querySelectorAll('.msel-item:not([aria-disabled=true])'));
+        var k = items.findIndex(function (x) { return x.classList.contains('active'); });
+        var key = e.key.toLowerCase();
+        for (var s = 1; s <= items.length; s++) {
+          var x = items[(k + s) % items.length];
+          if (x.textContent.replace(/^[^A-Za-z0-9]+/, '').toLowerCase().indexOf(key) === 0) { move(w, items.indexOf(x) - k); break; }
+        }
+      }
     });
     sync();
   }
@@ -235,7 +246,9 @@
       }
       no.addEventListener('click', function () { answer(false); });
       yes.addEventListener('click', function () { answer(true); });
-      bg.addEventListener('click', function (e) { if (e.target === bg) answer(false); });
+      var downOnBg = false;   // a drag that starts in the text and ends on the dim is a selection, not a tap outside (Fable 16.12 #6)
+      bg.addEventListener('pointerdown', function (e) { downOnBg = e.target === bg; });
+      bg.addEventListener('click', function (e) { if (e.target === bg && downOnBg) answer(false); });
       document.addEventListener('keydown', key, true);
       document.body.appendChild(bg);
       no.focus();   // a stray Enter never confirms a destructive question

@@ -111,6 +111,9 @@ input.shake { border-color: var(--c-destructive); box-shadow: 0 0 0 1px var(--c-
 .msel { position: relative; display: inline-block; vertical-align: middle; }   /* beside a number (unit, hours) it keeps the place's width (motion.js) */
 .field .msel { display: block; width: 100%; max-width: 400px; }
 .field .field-row .msel { display: inline-block; width: auto; }   /* lists side by side in one row (Settings' date and time) */
+/* a card that reveals keeps its own layer (animation fill both): the card whose list is open goes above the next cards,
+   or the menu hides under them (Fable 16.12 Settings #1) */
+.card:has(.msel-btn[aria-expanded=true]), .rv:has(.msel-btn[aria-expanded=true]) { position: relative; z-index: 60; }
 .msel > select { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .msel-btn { font-family: inherit; letter-spacing: 0; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
   font-size: 14px; font-weight: 600; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border);

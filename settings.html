@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="theme.css?v=01239e28">
 <!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
      her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
-<link rel="stylesheet" href="ui.css?v=150c840e">
+<link rel="stylesheet" href="ui.css?v=1278f894">
 <style>
     :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
     .danger{color:#b00}
@@ -13,8 +13,8 @@
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
 </style>
-<link rel="stylesheet" href="motion.css?v=30595ed3">
-<script src="motion.js?v=34fa9ddb"></script>
+<link rel="stylesheet" href="motion.css?v=750f9731">
+<script src="motion.js?v=14c84d53"></script>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
 <script src="common.js?v=50f58a6d"></script>
@@ -27,7 +27,7 @@
 <p class="hint note">Note: Time resets on power loss. Battery backup recommended.</p></div>
 <div class="card rv" id="tz-card"><h3>⏰ Time Zone</h3><p class="lead">Set your local timezone. Device will use this for scheduling and time display.</p>
 <div class="field wide"><label class="field-label" for="timezone-select">Select Timezone</label><select id="timezone-select" class="loading"><optgroup label="🌍 Europe"><option value="GMT0BST,M3.5.0,M10.5.0">🇬🇧 London (UTC+0/+1)</option><option value="WET0WEST,M3.5.0,M10.5.0">🇵🇹 Lisbon (UTC+0/+1)</option><option value="CET-1CEST,M3.5.0,M10.5.0/3">🇩🇪 Berlin/Paris/Rome (UTC+1/+2)</option><option value="EET-2EEST,M3.5.0,M10.5.0/3">🇺🇦 Kiev/Athens (UTC+2/+3)</option><option value="MSK-3">🇷🇺 Moscow (UTC+3)</option><option value="<TRT>-3">🇹🇷 Istanbul (UTC+3)</option></optgroup><optgroup label="🌎 North America"><option value="AKST9AKDT,M3.2.0,M11.1.0">🇺🇸 Alaska (UTC-9/-8)</option><option value="PST8PDT,M3.2.0,M11.1.0">🇺🇸 Los Angeles (UTC-8/-7)</option><option value="MST7MDT,M3.2.0,M11.1.0">🇺🇸 Denver (UTC-7/-6)</option><option value="MST7">🇺🇸 Arizona (UTC-7)</option><option value="CST6CDT,M3.2.0,M11.1.0">🇺🇸 Chicago/Mexico (UTC-6/-5)</option><option value="EST5EDT,M3.2.0,M11.1.0">🇺🇸 New York/Toronto (UTC-5/-4)</option><option value="AST4">🇵🇷 Puerto Rico (UTC-4)</option><option value="NST3:30NDT,M3.2.0,M11.1.0">🇨🇦 Newfoundland (UTC-3:30/-2:30)</option><option value="HST10">🇺🇸 Hawaii (UTC-10)</option></optgroup><optgroup label="🌎 South America"><option value="<-03>3">🇧🇷 Brasília/Buenos Aires (UTC-3)</option><option value="<-04>4">🇻🇪 Caracas (UTC-4)</option><option value="<-05>5">🇵🇪 Lima/Bogotá (UTC-5)</option><option value="<CLT>4<CLST>,M9.1.6/24,M4.1.6/24">🇨🇱 Santiago (UTC-4/-3)</option></optgroup><optgroup label="🌏 Asia - East"><option value="JST-9">🇯🇵 Tokyo (UTC+9)</option><option value="KST-9">🇰🇷 Seoul (UTC+9)</option><option value="CST-8">🇨🇳 Beijing/Hong Kong (UTC+8)</option><option value="<+07>-7">🇹🇭 Bangkok/Jakarta (UTC+7)</option><option value="<+0545>-5:45">🇳🇵 Kathmandu (UTC+5:45)</option><option value="IST-5:30">🇮🇳 Mumbai/Delhi (UTC+5:30)</option></optgroup><optgroup label="🌏 Asia - Middle East"><option value="<+04>-4">🇦🇪 Dubai (UTC+4)</option><option value="<+03>-3">🇸🇦 Riyadh/Kuwait (UTC+3)</option><option value="IST-2IDT,M3.4.4/26,M10.5.0">🇮🇱 Jerusalem (UTC+2/+3)</option></optgroup><optgroup label="🌏 Asia - Central"><option value="<+06>-6">🇰🇿 Almaty (UTC+6)</option><option value="<+05>-5">🇵🇰 Karachi (UTC+5)</option><option value="<+045>-4:30">🇦🇫 Kabul (UTC+4:30)</option></optgroup><optgroup label="🌍 Africa"><option value="EET-2">🇪🇬 Cairo (UTC+2)</option><option value="CAT-2">🇿🇦 Johannesburg (UTC+2)</option><option value="EAT-3">🇰🇪 Nairobi (UTC+3)</option><option value="WAT-1">🇳🇬 Lagos (UTC+1)</option></optgroup><optgroup label="🌏 Oceania"><option value="AEST-10AEDT,M10.1.0,M4.1.0">🇦🇺 Sydney/Melbourne (UTC+10/+11)</option><option value="ACST-9:30ACDT,M10.1.0,M4.1.0">🇦🇺 Adelaide (UTC+9:30/+10:30)</option><option value="AWST-8">🇦🇺 Perth (UTC+8)</option><option value="NZST-12NZDT,M9.5.0,M4.1.0">🇳🇿 Auckland (UTC+12/+13)</option><option value="<+11>-11">🇫🇯 Fiji (UTC+11)</option></optgroup><optgroup label="🌊 Pacific Islands"><option value="<+10>-10">🇵🇬 Papua New Guinea (UTC+10)</option><option value="<-11>11">🇦🇸 Samoa (UTC-11)</option></optgroup></select></div>
-<div class="actions"><button class="primary" onclick="saveTimezone()">Save Timezone</button><span id="tz-mark" class="autosave"></span></div>
+<div class="actions"><button class="primary" id="tz-save" disabled onclick="saveTimezone()">Save Timezone</button><span id="tz-mark" class="autosave"></span></div>
 <p class="hint note loading" id="timezone-status">Current: Loading...</p></div>
 <div class="card rv" id="identity-card"><h3>Device Identity</h3><p class="lead">Organize your devices: Location → Room → Device Name</p>
 <div class="field"><label class="field-label" for="device-location">Location</label><input id="device-location" class="loading" type="text" placeholder="Location"><span class="hint">e.g. Greenhouse-1, Balcony-North</span></div>
@@ -109,9 +109,8 @@ async function loadAllData(){
     if (s.wifi_connected) { connectionEl.textContent = 'Online'; connectionEl.style.color = 'var(--conn-online)'; }
     else { connectionEl.textContent = 'Offline'; connectionEl.style.color = 'var(--conn-offline)'; }
 
-    if (s.system_state?.device_name) {
-      document.getElementById('device-name-input').value = s.system_state.device_name;
-    }
+    // a board without a name: the field offers "Device", as before (Fable 16.12 #3) — only once the board has answered
+    document.getElementById('device-name-input').value = s.system_state?.device_name || 'Device';
     if (s.system_state?.location) {
       document.getElementById('device-location').value = s.system_state.location;
     }
@@ -404,7 +403,7 @@ async function loadTimezone(){
       statusEl.innerHTML = '⚠️ <b>Timezone not set</b> — this device may run on the wrong hour (e.g. water at night). ' +
         (guess ? 'Detected <b>' + escapeHtml(guessName) + '</b> — press <b>Save Timezone</b> to confirm.'
                : 'Please pick your timezone and Save.');
-      statusEl.className = 'panel warn';   // her gold panel
+      statusEl.className = 'panel warn note';   // her gold panel, read as one sentence
     } else {
       selectEl.value = t.timezone;
       const opt = selectEl.options[selectEl.selectedIndex];
@@ -419,6 +418,7 @@ async function loadTimezone(){
     statusEl.className = 'hint note';
   }
   stopLoading('#timezone-select');
+  document.getElementById('tz-save').disabled = false;   // the button waits with the list: no silent press (Fable 16.12 #4)
 }
 
 function saveTimezone(){ return once('tz', _saveTimezone); }

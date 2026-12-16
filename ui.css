@@ -67,7 +67,7 @@ span.loading { display: inline-block; min-width: 96px; border-radius: var(--bord
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .actions .autosave { margin-left: 0; }
 .note { margin-top: 8px; }
-.panel.note { display: block; }
+.panel.note, .panel.warn.note { display: block; }   /* a sentence with bold words reads as one sentence (Fable 16.12 Settings #2) */
 
 /* her field (inputDecorationTheme): filled surface, her border, her radius; the value in secondary 14 / 600 */
 input:not([type=checkbox]), select { font-family: inherit; font-size: 14px; font-weight: 600; background: var(--c-surface);
