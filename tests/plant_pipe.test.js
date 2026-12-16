@@ -50,6 +50,9 @@ function count(text, file) {
     if (!/fetch\(`\$\{CONFIG\.apiUrl\}\/plants\/db\/\$\{/.test(text)) found['card not read from /plants/db'] = 1;
     if (!text.includes('ourCloudPhoto(card.image_url)')) found['card photo not filtered to our cloud'] = 1;
     if (!text.includes("flagToxic(care && care.toxic_to_humans)")) found['toxicity not from the card'] = 1;
+    // Step 1.4b: a care row gets the card's value or nothing — any literal text is an invented value
+    const literal = (text.match(/setCareRow\('[\w-]+',\s*['"`][^'"`]+['"`]/g) || []).length;
+    if (literal) found['care row with a fixed value'] = literal;
   }
   return found;
 }
@@ -68,15 +71,54 @@ for (const file of Object.keys(TOKENS)) {
 }
 
 // The detector itself: a sample with every kind fires, a clean sample stays quiet.
-const dirty = "x || 35 'Standard' fetch(`${a}/plants/identify`, { method: 'POST', headers: {} })";
+const dirty = "x || 35 'Standard' fetch(`${a}/plants/identify`, { method: 'POST', headers: {} }) "
+            + "setCareRow('care-moisture', '35-55%')";
 const d = count(dirty, 'identify.html');
 if (!d['|| 35'] || !d["'Standard'"] || !d['identify without login token'] || !d['card not read from /plants/db']
-    || !d['card photo not filtered to our cloud']) { console.log('  ❌ detector blind'); bad++; }
+    || !d['card photo not filtered to our cloud'] || !d['care row with a fixed value']) { console.log('  ❌ detector blind'); bad++; }
 const clean = count("fetch(`${a}/plants/identify`, { method: 'POST', headers: API.getAuthHeaders() }) "
                   + "API.fetchGlobal('/plants/identify', { method: 'POST', body: x }) "
                   + "fetch(`${CONFIG.apiUrl}/plants/db/${id}`) ourCloudPhoto(card.image_url) "
-                  + "flagToxic(care && care.toxic_to_humans)", 'identify.html');
+                  + "flagToxic(care && care.toxic_to_humans) setCareRow('care-moisture', '') "
+                  + "setCareRow('care-light', careText(care, 'light'))", 'identify.html');
 if (Object.keys(clean).length) { console.log('  ❌ detector fires on clean code: ' + JSON.stringify(clean)); bad++; }
+
+// Step 1.4b: care on the card — the app's own fields (plant_detail_screen.dart _dbCareStr, plant_card_values.dart
+// idealTempRange, watering.dart waterDemandScale), read from the app repo next door, as the Vision pack guard does.
+// A field renamed on either side is red.
+const APP = path.join(root, '..', 'plantapp', 'lib');
+const appFile = f => fs.readFileSync(path.join(APP, f), 'utf8');
+function careFieldsCheck(site, detail, values, watering) {
+  const out = [];
+  const map = {};
+  const fm = (detail.match(/String _dbCareStr\(String key\) \{[\s\S]*?const fieldMap = \{([\s\S]*?)\};/) || [])[1] || '';
+  for (const m of fm.matchAll(/'(\w+)':\s*'(\w+)'/g)) map[m[1]] = m[2];
+  const temp = (values.match(/idealTempRange[\s\S]*?care\['(\w+)'\][\s\S]*?care\['(\w+)'\]/) || []).slice(1);
+  const want = { light: map.light, humidity: map.humidity, watering_demand: map.watering_demand, soil: map.soil,
+                 temp_low: temp[0], temp_high: temp[1] };
+  const siteMap = {};
+  const sm = (site.match(/const APP_CARE_FIELDS = \{([\s\S]*?)\};/) || [])[1] || '';
+  for (const m of sm.matchAll(/(\w+):\s*'(\w+)'/g)) siteMap[m[1]] = m[2];
+  for (const [k, v] of Object.entries(want)) {
+    if (!v) out.push(`app field for «${k}» not found in the app code`);
+    else if (siteMap[k] !== v) out.push(`«${k}»: site reads «${siteMap[k]}», the app reads «${v}»`);
+  }
+  const scale = [...((watering.match(/const waterDemandScale = <String, int>\{([\s\S]*?)\};/) || [])[1] || '')
+    .matchAll(/'([^']+)':/g)].map(m => m[1]).sort().join('|');
+  const siteScale = [...((site.match(/const WATER_DEMAND_SCALE = \[([^\]]*)\]/) || [])[1] || '').matchAll(/'([^']+)'/g)]
+    .map(m => m[1]).sort().join('|');
+  if (!scale || scale !== siteScale) out.push(`water demand scale: site «${siteScale}», app «${scale}»`);
+  return out;
+}
+const detailDart = appFile('screens/plant_detail_screen.dart');
+const valuesDart = appFile('utils/plant_card_values.dart');
+const wateringDart = appFile('utils/watering.dart');
+const siteText = fs.readFileSync(path.join(root, 'identify.html'), 'utf8');
+for (const p of careFieldsCheck(siteText, detailDart, valuesDart, wateringDart)) { console.log('  ❌ identify.html care: ' + p); bad++; }
+// detector: a renamed field on the site is caught
+if (!careFieldsCheck(siteText.replace("light: 'light_preferred'", "light: 'light'"), detailDart, valuesDart, wateringDart).length) {
+  console.log('  ❌ care detector blind'); bad++;
+}
 
 if (bad) process.exit(1);
 console.log('  ✅ device plant pipe: no new invented values; frozen debts unchanged');

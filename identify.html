@@ -1308,19 +1308,45 @@ function setCareRow(id, text) {
   el.closest('.care-item').style.display = text ? '' : 'none';
 }
 
+// The app's fields and rules (plant_detail_screen.dart _dbCareStr / _cardData, plant_card_values.dart): the catalog's
+// text as it is, an empty field — no row. Watering by month and place is stage 3, soil moisture stage 2: not here.
+const APP_CARE_FIELDS = { light: 'light_preferred', humidity: 'humidity_level', watering_demand: 'water_demand',
+                          soil: 'soil_types', temp_low: 'temp_opt_low_c', temp_high: 'temp_opt_high_c' };
+// waterDemandScale (watering.dart): a value off the scale is not shown, as in the app
+const WATER_DEMAND_SCALE = ['minimum', 'low', 'medium', 'high', 'very high'];
+
+function careText(care, key) {
+  const v = care[APP_CARE_FIELDS[key]];
+  return typeof v === 'string' ? v.trim() : '';
+}
+
+// idealTempRange: both ends, low ≤ high — otherwise nothing (never a guessed range)
+function idealTemp(care) {
+  const low = care[APP_CARE_FIELDS.temp_low], high = care[APP_CARE_FIELDS.temp_high];
+  if (typeof low !== 'number' || typeof high !== 'number' || low > high) return '';
+  return `${Math.trunc(low)}°C–${Math.trunc(high)}°C`;
+}
+
 function showCareRows(care) {
-  // Filled from the card in step 1.4b; until then nothing is shown rather than an invented value.
-  setCareRow('care-watering', '');
+  const demand = careText(care, 'watering_demand');
+  setCareRow('care-watering', WATER_DEMAND_SCALE.includes(demand.toLowerCase()) ? `${demand} water demand` : '');
   setCareRow('care-moisture', '');
-  setCareRow('care-light', '');
-  setCareRow('care-temp', '');
-  setCareRow('care-humidity', '');
+  setCareRow('care-light', careText(care, 'light'));
+  setCareRow('care-temp', idealTemp(care));
+  setCareRow('care-humidity', careText(care, 'humidity'));
   const anyCare = ['care-watering', 'care-moisture', 'care-light', 'care-temp', 'care-humidity']
     .some(id => document.getElementById(id).textContent);
   document.getElementById('care-watering').closest('.care-section').style.display = anyCare ? '' : 'none';
   const tipsList = document.getElementById('care-tips');
   tipsList.innerHTML = '';
   tipsList.closest('.care-section').style.display = 'none';
+  // Soil: the card's soil_types in the Soil row (the app shows the same field)
+  const soil = careText(care, 'soil');
+  if (soil) {
+    document.getElementById('soil-type').textContent = soil;
+    document.getElementById('soil-item').style.display = '';
+    document.getElementById('propagation-section').style.display = '';
+  }
 }
 
 function showSafety(care) {
@@ -1408,7 +1434,6 @@ function showPlantCard(result) {
     ...(result.details || {}),
     growth_rate: enrichment.growth_rate || (result.details || {}).growth_rate,
     care_level: enrichment.care_level || (result.details || {}).care_level,
-    soil: enrichment.soil || (result.details || {}).soil,
     propagation: enrichment.propagation || (result.details || {}).propagation,
     pruning_month: enrichment.pruning_month || (result.details || {}).pruning_month,
     pest_susceptibility: enrichment.pest_susceptibility ? (Array.isArray(enrichment.pest_susceptibility) ? enrichment.pest_susceptibility.join(', ') : enrichment.pest_susceptibility) : (result.details || {}).pest_susceptibility,
@@ -1475,11 +1500,7 @@ function showPlantCard(result) {
     document.getElementById('pruning-months').textContent = details.pruning_month.slice(0,3).join(', ');
     showProp = true;
   }
-  if (details.soil && details.soil.length > 0) {
-    document.getElementById('soil-item').style.display = '';
-    document.getElementById('soil-type').textContent = Array.isArray(details.soil) ? details.soil.join(', ') : details.soil;
-    showProp = true;
-  }
+  // Soil — only the Library card's soil_types (showCareRows, step 1.4b), not the identifier's answer
   if (details.pest_susceptibility) {
     document.getElementById('pests-item').style.display = '';
     document.getElementById('pest-info').textContent = details.pest_susceptibility;
