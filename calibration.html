@@ -252,10 +252,10 @@ function resetCalib(){ return once('reset7', async () => {
   mark('j7-mark','saving');
   try {
     if (IS_CLOUD) {
-      await API.post('/command', {command: 'reset_sensor_calibration', params: {}});
+      const r = await API.post('/command', {command: 'reset_sensor_calibration', params: {}});if(refused(r))throw new Error((r&&(r.error||r.message))||'the device did not answer');
       await new Promise(r=>setTimeout(r,4000));
     } else {
-      await fetch('/api/reset',{cache:'no-store'});
+      const r = await fetch('/api/reset',{cache:'no-store'});if(!r.ok)throw new Error('the device did not answer');
     }
     mark('j7-mark','saved');
     showToast('✓ Reset to defaults', 'success');
@@ -310,8 +310,8 @@ loadSensor2Data();}); }
 function resetCalib2(){ return once('reset6', async () => {
 mark('j6-mark','saving');
 try{
-if(IS_CLOUD){await API.post('/command',{command:'reset_sensor2_calibration',params:{}});await new Promise(r=>setTimeout(r,4000));}
-else{await fetch('/api/sensor2/reset',{cache:'no-store'});}
+if(IS_CLOUD){const r=await API.post('/command',{command:'reset_sensor2_calibration',params:{}});if(refused(r))throw new Error((r&&(r.error||r.message))||'the device did not answer');await new Promise(r=>setTimeout(r,4000));}
+else{const r=await fetch('/api/sensor2/reset',{cache:'no-store'});if(!r.ok)throw new Error('the device did not answer');}
 mark('j6-mark','saved');
 showToast('✓ Reset to defaults', 'success');
 }catch(e){console.error('Reset2 error:',e);mark('j6-mark',null);showToast('Reset failed: '+e.message,'error');}
@@ -356,8 +356,8 @@ try{
     r = await fetch('/api/pump/test?sec='+duration,{cache:'no-store'}).then(x=>x.json()).catch(()=>null);
   }
   // F6: the device refuses while the pump already runs — say so, like pump 2, and restore the button
-  if (r && r.success === false) {
-    showToast(r.error || 'Pump could not start', 'error');
+  if (refused(r)) {
+    showToast((r && r.error) || 'Pump could not start', 'error');
     activePumpBtn=null;activePumpDuration=null;
     btn.textContent='Run '+duration+'s';btn.disabled=false;
     return;
@@ -389,9 +389,9 @@ if(activePumpBtn){
 }
 try{
   if (IS_CLOUD) {
-    await API.post('/pump/stop');
+    const r = await API.post('/pump/stop');if(refused(r))throw new Error((r&&(r.error||r.message))||'the device did not answer');
   } else {
-    await fetch('/api/pump/stop',{method:'POST',cache:'no-store'});
+    const r = await fetch('/api/pump/stop',{method:'POST',cache:'no-store'});if(!r.ok)throw new Error('the device did not answer');
   }
   mark('pump1-mark','saved');
 } catch(e){mark('pump1-mark',null);showToast('Stop failed: '+e.message,'error');}
@@ -439,11 +439,11 @@ function resetPumpCalib(){ return once('reset1', async () => {
 mark('pump1-mark','saving');
 try{
   if (IS_CLOUD) {
-    await API.post('/command', {command: 'reset_pump_calibration', params: {}});
+    const r = await API.post('/command', {command: 'reset_pump_calibration', params: {}});if(refused(r))throw new Error((r&&(r.error||r.message))||'the device did not answer');
     await new Promise(r=>setTimeout(r,2000));
     await refreshFromDevice();
   } else {
-    await fetch('/api/pump/reset',{cache:'no-store'});
+    const r = await fetch('/api/pump/reset',{cache:'no-store'});if(!r.ok)throw new Error('the device did not answer');
   }
   await loadPumpCalibration();
   const val=document.getElementById('current-ml-per-sec').textContent;
@@ -464,7 +464,7 @@ else setChip('pump2-cal-badge','warn','Default');}catch(e){}
 stopLoading('#pump2-cal-badge');}
 function pump2CalTest(dur){ return once('pump2', async () => {const btn=document.getElementById('pump2-test-btn');btn.disabled=true;btnWait(btn,'Run '+dur+'s');
 try{let r;if(IS_CLOUD){r=await API.post('/pump2?sec='+dur);}else{r=await fetch('/api/pump2?sec='+dur,{cache:'no-store'}).then(x=>x.json());}
-if(r&&r.success===false){showToast(r.error||j5DisplayName(P2T)+' could not start','error');btn.textContent='Run '+dur+'s';btn.disabled=false;return;}
+if(refused(r)){showToast((r&&r.error)||j5DisplayName(P2T)+' could not start','error');btn.textContent='Run '+dur+'s';btn.disabled=false;return;}
 runShow('meter-p2','pump2-ripple',dur);let left=dur;btn.textContent='💧 '+left+'s';
 await new Promise(res=>{const t=setInterval(()=>{left--;if(left>0){btn.textContent='💧 '+left+'s';}else{clearInterval(t);res();}},1000);});
 runEnd('meter-p2','pump2-ripple');btn.innerHTML='<span class="pop">✓</span> Done';}
@@ -476,7 +476,7 @@ const rate=ml/dur;mark('pump2-mark','saving');
 try{let r;if(IS_CLOUD){r=await API.commandAndWait('set_pump2_calibration',{ml_per_sec:parseFloat(rate.toFixed(2))});}else{r=await fetch('/api/pump2/calibrate?ml_per_sec='+rate.toFixed(2),{cache:'no-store'}).then(x=>x.json());}
 mark('pump2-mark', calSaveVerdict(r) ? 'saved' : null);pump2CalLoad();}catch(e){mark('pump2-mark',null);showToast('Save failed','error');}}); }
 function pump2CalReset(){ return once('reset2', async () => {mark('pump2-mark','saving');
-try{if(IS_CLOUD){await API.post('/command',{command:'reset_pump2_calibration',params:{}});await new Promise(r=>setTimeout(r,2000));}else{await fetch('/api/pump2/reset',{cache:'no-store'});}
+try{if(IS_CLOUD){const r=await API.post('/command',{command:'reset_pump2_calibration',params:{}});if(refused(r))throw new Error((r&&(r.error||r.message))||'the device did not answer');await new Promise(r=>setTimeout(r,2000));}else{const r=await fetch('/api/pump2/reset',{cache:'no-store'});if(!r.ok)throw new Error('the device did not answer');}
 await pump2CalLoad();mark('pump2-mark','saved');showToast(j5DisplayName(P2T)+' calibration reset to default','success');}catch(e){mark('pump2-mark',null);showToast('Reset failed','error');}}); }
 // Cloud mode: показать device ID в header сразу
 if (IS_CLOUD && DEVICE_ID) {
