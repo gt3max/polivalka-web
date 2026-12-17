@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="theme.css?v=01239e28">
 <!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
      her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
-<link rel="stylesheet" href="ui.css?v=dfdbbe00">
+<link rel="stylesheet" href="ui.css?v=a4753f52">
 <style>
     :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
     .danger{color:#b00}
@@ -25,28 +25,39 @@
 </head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration" class="active">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
 <div class="container" data-kgroup="calibration">
 <p class="panel note" id="remote-note" hidden><b>📞 Remote Calibration</b> — You can calibrate remotely while someone assists at the device.</p>
-<div class="expander rv" id="sensor-help"><button type="button" class="expander-head" id="sensor-help-head" aria-expanded="false" aria-controls="sensor-help-text" onclick="toggleHelp('sensor-help')"><span>How to calibrate a soil sensor</span><i data-icon="expand_more_rounded" data-icon-class="expand-icon"></i></button><div id="sensor-help-text" class="expander-body"><ol>
-<li><b>Water</b> — the sensor in water up to its line, then press Water.</li>
-<li><b>Dry Soil</b> — the dry sensor pushed into dry soil, then press Dry Soil.</li>
-<li><b>Air</b> (optional) — the sensor held in the air, then press Air.</li></ol>
-<p>Water = 100 %, dry soil = 0 %, air is the reference.</p>
-<p>Factory values are for sensor <b>v2.0</b>: Water 1200 · Dry Soil 2400 · Air 2800. Sensor <b>v1.2</b> (version is printed on the sensor) reads lower: Water ≈ 900 · Dry Soil ≈ 2060 · Air ≈ 2060 — calibrate it below.</p></div></div>
+<div class="expander rv" id="cal-help"><button type="button" class="expander-head" id="cal-help-head" aria-expanded="false" aria-controls="cal-help-text" onclick="toggleHelp('cal-help')"><span>How to calibrate</span><i data-icon="expand_more_rounded" data-icon-class="expand-icon"></i></button><div id="cal-help-text" class="expander-body">
+<p class="section-label">Soil sensors — J7, J6</p>
+<ol><li><b>Air</b> — the dry sensor held in the air, then press Air.</li>
+<li><b>Dry Soil</b> — the sensor pushed into dry soil, then press Dry Soil.</li>
+<li><b>Water</b> — the sensor in water up to its line, then press Water.</li></ol>
+<p>Any order works; this one keeps the sensor dry until the last step. Water = 100 %, dry soil = 0 %; if dry soil reads below water, the air point is used.</p>
+<p>Factory values (the version is printed on the sensor):</p>
+<div class="values"><span></span><b>Air</b><b>Dry Soil</b><b>Water</b>
+<span>Sensor v2.0</span><span class="mono">2800</span><span class="mono">2400</span><span class="mono">1200</span>
+<span>Sensor v1.2</span><span class="mono">≈ 2060</span><span class="mono">≈ 2060</span><span class="mono">≈ 900</span></div>
+<p>Sensor v1.2 reads lower than the factory values — calibrate it.</p>
+<p class="section-label">Pumps — J4, J5</p>
+<p>Fill the tubes and remove air, run a test into a cup, enter the ml it gave, Save — the page works out ml/sec. Pump 1: two or more tests give an average. <span class="p2-name">Pump 2</span> has no preset — Reset goes to default.</p>
+<p class="section-label">Level switch — J8</p>
+<p>The switch senses water through the tank wall: it sits on the outside of the tank, never in the water. Calibrate it once — dry-run protection works only after it. Any switch, ours or another, needs this.</p>
+<p>With protection on and no water at the switch, the pump does not start and a running pump stops — automatic and manual runs alike.</p>
+<p>A switch that reads Signal 1 without water (inverted output) still works after calibration, but a cut cable then looks like a full tank.</p>
+<p>Read powers the switch for 15 s: watch its lamp. Each Read is one reading.</p></div></div>
 <div class="card rv" data-k="j7"><h3 class="with-chip">Capacitive Sensor 1 (J7) <span id="sensor-cal-badge" class="chip loading">—</span></h3>
 <div class="panel now"><div class="reading"><span class="mono loading" id="live-adc">ADC: —</span><span class="mono loading" id="live-moisture">—</span></div><button onclick="updateCalibration()">🔬 Read</button></div>
-<div class="field point"><span class="field-label">1. Water</span><span class="value mono loading" id="calib-water">—</span><div class="run"><button id="btn-water" onclick="calib('water')">Water</button></div></div>
+<div class="field point"><span class="field-label">1. Air</span><span class="value mono loading" id="calib-air">—</span><div class="run"><button id="btn-air" onclick="calib('air')">Air</button></div></div>
 <div class="field point"><span class="field-label">2. Dry Soil</span><span class="value mono loading" id="calib-soil">—</span><div class="run"><button id="btn-soil" onclick="calib('soil')">Dry Soil</button></div></div>
-<div class="field point"><span class="field-label">3. Air <span class="unit">(optional)</span></span><span class="value mono loading" id="calib-air">—</span><div class="run"><button id="btn-air" onclick="calib('air')">Air</button></div></div>
+<div class="field point"><span class="field-label">3. Water</span><span class="value mono loading" id="calib-water">—</span><div class="run"><button id="btn-water" onclick="calib('water')">Water</button></div></div>
 <p class="hint" id="calib-order" hidden></p>
 <div class="actions"><button class="quiet" onclick="resetCalib()">Reset</button><span id="j7-mark" class="autosave"></span></div></div>
 <div class="card rv" data-k="j6"><h3 class="with-chip">Capacitive Sensor 2 (J6) <span id="sensor2-cal-badge" class="chip loading">—</span></h3>
 <div class="panel now"><div class="reading"><span class="mono loading" id="s2-live-adc">ADC: —</span><span class="mono loading" id="s2-live-moisture">—</span></div><button onclick="updateSensor2()">🔬 Read</button></div>
-<div class="field point"><span class="field-label">1. Water</span><span class="value mono loading" id="s2-calib-water">—</span><div class="run"><button id="btn-s2-water" onclick="calib2('water')">Water</button></div></div>
+<div class="field point"><span class="field-label">1. Air</span><span class="value mono loading" id="s2-calib-air">—</span><div class="run"><button id="btn-s2-air" onclick="calib2('air')">Air</button></div></div>
 <div class="field point"><span class="field-label">2. Dry Soil</span><span class="value mono loading" id="s2-calib-soil">—</span><div class="run"><button id="btn-s2-soil" onclick="calib2('dry_soil')">Dry Soil</button></div></div>
-<div class="field point"><span class="field-label">3. Air <span class="unit">(optional)</span></span><span class="value mono loading" id="s2-calib-air">—</span><div class="run"><button id="btn-s2-air" onclick="calib2('air')">Air</button></div></div>
+<div class="field point"><span class="field-label">3. Water</span><span class="value mono loading" id="s2-calib-water">—</span><div class="run"><button id="btn-s2-water" onclick="calib2('water')">Water</button></div></div>
 <p class="hint" id="s2-calib-order" hidden></p>
 <div class="actions"><button class="quiet" onclick="resetCalib2()">Reset</button><span id="j6-mark" class="autosave"></span></div></div>
 <div class="card rv" data-k="pump1"><h3 class="with-chip">Pump 1 (J4) Calibration <span id="pump-cal-badge" class="chip loading">—</span><span class="ripple" id="pump1-ripple" hidden aria-hidden="true">💧<i></i><i></i><i></i></span></h3>
-<p class="lead">Measure the flow rate (ml/sec): fill the tubes and remove air, run a test into a cup, enter the ml it gave.</p>
 <p class="panel note" id="speed-warning" hidden></p>
 <div class="field"><span class="field-label">Flow</span><span class="value mono loading" id="current-ml-per-sec">— ml/sec</span><div class="run"><button class="destructive" onclick="stopPump()" id="btn-stop-pump">⏹ Stop</button><button class="quiet" onclick="resetPumpCalib()">Reset</button><span id="pump1-mark" class="autosave"></span></div></div>
 <div class="field test"><label class="field-label" for="ml-10s">Test 10 s</label><div class="field-row"><input type="number" id="ml-10s" placeholder="ml" oninput="calculateResults()" min="0" step="1"><span class="unit">ml</span><span class="value mono" id="result-10s">— ml/s</span></div><div class="run"><button onclick="pumpTest(10)" id="test-10s">Run 10s</button><div class="meter" id="meter-10s"><i></i></div></div></div>
@@ -56,7 +67,6 @@
 <div class="actions"><button onclick="saveCalibration()" class="primary">✓ Save</button><button class="quiet" onclick="resetPumpCalib()">Reset</button></div></div>
 <p class="panel warn note" id="pump-warning" hidden>⚠️ <span id="pump-warning-text"></span></p></div>
 <div class="card rv" id="pump2" data-k="pump2"><h3 class="with-chip"><span><span class="p2-name">Pump 2</span> (J5) Calibration</span> <span id="pump2-cal-badge" class="chip loading">—</span><span class="ripple" id="pump2-ripple" hidden aria-hidden="true">💧<i></i><i></i><i></i></span></h3>
-<p class="lead">Run 30 s into a cup, enter the ml it gave, Save. No preset — Reset goes to default.</p>
 <p class="panel warn note" id="pump2-cal-na" hidden></p>
 <div id="pump2-cal-body">
 <div class="field" id="pump2-flow-box" hidden><span class="field-label">Flow</span><span class="value mono" id="pump2-current-mlps">— ml/sec</span><div class="run"><button class="quiet" onclick="pump2CalReset()">Reset</button></div></div>
@@ -65,13 +75,9 @@
 <div class="card rv" id="level" data-k="j8"><h3 class="with-chip">Level Switch (J8) <span id="lvl-badge" class="chip loading">—</span></h3>
 <p class="lead">Calibrate the switch once — dry-run protection works only after it.</p>
 <div class="panel now"><div class="reading"><span class="mono loading" id="lvl-sig">Signal: —</span><span class="mono" id="lvl-now"></span></div><button onclick="lvlRead()" id="lvl-read">🔬 Read</button></div>
-<div class="field step"><span class="field-label">1. In the air</span><span class="hint">Hold it by the cable, the head touching nothing.</span><div class="run"><button onclick="lvlSetup('no_liquid')">Confirm: no water</button></div></div>
-<div class="field step"><span class="field-label">2. In water</span><span class="hint">Press the head to water and hold still — its lamp lights.</span><div class="run"><button onclick="lvlSetup('liquid')" class="primary">Confirm: water</button></div></div>
+<div class="field step"><span class="field-label">1. No water</span><span class="hint">The switch's head against nothing, or against the empty part of the tank.</span><div class="run"><button onclick="lvlSetup('no_liquid')">Confirm: no water</button></div></div>
+<div class="field step"><span class="field-label">2. Water behind the wall</span><span class="hint">The head held against the wall of a tank or bottle with water — its lamp lights.</span><div class="run"><button onclick="lvlSetup('liquid')" class="primary">Confirm: water</button></div></div>
 <div class="actions"><button onclick="lvlSetup('reset')" id="lvl-remove" class="destructive" hidden>Reset</button><span id="lvl-mark" class="autosave"></span></div>
-<div class="expander" id="level-help"><button type="button" class="expander-head" id="level-help-head" aria-expanded="false" aria-controls="level-help-text" onclick="toggleHelp('level-help')"><span>How dry-run protection works</span><i data-icon="expand_more_rounded" data-icon-class="expand-icon"></i></button><div id="level-help-text" class="expander-body">
-<p>With protection on and no water at the switch, the pump does not start and a running pump stops — automatic and manual runs alike. Any switch, ours or another, needs this calibration.</p>
-<p>A switch that reads Signal 1 without water (inverted output) still works after calibration, but a cut cable then looks like a full tank.</p>
-<p>Read powers the switch for 15 s: watch its lamp. Each Read is one reading.</p></div></div>
 </div></div>
 <script>
 // mapStateToDisplay() - moved to common.js
