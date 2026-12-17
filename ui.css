@@ -109,7 +109,10 @@ button.quiet:hover { background: var(--c-surface-alt); }
 .expander-body ol { margin: 0; padding-left: 20px; }
 .expander-body p { margin: 8px 0 0; }
 .expander-body li { margin: 4px 0; }
-.expander-body .section-label:first-child { margin-top: 4px; }
+/* a part's heading inside a help text: her item-title (16 / 600) in her heading colour, a divider above the next one */
+.expander-body .part { font-size: 16px; font-weight: 600; color: var(--c-heading); margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--c-divider); }
+.expander-body .part.top { margin-top: 8px; padding-top: 0; border-top: 0; }
+.panel.now .run { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 /* a few values in columns, one row per kind, numbers under their names (owner 17.12: "аккуратно друг под другом") */
 .values { display: grid; grid-template-columns: auto repeat(3, minmax(72px, auto)); justify-content: start; column-gap: 16px; row-gap: 4px;
   margin: 8px 0 0; font-size: 14px; }
