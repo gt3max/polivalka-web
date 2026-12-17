@@ -114,9 +114,10 @@ button.quiet:hover { background: var(--c-surface-alt); }
 .expander-body .part.top { margin-top: 8px; padding-top: 0; border-top: 0; }
 .panel.now .run { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 /* a few values in columns, one row per kind, numbers under their names (owner 17.12: "аккуратно друг под другом") */
-.values { display: grid; grid-template-columns: auto repeat(3, minmax(72px, auto)); justify-content: start; column-gap: 16px; row-gap: 4px;
-  margin: 8px 0 0; font-size: 14px; }
-.values b { font-weight: 600; color: var(--c-text-secondary); }
+.values { border-collapse: collapse; margin: 8px 0 0; font-size: 14px; }   /* a real table: copied it keeps its rows */
+.values th, .values td { padding: 4px 16px 4px 0; text-align: right; }
+.values th:first-child, .values td:first-child { text-align: left; }
+.values th { font-weight: 600; color: var(--c-text-secondary); }
 
 /* a bar that fills: day water against its limit (her fill technique, motion.css) */
 .meter { height: 6px; max-width: 320px; border-radius: var(--border-radius-full); background: var(--c-track); overflow: hidden; margin-top: 4px; }
@@ -172,8 +173,10 @@ button.destructive:hover { background: var(--c-surface-alt); }
   .field > .hint { font-size: 13px; }
   /* Calibration rows on a phone (owner 17.12: compact): a point = name | value | its button on one line; a step = name and
      its button on one line, the hint under them; a test = name | ml field and result, the Run button and its bar under */
-  .field.point { grid-template-columns: 1fr auto auto; }
+  .field.point { grid-template-columns: 1fr 56px 104px; }   /* fixed columns: the numbers stand in one column */
+  .field.point .value { text-align: right; }
   .field.point .run { grid-column: auto; }
+  .field.point .run button { width: 100%; }
   .field.step { grid-template-columns: 1fr auto; }
   .field.step .run { grid-column: 2; grid-row: 1; }
   .field.test { grid-template-columns: auto 1fr; }
