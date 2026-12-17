@@ -38,6 +38,7 @@ a { color: var(--c-primary); }
 .container { padding: 16px; max-width: 960px; }   /* her page column (kit design_rules page_layout) */
 .card { background: var(--c-surface); border: 1px solid var(--c-border); padding: 16px; border-radius: var(--border-radius-lg); margin: 12px 0; }
 .card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; color: var(--c-heading); letter-spacing: -.2px; line-height: 1.25; }  /* card-title */
+.card h3 .socket { margin-left: 2px; font-weight: 600; color: var(--c-text-secondary); letter-spacing: 0; }   /* the socket apart from the name (owner 17.12: "1 (J7)" ran together) */
 .card h3.with-chip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 /* what the card is about (a part of the board): her pill, as Timer's output chip */
 .chip { display: inline-flex; align-items: center; border-radius: var(--border-radius-full); padding: 4px 12px; font-size: 14px;
