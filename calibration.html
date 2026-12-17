@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="theme.css?v=01239e28">
 <!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
      her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
-<link rel="stylesheet" href="ui.css?v=22efc2f7">
+<link rel="stylesheet" href="ui.css?v=6151984f">
 <style>
     :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
     .danger{color:#b00}
@@ -226,7 +226,7 @@ var s2Done={air:false,water:false,dry_soil:false};
 async function refreshFromDevice(){
 if(IS_CLOUD){try{await API.get('/moisture');}catch(e){console.log('Device refresh failed:',e);}}
 await loadAllData();}
-function calibWarn(id,st,pts){const e=document.getElementById(id);if(!e)return;const k=pts.every(v=>typeof v==='number')?st:'ok';e.hidden=k==='ok';setTone(e,k==='bad'?'bad':'warn');e.textContent=k==='bad'?'⚠️ Out of order: water must be below dry soil or air - calibrate again or reset to preset.':k==='air'?'ℹ️ Dry soil point not above water - the air point is used instead.':'';}
+function calibWarn(id,st,pts){const e=document.getElementById(id);if(!e)return;const k=pts.every(v=>typeof v==='number')?st:'ok';e.hidden=k==='ok';setTone(e,k==='bad'?'bad':'warn');e.textContent=k==='bad'?'⚠️ Out of order: water must be below dry soil or air - calibrate again or reset to preset.':k==='air'?'ⓘ Dry soil point not above water - the air point is used instead.':'';}
 // a calibration point: counted only when the board took it; a refusal or no answer is said, not hidden (17.12)
 function calib(kind){ return once('cal7', async () => {
 const ids=['btn-air','btn-water','btn-soil'];ids.forEach(i=>document.getElementById(i).disabled=true);
@@ -325,7 +325,7 @@ if(s.calibrated)setChip('pump-cal-badge','ok','✓ Calibrated');
 else setChip('pump-cal-badge','warn','⚠️ Presets');
 const speed=typeof s.speed==='number'?s.speed:null;   // unknown speed: no warning, never a made-up 100 % (tail 3)
 const speedWarn=document.getElementById('speed-warning');
-if(speedWarn){if(speed!==null&&speed!==100){speedWarn.hidden=false;speedWarn.innerHTML='ℹ️ Pump speed is '+escapeHtml(speed)+'%. Calibration will apply to this speed. <a href="/home">Change speed</a>';}
+if(speedWarn){if(speed!==null&&speed!==100){speedWarn.hidden=false;speedWarn.innerHTML='ⓘ Pump speed is '+escapeHtml(speed)+'%. Calibration will apply to this speed. <a href="/home">Change speed</a>';}
 else{speedWarn.hidden=true;}}}catch(e){}
 stopLoading('#current-ml-per-sec, #pump-cal-badge');}
 

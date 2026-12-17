@@ -1,990 +1,195 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Online</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="api-adapter.js?v=eb558260"></script>
-<script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=50f58a6d"></script>
+<script src="icons.js?v=7e1ac461"></script>
+<link rel="stylesheet" href="theme.css?v=01239e28">
+<!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
+     her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
+<link rel="stylesheet" href="ui.css?v=6151984f">
 <style>
-    body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
-    .top{position:sticky;top:0;z-index:1000}
-    .header{background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .header h1{margin:0;font-size:18px}
-    .header-info{font-size:12px;text-align:right;line-height:1.3}
-    .nav{background:#f0f0f0;padding:5px 8px;display:flex;gap:2px;border-bottom:1px solid #ddd;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-    .nav a{text-decoration:none;color:#333;padding:6px 8px;border-radius:6px;font-size:14px;flex-shrink:0}
-    .nav a.active{background:#2c5f2d;color:#fff}
-    .nav a:hover{background:#ddd}
-    .container{padding:18px;max-width:760px}
-    .card{border:1px solid #ddd;padding:16px;border-radius:12px;margin:12px 0}
-    .mono{font-family:ui-monospace,monospace}
-    .muted{color:#666;font-size:14px}
-    .ok{color:#0a0}
+    :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
     .danger{color:#b00}
-    .status-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:600}
     .status-timer{background:#e3f2fd;color:#1976d2}
     .status-sensor{background:#fff3e0;color:#f57c00}
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
-  </style>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online" class="active">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container"><div class="card"><h3>🌐 Online Mode</h3><p class="muted">Connect your Polivalka to home WiFi for internet access and automatic time sync.</p><div style="margin-top:16px"><p><b>Current features:</b></p><ul class="muted"><li>✅ WiFi connection to home/office network</li><li>✅ Automatic time sync via NTP (SNTP)</li><li>✅ Dual connection: accessible on both AP and WiFi simultaneously</li><li>✅ No restart required when switching connections</li><li>🚧 Remote access from anywhere (future)</li><li>🚧 Cloud backup & analytics (future)</li></ul></div><div id="mode-info-box" style="margin-top:16px;padding:12px;background:#fff3cd;border-radius:6px;color:#856404">
-ℹ️ Currently in <b>AP Connection</b> - your Polivalka creates its own WiFi network for local access.
-</div></div><div class="card"><h3>WiFi Connection</h3><p class="muted">Connect to your home WiFi network for online access</p><div id="wifi-credentials-form"><div style="margin:12px 0"><label style="font-size:16px;font-weight:600">WiFi Network (SSID)</label><br><input id="wifi_ssid" type="text" placeholder="Your WiFi Network Name" style="width:100%;max-width:400px;margin-top:4px;padding:10px;font-size:16px;border:1px solid #ddd;border-radius:6px"></div><div style="margin:12px 0"><label style="font-size:16px;font-weight:600">WiFi Password</label><br><input id="wifi_password" type="password" placeholder="Your WiFi Password" style="width:100%;max-width:400px;margin-top:4px;padding:10px;font-size:16px;border:1px solid #ddd;border-radius:6px"></div><div style="margin:12px 0"><label><input type="checkbox" onclick="togglePassword()"> Show Password</label></div><div id="wifi_errors" style="margin:12px 0;color:#b00;font-size:14px"></div></div><div class="row" style="margin-top:12px"><button id="connect_btn" onclick="connectWiFi()" style="padding:10px 16px;border-radius:8px;border:1px solid #2c5f2d;background:#2c5f2d;color:#fff;cursor:pointer;font-size:14px">Connect to WiFi</button><button id="disconnect_btn" onclick="disconnectWiFi()" style="display:none;padding:10px 16px;border-radius:8px;border:1px solid #b00;background:#b00;color:#fff;cursor:pointer;font-size:14px">Disconnect</button></div><div id="wifi_status" style="margin-top:12px;padding:10px;background:#f5f5f5;border-radius:6px;font-size:14px"></div></div><div class="card"><h3>Connection Info</h3><div style="margin:8px 0"><span class="muted">Connection:</span> <span class="mono" id="conn-mode">—</span></div><div style="margin:8px 0"><span class="muted">Network:</span> <span class="mono" id="conn-network">—</span></div><div style="margin:8px 0"><span class="muted">IP Address:</span> <span class="mono" id="device-ip">—</span></div><div style="margin:8px 0"><span class="muted">Cloud:</span> <span class="mono" id="cloud-status">—</span></div><div style="margin:8px 0"><span class="muted">Firmware:</span> <span class="mono" id="firmware-version" data-k="firmware">—</span></div></div><div class="card"><h3>📊 Recent Connection Attempts</h3><p class="muted">Last 3 WiFi connection attempts</p><div id="wifi-history-list" style="margin-top:12px"><div style="color:#999;font-size:14px">Loading...</div></div></div></div>
+    .v-ok{color:#2e7d32}
+    .v-bad{color:#c62828}
+    .v-warn{color:#e65100}
+    .v-off{color:#888}
+</style>
+<link rel="stylesheet" href="motion.css?v=668faad5">
+<script src="motion.js?v=136bd030"></script>
+<script src="api-adapter.js?v=eb558260"></script>
+<script src="device_parts.js?v=e084e4f2"></script>
+<script src="common.js?v=50f58a6d"></script>
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online" class="active">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
+<div class="container" data-kgroup="online">
+<div class="card rv" id="cloud-card"><h3>🌐 Cloud Connection Status</h3><p class="lead">View device connection status from AWS IoT.</p>
+<div class="panel note"><b>ⓘ View Only</b> — WiFi configuration requires physical access to the device.<br>Connect to device AP (192.168.4.1) to change WiFi settings.</div>
+<div id="load-error" hidden>
+<div class="panel warn note"><b>⚠️ Error loading device status</b><br>Device may be offline or not yet registered.</div>
+<p class="lead">To register this device:</p>
+<ol class="steps"><li>Connect to device AP: <b id="reg-ap">—</b></li><li>Password: <b class="ap-key">—</b></li><li>Open <b>192.168.4.1</b> → Online page</li><li>Connect device to home WiFi</li></ol></div></div>
+<div class="card rv" id="status-card"><h3>Device Status</h3>
+<div class="field"><span class="field-label">Device Name</span><span class="value mono loading" id="st-name" data-k="name">—</span></div>
+<div class="field"><span class="field-label">Location</span><span class="value mono loading" id="st-location" data-k="location">—</span></div>
+<div class="field"><span class="field-label">Room</span><span class="value mono loading" id="st-room" data-k="room">—</span></div>
+<div class="field"><span class="field-label">Connection</span><span class="value mono loading" id="st-conn">—</span></div>
+<div class="field"><span class="field-label">WiFi Signal</span><span class="value mono loading" id="st-rssi">—</span></div>
+<div class="field"><span class="field-label">Last Seen</span><span class="value mono loading" id="st-seen">—</span></div>
+<div class="field"><span class="field-label">Firmware</span><span class="value mono loading" id="st-firmware" data-k="firmware">—</span></div></div>
+<div class="card rv" id="local-card"><h3>📱 Local Access</h3><p class="lead">To configure WiFi or access device locally:</p>
+<ol class="steps"><li>Connect your phone/laptop to device AP: <b class="ap-name">—</b></li><li>Password: <b class="ap-key">—</b></li><li>Open <b>192.168.4.1</b> in browser</li><li>Go to <b>Online</b> page to configure WiFi</li></ol>
+<div class="panel note"><b>💡 Tip:</b> Once connected to home WiFi, device will sync with AWS IoT and you can monitor it from this Cloud interface.</div></div>
+<div class="card rv" id="enable-ap-card"><h3>📡 Remote AP+STA Activation</h3><p class="lead">Device is connected to WiFi but you need local access?<br>Enable AP+STA temporarily to access 192.168.4.1</p>
+<div class="actions"><select id="ap-duration" aria-label="AP duration"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select><button id="enable-ap-btn" class="primary" onclick="enableAPMode()">📡 Enable AP+STA</button><span id="ap-mark" class="autosave"></span></div>
+<div id="ap-status" class="panel" hidden></div>
+<p class="hint"><b>Note:</b> Device must be online (connected to WiFi + AWS) for this to work.</p></div>
+</div>
 <script>
-// Cloud mode detection
-const IS_CLOUD_MODE = window.location.hostname === 'gt3max.github.io' ||
-                      window.location.hostname === 'plantapp.pro' ||
-                      window.location.hostname === 'www.plantapp.pro';
-
-// Cloud mode is handled below in the IS_CLOUD block (line ~738)
-// Header will be shown and updated with Cloud API data
-
-// mapStateToDisplay() - moved to common.js
-
-async function updateBattery(){
-  try {
-    const b = await API.get('/battery/status');
-    const el = document.getElementById('battery-status');
-    el.textContent = formatBattery(b.percent, b.voltage, batteryOnPower(b)); // РАЗДЕЛ 3
-  } catch(e) { document.getElementById('battery-status').textContent = '🔋 —'; }
-}
-
-async function updateTime(){
-  try {
-    const t = IS_CLOUD ? await API.get('/time/status') : await fetch('/api/time/status',{cache:'no-store'}).then(r=>r.json());
-    const timeEl = document.getElementById('header-time');
-    if (t.time_set && t.current_time) {
-      timeEl.textContent=t.current_time.substring(11,16);
-      timeEl.className = 'mono';
-    } else {
-      timeEl.textContent = '--:--';
-      timeEl.className = 'mono danger';
-    }
-  } catch(e) {}
-}
-
-async function updateHeader(){
-  try {
-    const s = IS_CLOUD ? await API.get('/status') : await fetch('/api/status',{cache:'no-store'}).then(r=>r.json());
-
-    // Battery (Cloud mode)
-    if (IS_CLOUD) {
-      const batteryStatus = document.getElementById('battery-status');
-      if (s.battery) {
-        batteryStatus.textContent = formatBattery(s.battery.percent, s.battery.voltage, batteryOnPower(s.battery)); // РАЗДЕЛ 3
-      } else { batteryStatus.textContent = '🔋 —'; }
-    }
-
-    // Location, Room, Custom Name
-    if (s.system_state) document.getElementById('location-text').textContent = s.system_state.location || '—';
-    if (s.system_state) document.getElementById('room-text').textContent = s.system_state.room || '—';
-    const customName = deviceDisplayName(s.system_state?.device_name);
-    document.getElementById('custom-name-suffix').textContent = customName;
-
-    // Mode badge
-    const mode = s.system_state?.mode || '—';
-    const mb = document.getElementById('mode-badge');
-    mb.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
-    mb.className = 'status-badge status-' + mode;
-
-    // Connection
-    const ct = document.getElementById('conn-text');
-    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = '#fff'; }
-    else { ct.textContent = 'Offline'; ct.style.color = '#999'; }
-
-    // Header state
-    const rawState = s.system_state?.state || '';
-    const displayState = mapStateToDisplay(rawState, s.pump_running);
-    const headerStateEl = document.getElementById('header-state');
-    if (headerStateEl) headerStateEl.textContent = `${displayState.emoji} ${displayState.text}`;
-
-    return s;
-  } catch(e) { return null; }
-}
-
-async function updateOnlineInfo(){
-  const s = await updateHeader();
-  if (!s) return;
-  try {
-    // Connection Info card - show current connection type
-    const connMode = document.getElementById('conn-mode');
-    if (s.ap_enabled && s.wifi_connected) {
-      connMode.textContent = 'AP+STA';
-    } else if (s.ap_enabled) {
-      connMode.textContent = 'AP Only';
-    } else if (s.wifi_connected) {
-      connMode.textContent = 'STA Only';
-    } else {
-      connMode.textContent = 'Disconnected';
-    }
-
-    // Network - show STA SSID if connected to WiFi, otherwise AP SSID
-    const connNetwork = document.getElementById('conn-network');
-    if (s.wifi_connected && s.sta_ssid) {
-      connNetwork.textContent = s.sta_ssid;
-    } else if (s.ap_ssid) {
-      connNetwork.textContent = s.ap_ssid;
-    }
-
-    // IP Address - show STA IP if connected to WiFi, otherwise AP IP
-    const deviceIp = document.getElementById('device-ip');
-    if (s.wifi_connected && s.sta_ip) {
-      deviceIp.textContent = s.sta_ip;
-    } else {
-      deviceIp.textContent = '192.168.4.1';
-    }
-
-    // Cloud status
-    const cloudStatus = document.getElementById('cloud-status');
-    if (s.aws_connected) {
-      cloudStatus.textContent = 'Connected';
-      cloudStatus.style.color = '#0a0';
-    } else {
-      cloudStatus.textContent = 'Disconnected';
-      cloudStatus.style.color = '#999';
-    }
-
-    // Update button visibility and input fields based on WiFi connection state
-    const connectBtn = document.getElementById('connect_btn');
-    const disconnectBtn = document.getElementById('disconnect_btn');
-    const credentialsForm = document.getElementById('wifi-credentials-form');
-
-    if (s.wifi_connected) {
-      // Connected - hide input fields, show Disconnect button
-      credentialsForm.style.display = 'none';
-      connectBtn.style.display = 'none';
-      disconnectBtn.style.display = 'inline-block';
-      disconnectBtn.disabled = false;
-      disconnectBtn.textContent = 'Disconnect';
-    } else {
-      // Not connected - show input fields, show Connect button
-      credentialsForm.style.display = 'block';
-      connectBtn.style.display = 'inline-block';
-      connectBtn.disabled = false;
-      disconnectBtn.style.display = 'none';
-    }
-
-    // Connection info box (блок вверху)
-    const modeInfoBox = document.getElementById('mode-info-box');
-
-    // Check if user is accessing via AP
-    const userOnAP = (window.location.hostname === '192.168.4.1');
-
-    // 2.2 OFFICE: User on AP, device connected to Office WiFi (client isolation)
-    // Distinguish 2.2.1 (AWS works) vs 2.2.2 (AWS disabled)
-    if (userOnAP && s.wifi_connected && s.client_isolation) {
-      // Show OFFICE mode (yellow)
-      modeInfoBox.style.background = '#fff3cd';
-      modeInfoBox.style.color = '#856404';
-
-      // Scenario number based on AWS status
-      const officeScenario = s.aws_connected ? '2.2.1 OFFICE + AWS' : '2.2.2 OFFICE (AWS Disabled)';
-      modeInfoBox.innerHTML = '⚠️ <b>[' + officeScenario + '] WiFi Connected (Client Isolation)</b><br><br>';
-      modeInfoBox.innerHTML += '<b>Current status:</b><br>';
-      modeInfoBox.innerHTML += '• <b>Network:</b> ' + escapeHtml(s.sta_ssid || '—') + '<br>';
-      modeInfoBox.innerHTML += '• <b>Device IP:</b> ' + escapeHtml(s.sta_ip || '—') + '<br>';
-      modeInfoBox.innerHTML += '• <b>Local access (.local):</b> Blocked by router ❌<br>';
-      modeInfoBox.innerHTML += '• <b>Cloud (AWS):</b> ' + (s.aws_connected ? 'Connected ✅' : 'Reconnecting...') + '<br>';
-      modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
-      modeInfoBox.innerHTML += '<b style="color:#f57c00">⚠️ WiFi will stay connected for cloud access</b><br><br>';
-
-      modeInfoBox.innerHTML += '<b>How to access device:</b><br>';
-      modeInfoBox.innerHTML += '<b>1️⃣ Local access (via AP):</b><br>';
-      modeInfoBox.innerHTML += '   • You are here: <b>192.168.4.1</b> ✅<br>';
-      modeInfoBox.innerHTML += '   • Connect to AP: <b>' + escapeHtml(s.ap_ssid || '—') + '</b><br>';
-      modeInfoBox.innerHTML += '   • Password: <b>' + escapeHtml(s.ap_password || 'on the device card') + '</b><br><br>';
-
-      modeInfoBox.innerHTML += '<small style="color:#666">💡 This is normal for corporate WiFi networks<br>';
-      modeInfoBox.innerHTML += 'AP will stay active permanently in this mode</small>';
-
-      // Show main disconnect button (hide duplicate)
-      document.getElementById('disconnect_btn').style.display = 'inline-block';
-      document.getElementById('connect_btn').style.display = 'none';
-    }
-    // 2.1 HOME: User on AP, device connected to WiFi router (no client isolation)
-    // Distinguish 2.1.1 (AWS works) vs 2.1.2 (AWS disabled)
-    else if (userOnAP && s.wifi_connected && s.client_isolation === false) {
-      modeInfoBox.style.background = '#d4edda';
-      modeInfoBox.style.color = '#155724';
-
-      // Scenario number based on AWS status
-      const homeScenario = s.aws_connected ? '2.1.1 HOME + AWS' : '2.1.2 HOME (AWS Disabled)';
-      modeInfoBox.innerHTML = '✅ <b>[' + homeScenario + '] WiFi Router Connected (No Restrictions)</b><br><br>';
-      modeInfoBox.innerHTML += '<b>Current status:</b><br>';
-      modeInfoBox.innerHTML += '• <b>Network:</b> ' + escapeHtml(s.sta_ssid || '—') + '<br>';
-      modeInfoBox.innerHTML += '• <b>Device IP:</b> ' + escapeHtml(s.sta_ip || '—') + '<br>';
-      modeInfoBox.innerHTML += '• <b>mDNS:</b> ' + escapeHtml(s.mdns_hostname || 'polivalka-XXXXXX') + '.local<br>';
-      modeInfoBox.innerHTML += '• <b>Local access:</b> Available via WiFi router ✅<br>';
-      modeInfoBox.innerHTML += '• <b>Cloud (AWS):</b> ' + (s.aws_connected ? 'Connected ✅' : 'Disconnected ❌') + '<br>';
-      modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
-
-      modeInfoBox.innerHTML += '<b style="color:#f57c00">⚠️ AP will disable in ~10 minutes to save battery</b><br><br>';
-
-      modeInfoBox.innerHTML += '<b>How to access device:</b><br>';
-      modeInfoBox.innerHTML += '<b>1️⃣ Local access (via .local):</b><br>';
-      const mdnsHostname = (s.mdns_hostname || 'polivalka-XXXXXX') + '.local';
-      modeInfoBox.innerHTML += '   • Switch phone to WiFi: <b>' + escapeHtml(s.sta_ssid || '—') + '</b><br>';
-      modeInfoBox.innerHTML += '   • Open: <code style="background:#fff;padding:2px 6px;border-radius:4px">' + escapeHtml(s.sta_ip || '—') + '</code> OR<br>';
-      modeInfoBox.innerHTML += '   • Open: <code style="background:#fff;padding:2px 6px;border-radius:4px">' + escapeHtml(mdnsHostname) + '</code><br><br>';
-
-      modeInfoBox.innerHTML += '<small style="color:#666">💡 If AP disappears before you switch:<br>';
-      modeInfoBox.innerHTML += '→ Connect to <b>' + escapeHtml(s.ap_ssid || '—') + '</b> (password: <b>' + escapeHtml(s.ap_password || 'on the device card') + '</b>)<br>';
-      modeInfoBox.innerHTML += '→ Open 192.168.4.1 in browser</small>';
-    }
-    // 2.1/2.2 UNKNOWN: Detection in progress (first 60 sec), user on AP
-    else if (userOnAP && s.wifi_connected && s.client_isolation === undefined) {
-      modeInfoBox.style.background = '#e3f2fd';
-      modeInfoBox.style.color = '#1565c0';
-      modeInfoBox.innerHTML = '🔍 <b>[2.1/2.2 ?] Detecting Network Type...</b><br><br>';
-      modeInfoBox.innerHTML += '<b>Connected to:</b> ' + escapeHtml(s.sta_ssid || '—') + '<br>';
-      modeInfoBox.innerHTML += '<b>Device IP:</b> ' + escapeHtml(s.sta_ip || '—') + '<br>';
-      modeInfoBox.innerHTML += '<b>Cloud (AWS):</b> ' + (s.aws_connected ? 'Connected ✅' : 'Connecting...' ) + '<br><br>';
-      modeInfoBox.innerHTML += '⏱️ <b>Checking if this is Home or Office WiFi...</b><br>';
-      modeInfoBox.innerHTML += '• Testing network connectivity (~60 seconds)<br>';
-      modeInfoBox.innerHTML += '• AP will stay active during detection<br><br>';
-      modeInfoBox.innerHTML += '<div style="background:#fff3cd;padding:10px;border-radius:6px;margin-top:12px">';
-      modeInfoBox.innerHTML += '🔄 <b>Refresh this page in 60 seconds</b> to see final result<br>';
-      modeInfoBox.innerHTML += '<small>(HOME or OFFICE mode will be shown)</small>';
-      modeInfoBox.innerHTML += '</div>';
-    }
-    // OFFLINE: User on AP, device NOT connected to WiFi (AP-only mode)
-    else if (userOnAP && !s.wifi_connected) {
-      modeInfoBox.style.background = '#fff3cd';
-      modeInfoBox.style.color = '#856404';
-      modeInfoBox.innerHTML = 'ℹ️ <b>[1.0 OFFLINE] AP-Only Mode</b><br><br>';
-      modeInfoBox.innerHTML += 'Device creates its own WiFi network for local access';
-    }
-    // 2.2.1 OFFICE + AWS: User on WiFi (not AP), client isolation + AWS works
-    else if (s.ap_enabled && s.wifi_connected && s.client_isolation && s.aws_connected) {
-      modeInfoBox.style.background = '#fff3cd';
-      modeInfoBox.style.color = '#856404';
-      modeInfoBox.innerHTML = '⚠️ <b>[2.2.1 OFFICE + AWS - on WiFi] Client Isolation (Cloud Only)</b><br><br>';
-      modeInfoBox.innerHTML += 'WiFi network blocks local access, but cloud works:<br>';
-      modeInfoBox.innerHTML += '• <b>Local access (.local):</b> Blocked ❌<br>';
-      modeInfoBox.innerHTML += '• <b>Cloud (AWS):</b> Connected ✅<br>';
-      modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
-
-      modeInfoBox.innerHTML += '<b>Local access:</b> Connect to AP <b>' + escapeHtml(s.ap_ssid || '—') + '</b> → 192.168.4.1<br><br>';
-      modeInfoBox.innerHTML += '<small style="color:#f57c00">💡 APSTA mode will stay active permanently</small>';
-    }
-    // 2.2.2 OFFICE (AWS Disabled): User on WiFi (not AP), client isolation + AWS failed
-    else if (s.ap_enabled && s.wifi_connected && s.client_isolation && !s.aws_connected) {
-      modeInfoBox.style.background = '#fff3cd';
-      modeInfoBox.style.color = '#856404';
-      modeInfoBox.innerHTML = '⚠️ <b>[2.2.2 OFFICE (AWS Disabled) - on WiFi] Client Isolation</b><br><br>';
-      modeInfoBox.innerHTML += 'WiFi network blocks local access, AWS reconnecting:<br>';
-      modeInfoBox.innerHTML += '• <b>Local access (.local):</b> Blocked ❌<br>';
-      modeInfoBox.innerHTML += '• <b>Cloud (AWS):</b> Reconnecting... ⏱️<br>';
-      modeInfoBox.innerHTML += '• <b>Time sync:</b> ' + (s.time_set ? 'Working ✅' : 'Not set ❌') + '<br><br>';
-
-      modeInfoBox.innerHTML += '<b>Use AP for local access:</b><br>';
-      modeInfoBox.innerHTML += 'Connect to <b>' + escapeHtml(s.ap_ssid || '—') + '</b> → 192.168.4.1<br><br>';
-
-      modeInfoBox.innerHTML += '<small style="color:#f57c00">💡 APSTA mode will stay active. Cloud will work when AWS reconnects.</small>';
-    }
-    // 2.1.1/2.1.2 HOME: User on WiFi (not AP), no client isolation, APSTA mode
-    else if (s.ap_enabled && s.wifi_connected && s.client_isolation === false) {
-      modeInfoBox.style.background = '#d4edda';
-      modeInfoBox.style.color = '#155724';
-      const homeOnWiFiScenario = s.aws_connected ? '2.1.1 HOME + AWS' : '2.1.2 HOME (AWS Disabled)';
-      modeInfoBox.innerHTML = '✅ <b>[' + homeOnWiFiScenario + ' - on WiFi] Router Connected</b><br><br>';
-      modeInfoBox.innerHTML += '<b>Device is accessible:</b><br>';
-      modeInfoBox.innerHTML += '• <b>Via WiFi:</b> ' + escapeHtml(s.sta_ip || '—') + ' ✅<br>';
-      modeInfoBox.innerHTML += '• <b>Via mDNS:</b> ' + escapeHtml(s.mdns_hostname || 'polivalka-XXXXXX') + '.local ✅<br>';
-      modeInfoBox.innerHTML += '• <b>Via AP:</b> 192.168.4.1 (will disable in ~10 min) ⏱️<br><br>';
-      modeInfoBox.innerHTML += '<small style="color:#2e7d32">💡 AP will auto-disable to save battery. Use IP or mDNS address above.</small>';
-    }
-    // 2.1/2.2 UNKNOWN: Detection in progress (first 10 min), user on WiFi
-    else if (s.ap_enabled && s.wifi_connected && s.client_isolation === undefined) {
-      modeInfoBox.style.background = '#e3f2fd';
-      modeInfoBox.style.color = '#1565c0';
-      modeInfoBox.innerHTML = '🔍 <b>[2.1/2.2 ? - on WiFi] Detecting Network Type...</b><br><br>';
-      modeInfoBox.innerHTML += '<b>Connected to:</b> ' + escapeHtml(s.sta_ssid || '—') + '<br>';
-      modeInfoBox.innerHTML += '<b>Accessible at:</b> ' + escapeHtml(s.sta_ip || '—') + '<br>';
-      modeInfoBox.innerHTML += '<b>Cloud (AWS):</b> ' + (s.aws_connected ? 'Connected ✅' : 'Connecting...' ) + '<br><br>';
-      modeInfoBox.innerHTML += '⏱️ <b>Checking if this is Home or Office WiFi...</b><br>';
-      modeInfoBox.innerHTML += '• Testing network connectivity (~10 minutes)<br>';
-      modeInfoBox.innerHTML += '• You can use current IP address<br><br>';
-      modeInfoBox.innerHTML += '<small style="color:#666">💡 AP (192.168.4.1) also available</small>';
-    }
-    // 2.1 HOME: STA-only mode (AP already disabled)
-    else if (s.wifi_connected) {
-      modeInfoBox.style.background = '#d4edda';
-      modeInfoBox.style.color = '#155724';
-      modeInfoBox.innerHTML = '✅ <b>[2.1 HOME - STA only] Online</b><br><br>';
-      modeInfoBox.innerHTML += 'Accessible only via Home WiFi: ' + escapeHtml(s.sta_ip || '—');
-    }
-    // OFFLINE: AP-only mode (no WiFi)
-    else if (s.ap_enabled) {
-      modeInfoBox.style.background = '#fff3cd';
-      modeInfoBox.style.color = '#856404';
-      modeInfoBox.innerHTML = 'ℹ️ <b>[1.0 OFFLINE] AP-Only Mode</b><br><br>';
-      modeInfoBox.innerHTML += 'Device creates its own WiFi network for local access (192.168.4.1)';
-    }
-    // ERROR: Disconnected (no AP, no WiFi)
-    else {
-      modeInfoBox.style.background = '#ffebee';
-      modeInfoBox.style.color = '#c62828';
-      modeInfoBox.innerHTML = '⚠️ <b>[ERROR] Disconnected</b> - no network connection';
-    }
-
-    // Add Cloud Dashboard button (ALWAYS show, but disable if no AWS)
-    if (s.mdns_hostname) {
-      const deviceId = s.mdns_hostname.replace('polivalka-', '').replace('.local', '');
-      const isActive = s.aws_connected;
-      const btnStyle = isActive
-        ? 'display:inline-block;background:#3f51b5;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:bold;margin-top:8px;cursor:pointer'
-        : 'display:inline-block;background:#ccc;color:#999;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:bold;margin-top:8px;cursor:not-allowed;pointer-events:none';
-      const statusText = isActive
-        ? '<small style="color:#666">Remote access from anywhere via AWS IoT</small>'
-        : '<small style="color:#999">⏱️ Waiting for internet connection...</small>';
-      const cloudBtn = '<div style="margin-top:16px;padding-top:16px;border-top:2px solid #ddd"><b>🌐 Cloud Access:</b><br><a href="https://plantapp.pro/home?device=' + escapeHtml(encodeURIComponent(deviceId)) + '" target="_blank" style="' + btnStyle + '">Open Cloud Dashboard</a><br>' + statusText + '</div>';
-      modeInfoBox.innerHTML += cloudBtn;
-    }
-
-  } catch(e) {}
-}
-
-async function updateWiFiHistory(){
-  try {
-    const h = await fetch('/api/wifi/history',{cache:'no-store'}).then(r=>r.json());
-    const historyList = document.getElementById('wifi-history-list');
-
-    if (!h.attempts || h.attempts.length === 0) {
-      historyList.innerHTML = '<div style="color:#999;font-size:14px">No connection attempts yet</div>';
-      return;
-    }
-
-    let html = '';
-    h.attempts.forEach(function(attempt) {
-      // Format timestamp (Unix timestamp to local time)
-      const date = new Date(attempt.timestamp * 1000);
-      const timeStr = date.toLocaleTimeString('en-US', {hour: '2-digit', minute: '2-digit', hour12: false});
-      const dateStr = date.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
-
-      // Status icon and text
-      let statusIcon = '';
-      let statusText = '';
-      let statusColor = '';
-
-      if (attempt.success) {
-        statusIcon = '✅';
-        statusText = 'Success';
-        statusColor = '#0a0';
-      } else {
-        statusIcon = '⚠️';
-        statusText = 'Blocked';
-        statusColor = '#f57c00';
-      }
-
-      // Time synced badge
-      const timeSyncBadge = attempt.time_synced
-        ? '<span style="background:#e3f2fd;color:#1976d2;padding:2px 6px;border-radius:4px;font-size:11px;margin-left:6px">time synced</span>'
-        : '';
-
-      html += '<div style="padding:10px;margin:6px 0;background:#f5f5f5;border-radius:6px;border-left:3px solid ' + statusColor + '">';
-      html += '<div style="display:flex;justify-content:space-between;align-items:center">';
-      html += '<div><span class="mono" style="font-size:13px;color:#666">' + dateStr + ' ' + timeStr + '</span></div>';
-      html += '<div><span style="font-weight:600;color:' + statusColor + '">' + statusIcon + ' ' + statusText + '</span>' + timeSyncBadge + '</div>';
-      html += '</div>';
-      html += '<div style="margin-top:4px;font-weight:600">' + escapeHtml(attempt.ssid) + '</div>';
-      html += '</div>';
-    });
-
-    historyList.innerHTML = html;
-  } catch(e) {
-    document.getElementById('wifi-history-list').innerHTML = '<div style="color:#999;font-size:14px">Error loading history</div>';
-  }
-}
-
-// Update once on page load (LOCAL mode only - Cloud mode handled separately below)
-if (!IS_CLOUD) {
-  updateTime();
-  updateOnlineInfo();
-  updateWiFiHistory();
-
-  // Auto-update intervals (LOCAL mode only)
-  var _intervals=[];
-  _intervals.push(setInterval(updateTime, 60000));
-  _intervals.push(setInterval(updateOnlineInfo, 30000));
-  _intervals.push(setInterval(updateWiFiHistory, 30000));
-  _intervals.push(setInterval(updateBattery, 60000));
-  updateBattery();
-
-  // Refresh on tab return
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { updateOnlineInfo(); updateTime(); }
-  });
-  window.addEventListener('beforeunload',()=>{_intervals.forEach(clearInterval);if(wifiStatusInterval)clearInterval(wifiStatusInterval);});
-}
-
-// WiFi connection functionality
-var wifiStatusInterval = null;
-var cachedApSsid = '—';  // the board's own WiFi name for the disconnect instructions, never a pattern (tail 3)
+// Online on the site (cloud only: IS_CLOUD is always true on plantapp.pro). 18.12: the board's local WiFi form that
+// lived here never ran on the site — the board has its own page (components/website/online.html); removed.
 const ON_CARD = 'on the device card';  // board WiFi key hint: it cannot be derived on the site
-var cachedApPassword = ON_CARD;  // Cache AP password for disconnect instructions
+const AP_KEY = ON_CARD + ' (scan its QR code)';
 
-function togglePassword() {
-  var x = document.getElementById('wifi_password');
-  if (x.type === 'password') {
-    x.type = 'text';
-  } else {
-    x.type = 'password';
+// ── her marks, one press = one command (as Settings / Calibration) ──
+const _markHide = {};
+function mark(id, state){
+  const m = document.getElementById(id); if (!m) return;
+  clearTimeout(_markHide[id]);
+  m.className = 'autosave'; m.textContent = '';
+  if (state === 'saved') {
+    m.innerHTML = '<span class="pop">✓</span> Enabled';
+    m.classList.add('saved');
+    _markHide[id] = setTimeout(() => { m.className = 'autosave'; m.textContent = ''; }, 2000);
   }
 }
+const _busy = {};
+async function once(key, fn){
+  if (_busy[key]) return;
+  _busy[key] = true;
+  try { await fn(); } finally { _busy[key] = false; }
+}
+function btnWait(btn, text){ btn.textContent = text; btn.insertAdjacentHTML('afterbegin', '<span class="spinner" aria-hidden="true"></span>'); }
+function stopLoading(sel){ document.querySelectorAll(sel).forEach(el => el.classList.remove('loading')); }
+function setTone(el, tone){ el.classList.remove('v-ok', 'v-bad', 'v-warn', 'v-off'); if (tone) el.classList.add('v-' + tone); }
+function setText(id, v){ const e = document.getElementById(id); e.textContent = (v === null || v === undefined || v === '') ? '—' : String(v); }
 
-function checkCredentials() {
-  var ssid = document.getElementById('wifi_ssid').value;
-  var password = document.getElementById('wifi_password').value;
-  var errors = '';
-
-  if (ssid === '') {
-    errors += 'Please enter WiFi network name<br>';
-  }
-  if (password === '') {
-    errors += 'Please enter WiFi password<br>';
-  }
-
-  document.getElementById('wifi_errors').innerHTML = errors;
-  return errors === '';
+// the board's WiFi name and key hint, wherever the page names them
+document.querySelectorAll('.ap-name').forEach(e => e.textContent = DEVICE_ID || '—');
+document.querySelectorAll('.ap-key').forEach(e => e.textContent = AP_KEY);
+document.getElementById('reg-ap').textContent = DEVICE_ID || '—';
+if (DEVICE_ID) {
+  document.getElementById('device-id-header').textContent = '🌱 ' + DEVICE_ID;
+  document.title = `${DEVICE_ID} — Online`;
 }
 
-async function connectWiFi() {
-  if (!checkCredentials()) {
+// signal words as before; colours from her value tones
+function rssiView(raw){
+  const rssi = parseInt(raw, 10);
+  // 0 = the board is not on a WiFi (wifi_app_get_sta_rssi), not an excellent signal (18.12; Trends reads it the same way)
+  if (raw === null || raw === undefined || isNaN(rssi) || rssi === 0) return ['—', null];
+  if (rssi >= -50) return [`${rssi} dBm (Excellent)`, 'ok'];
+  if (rssi >= -60) return [`${rssi} dBm (Good)`, 'ok'];
+  if (rssi >= -70) return [`${rssi} dBm (Fair)`, 'warn'];
+  return [`${rssi} dBm (Weak)`, 'bad'];
+}
+function seenText(ts){
+  if (!ts) return '—';
+  const diff = Math.floor(Date.now() / 1000) - ts;
+  if (diff < 60) return 'Just now';          // also a clock a little ahead of ours
+  if (diff < 3600) return Math.floor(diff / 60) + ' min ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + ' hours ago';
+  return Math.floor(diff / 86400) + ' days ago';
+}
+
+function paintHeader(s){
+  const batteryStatus = document.getElementById('battery-status');
+  batteryStatus.textContent = s.battery ? formatBattery(s.battery.percent, s.battery.voltage, batteryOnPower(s.battery)) : '🔋 —';
+  if (s.system_state) document.getElementById('location-text').textContent = s.system_state.location || '—';
+  if (s.system_state) document.getElementById('room-text').textContent = s.system_state.room || '—';
+  document.getElementById('custom-name-suffix').textContent = deviceDisplayName(s.system_state?.device_name);
+  const mode = s.system_state?.mode || '—';
+  const mb = document.getElementById('mode-badge');
+  mb.textContent = mode.charAt(0).toUpperCase() + mode.slice(1); mb.className = 'status-badge status-' + mode;
+  const ct = document.getElementById('conn-text');
+  if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = 'var(--conn-online)'; }
+  else { ct.textContent = 'Offline'; ct.style.color = 'var(--conn-offline)'; }
+  document.getElementById('header-conn').classList.toggle('online', !!s.wifi_connected);   // her live pulse
+  const st = mapStateToDisplay(s.system_state?.state || '', s.pump_running);
+  document.getElementById('header-state').textContent = `${st.emoji} ${st.text}`;
+}
+
+function paintStatus(s){
+  const online = s.wifi_connected === true;
+  setText('st-name', deviceDisplayName(s.system_state?.device_name));
+  setText('st-location', s.system_state?.location);
+  setText('st-room', s.system_state?.room);
+  // one value, one look: the same Online / Offline as Settings' Device Info and the top bar
+  const c = document.getElementById('st-conn');
+  c.textContent = online ? 'Online' : 'Offline'; c.style.color = online ? 'var(--conn-online)' : 'var(--conn-offline)';
+  const [rt, rtone] = rssiView(s.sta_rssi);
+  // an offline board's signal is its last one: no 'Good' colour on it (18.12)
+  const r = document.getElementById('st-rssi'); r.textContent = rt; setTone(r, online ? rtone : null);
+  const seen = document.getElementById('st-seen'); seen.textContent = seenText(s.timestamp); setTone(seen, s.timestamp ? (online ? 'ok' : 'warn') : null);
+  setText('st-firmware', s.firmware_version);
+}
+
+// one refresh at a time; an older answer never paints over a newer one (18.12)
+let _seq = 0, _shown = 0, _loaded = false;
+async function refresh(){
+  const my = ++_seq;
+  let s = null;
+  try { s = await API.get('/status'); } catch (e) { console.error('Failed to load status:', e); }
+  if (my < _shown) return;
+  if (!s) {
+    if (!_loaded) {   // first load failed: her error panel instead of values; a later failure keeps what is shown
+      document.getElementById('load-error').hidden = false;
+      document.getElementById('status-card').hidden = true;
+      stopLoading('.loading');
+    }
     return;
   }
-
-  var ssid = document.getElementById('wifi_ssid').value;
-  var password = document.getElementById('wifi_password').value;
-
-  document.getElementById('wifi_errors').innerHTML = '';
-  document.getElementById('wifi_status').innerHTML = '⏳ Connecting to ' + escapeHtml(ssid) + '...';
-  document.getElementById('wifi_status').style.background = '#e3f2fd';
-  document.getElementById('connect_btn').disabled = true;
-
-  try {
-    var response = await fetch('/api/wifi/connect', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ssid: ssid, password: password})
-    });
-
-    var result = await response.json();
-
-    if (result.success) {
-      startStatusPolling();
-    } else {
-      document.getElementById('wifi_status').innerHTML = '❌ Error: ' + escapeHtml(result.error || 'Failed to connect');
-      document.getElementById('wifi_status').style.background = '#ffebee';
-      document.getElementById('connect_btn').disabled = false;
-    }
-  } catch (e) {
-    document.getElementById('wifi_status').innerHTML = '❌ Network error';
-    document.getElementById('wifi_status').style.background = '#ffebee';
-    document.getElementById('connect_btn').disabled = false;
-  }
+  _shown = my; _loaded = true;
+  document.getElementById('load-error').hidden = true;
+  document.getElementById('status-card').hidden = false;
+  paintHeader(s); paintStatus(s);
+  stopLoading('#status-card .loading');
 }
 
-async function getWiFiStatus() {
-  try {
-    var response = await fetch('/api/wifi/status', {
-      method: 'POST',
-      cache: 'no-store'
-    });
-
-    var result = await response.json();
-    var status = result.wifi_connect_status;
-
-    // Cache AP SSID and password for disconnect instructions
-    if (result.ap_ssid) {
-      cachedApSsid = result.ap_ssid;
-    }
-    if (result.ap_password) {
-      cachedApPassword = result.ap_password;
-    }
-
-    if (status === 1) {
-      // Connecting
-      document.getElementById('wifi_status').innerHTML = '⏳ Connecting...';
-      document.getElementById('wifi_status').style.background = '#e3f2fd';
-    } else if (status === 3) {
-      // Connected - clear input fields and hide form
-      document.getElementById('wifi_ssid').value = '';
-      document.getElementById('wifi_password').value = '';
-      document.getElementById('wifi-credentials-form').style.display = 'none';
-
-      // Check for client isolation
-      if (result.client_isolation && result.aws_connected) {
-        // ОФИС: Client Isolation BUT AWS connected - YELLOW (useful mode)
-        var warningMsg = '⚠️ <b>Client Isolation Detected</b><br><br>';
-        warningMsg += 'Your Polivalka is connected to:<br>';
-        warningMsg += '<b style="font-size: 16px;">' + escapeHtml(result.sta_ssid) + '</b><br>';
-        warningMsg += '<small style="color: #666;">IP: ' + escapeHtml(result.sta_ip) + '</small><br><br>';
-        warningMsg += '<div style="background: #fff3cd; padding: 12px; border-radius: 6px; margin: 12px 0; border-left: 4px solid #f57c00;">';
-        warningMsg += '⚠️ <b>Local Access Blocked</b><br><br>';
-        warningMsg += 'This network blocks device-to-device communication (common in office/guest WiFi).<br><br>';
-        warningMsg += '• <b>Local access:</b> NOT working ❌<br>';
-        warningMsg += '• <b>Cloud (AWS):</b> Working ✅<br>';
-        warningMsg += '• <b>Time sync:</b> Working ✅<br>';
-        warningMsg += '</div>';
-        warningMsg += '<div style="background: #d4edda; padding: 12px; border-radius: 6px; margin: 12px 0;">';
-        warningMsg += '✅ <b>GOOD NEWS:</b><br><br>';
-        warningMsg += 'Cloud connection is working! Device will send data to AWS.<br>';
-        warningMsg += 'Use AP (192.168.4.1) for local access if needed.<br>';
-        warningMsg += '</div>';
-
-        document.getElementById('wifi_status').innerHTML = warningMsg;
-        document.getElementById('wifi_status').style.background = '#fff3cd';
-        document.getElementById('connect_btn').style.display = 'none';
-        document.getElementById('disconnect_btn').style.display = 'inline-block';
-        stopStatusPolling();
-      } else {
-        // NORMAL CONNECTION - show success message
-        // Build device URL (mDNS preferred, IP as fallback)
-        var deviceUrl = 'http://' + result.mdns_hostname + '.local/online';
-        var deviceUrlDisplay = result.mdns_hostname + '.local';
-
-        var successMsg = '✅ <b>Connected to Home WiFi!</b><br><br>';
-        successMsg += 'Your Polivalka is now connected to:<br>';
-        successMsg += '<b style="font-size: 16px;">' + escapeHtml(result.sta_ssid) + '</b><br>';
-        successMsg += '<small style="color: #666;">IP: ' + escapeHtml(result.sta_ip) + '</small><br><br>';
-        successMsg += '<div style="background: #fff3cd; padding: 12px; border-radius: 6px; margin: 12px 0;">';
-        successMsg += '📱 <b>WHAT TO DO NEXT:</b><br><br>';
-        successMsg += '1. <b>Open WiFi settings</b> on your phone<br>';
-        successMsg += '2. <b>Disconnect</b> from "<b>' + escapeHtml(result.ap_ssid) + '</b>"<br>';
-        successMsg += '3. <b>Connect</b> to "<b>' + escapeHtml(result.sta_ssid) + '</b>"<br>';
-        successMsg += '4. <b>Return here</b> and tap the green button below<br>';
-        successMsg += '</div>';
-        successMsg += '<button onclick="openDeviceWithCountdown(' + jsArg(deviceUrl) + ', ' + jsArg(result.ap_ssid) + ')" style="padding: 14px 28px; font-size: 17px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">📱 Open Device Page</button><br><br>';
-        successMsg += '<small style="color: #666;">✅ Button will open: <b>' + escapeHtml(deviceUrlDisplay) + '</b></small><br><br>';
-        successMsg += '<small style="color: #4CAF50;">✅ The network "<b>' + escapeHtml(result.ap_ssid) + '</b>" will remain active (APSTA mode)</small>';
-
-        document.getElementById('wifi_status').innerHTML = successMsg;
-        document.getElementById('wifi_status').style.background = '#e8f5e9';
-        document.getElementById('connect_btn').style.display = 'none';
-        document.getElementById('disconnect_btn').style.display = 'inline-block';
-        stopStatusPolling();
-      }
-    } else if (status === 2) {
-      // Failed
-      document.getElementById('wifi_status').innerHTML = '❌ Connection failed. Please verify your WiFi credentials and try again.';
-      document.getElementById('wifi_status').style.background = '#ffebee';
-      stopStatusPolling();
-      document.getElementById('connect_btn').disabled = false;
-    }
-  } catch (e) {
-    console.log('Error checking WiFi status:', e);
-  }
-}
-
-function startStatusPolling() {
-  if (wifiStatusInterval !== null) {
-    clearInterval(wifiStatusInterval);
-  }
-  wifiStatusInterval = setInterval(getWiFiStatus, 2800);
-}
-
-function stopStatusPolling() {
-  if (wifiStatusInterval !== null) {
-    clearInterval(wifiStatusInterval);
-    wifiStatusInterval = null;
-  }
-}
-
-async function disconnectWiFi() {
-  if (!confirm('Disconnect from home WiFi?\\n\\nDevice will remain in AP mode (192.168.4.1).\\nNo restart required.')) {
-    return;
-  }
-
-  // Disable button immediately
-  const disconnectBtn = document.getElementById('disconnect_btn');
-  disconnectBtn.disabled = true;
-  disconnectBtn.textContent = 'Disconnecting...';
-
-  // Show status
-  document.getElementById('wifi_status').innerHTML = '⏳ Disconnecting from WiFi...';
-  document.getElementById('wifi_status').style.background = '#fff3cd';
-
-  try {
-    const response = await fetch('/api/wifi/disconnect', {
-      method: 'POST'
-    });
-
-    const result = await response.json();
-
-    if (result.success) {
-      // Use cached AP SSID (obtained earlier from getWiFiStatus)
-      var disconnectMsg = '✅ <b>Disconnected from Home WiFi!</b><br><br>';
-      disconnectMsg += 'Your Polivalka is now in <b>AP-only mode</b>.<br>';
-      disconnectMsg += '<small style="color: #f57c00;">⚠️ Connection will be lost in a few seconds.</small><br><br>';
-      disconnectMsg += '<div style="background: #fff3cd; padding: 12px; border-radius: 6px; margin: 12px 0;">';
-      disconnectMsg += '📱 <b>WHAT TO DO NEXT:</b><br><br>';
-      disconnectMsg += '1. <b>Open WiFi settings</b> on your phone<br>';
-      disconnectMsg += '2. <b>Find and connect</b> to:<br>';
-      disconnectMsg += '<b style="font-size: 16px;">' + escapeHtml(cachedApSsid) + '</b><br>';
-      disconnectMsg += 'Password: <b>' + escapeHtml(cachedApPassword) + '</b><br><br>';
-      disconnectMsg += '3. <b>Return here</b> and tap the green button below<br>';
-      disconnectMsg += '</div>';
-      disconnectMsg += '<button onclick="window.location.href=\'http://192.168.4.1/online\'" style="padding: 14px 28px; font-size: 17px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">📱 Open Device Page</button><br><br>';
-      disconnectMsg += '<small style="color: #666;">Button opens: <b>192.168.4.1/online</b></small>';
-
-      document.getElementById('wifi_status').innerHTML = disconnectMsg;
-      document.getElementById('wifi_status').style.background = '#e8f5e9';
-
-      // Show credentials form and connect button again
-      document.getElementById('wifi-credentials-form').style.display = 'block';
-      document.getElementById('connect_btn').style.display = 'inline-block';
-      document.getElementById('connect_btn').disabled = false;
-      disconnectBtn.style.display = 'none';
-
-      // Update Connection Info immediately
-      // Check if user accessed via WiFi (not AP) - if so, connection will drop
-      const currentHost = window.location.hostname;
-      if (currentHost === '192.168.4.1') {
-        // Accessed via AP - can safely call updateOnlineInfo()
-        updateOnlineInfo();
-      } else {
-        // Accessed via WiFi - connection will drop, manually update UI
-        document.getElementById('conn-text').textContent = 'Offline';
-        document.getElementById('conn-text').style.color = '#999';
-        document.getElementById('conn-mode').textContent = 'AP Only';
-        document.getElementById('conn-network').textContent = cachedApSsid;
-        document.getElementById('device-ip').textContent = '192.168.4.1';
-        document.getElementById('cloud-status').textContent = 'Disconnected';
-        document.getElementById('cloud-status').style.color = '#999';
-      }
-    } else {
-      document.getElementById('wifi_status').innerHTML = '❌ Error: ' + escapeHtml(result.error || 'Failed to disconnect');
-      document.getElementById('wifi_status').style.background = '#ffebee';
-      disconnectBtn.disabled = false;
-      disconnectBtn.textContent = 'Disconnect';
-    }
-  } catch (e) {
-    document.getElementById('wifi_status').innerHTML = '❌ Network error';
-    document.getElementById('wifi_status').style.background = '#ffebee';
-    disconnectBtn.disabled = false;
-    disconnectBtn.textContent = 'Disconnect';
-  }
-}
-
-// Open device with countdown and fallback instruction
-function openDeviceWithCountdown(deviceUrl, apSsid) {
-  // Show countdown message
-  var countdownMsg = '🔄 <b>Opening device page...</b><br><br>';
-  countdownMsg += 'Please wait <span id="countdown">15</span> seconds<br>';
-  countdownMsg += '<div style="margin-top:10px;background:#e3f2fd;height:24px;border-radius:12px;overflow:hidden"><div id="progress-bar" style="background:#1976d2;height:100%;width:100%;transition:width 1s linear"></div></div>';
-
-  document.getElementById('wifi_status').innerHTML = countdownMsg;
-  document.getElementById('wifi_status').style.background = '#fff3cd';
-
-  var secondsLeft = 15;
-  var countdownInterval = setInterval(function() {
-    secondsLeft--;
-    var countdownEl = document.getElementById('countdown');
-    var progressBar = document.getElementById('progress-bar');
-    if (countdownEl) {
-      countdownEl.textContent = secondsLeft;
-    }
-    if (progressBar) {
-      progressBar.style.width = ((15 - secondsLeft) / 15 * 100) + '%';
-    }
-  }, 1000);
-
-  // Try to open device URL
-  setTimeout(function() {
-    window.location.href = deviceUrl;
-  }, 500);
-
-  // After 15 seconds, show fallback instruction if page didn't load
-  setTimeout(function() {
-    clearInterval(countdownInterval);
-
-    var fallbackMsg = '⚠️ <b>Cannot connect via home WiFi</b><br><br>';
-    fallbackMsg += 'Your router may block device discovery<br><br>';
-    fallbackMsg += '<div style="background: #fff3cd; padding: 12px; border-radius: 6px; margin: 12px 0;">';
-    fallbackMsg += '📱 <b>What to do:</b><br><br>';
-    fallbackMsg += '1. Go to WiFi settings<br>';
-    fallbackMsg += '2. Connect to <b>' + escapeHtml(apSsid) + '</b><br>';
-    fallbackMsg += '3. Open <b>192.168.4.1</b> in browser<br><br>';
-    fallbackMsg += '<small>You may disconnect from home WiFi on Online page<br>(AP remains active in APSTA mode)</small>';
-    fallbackMsg += '</div>';
-
-    document.getElementById('wifi_status').innerHTML = fallbackMsg;
-    document.getElementById('wifi_status').style.background = '#ffebee';
-  }, 15000);
-}
-
-// Remote control via AWS IoT
-// Check connection status on page load
-window.addEventListener('load', function() {
-  if (!IS_CLOUD) {
-    getWiFiStatus();
-  }
-});
-
-// Admin nav link - moved to common.js
-
-// Enable AP+STA mode remotely (via MQTT command)
-async function enableAPMode() {
-  if (!IS_CLOUD || !DEVICE_ID) {
-    alert('This feature only works in Cloud mode');
-    return;
-  }
-
+// Enable AP+STA: "Enabled" only when the board says so (18.12 — it said so on the send alone)
+function enableAPMode(){ return once('ap', async () => {
   const btn = document.getElementById('enable-ap-btn');
-  const statusDiv = document.getElementById('ap-status');
-  const minutes = parseInt(document.getElementById('ap-duration').value) || 10;
-
-  btn.disabled = true;
-  btn.textContent = 'Sending...';
-  statusDiv.style.display = 'none';
-
-  try {
-    const result = await API.post('/command', {
-      command: 'enable_ap',
-      params: { minutes: minutes }
-    });
-
-    if (result.success || result.status === 'sent') {
-      // The board's WiFi password is on its device card (QR); it cannot be derived here (item 5, 1.0.218)
-      const apPassword = ON_CARD + ' (scan its QR code)';
-
-      statusDiv.innerHTML = `
-        <div style="color:#2e7d32;font-weight:600;margin-bottom:8px">✅ AP+STA Mode Enabled for ${minutes} minutes!</div>
-        <div style="font-size:13px;line-height:1.6">
-          <b>How to connect:</b><br>
-          1. Open WiFi settings on your phone<br>
-          2. Connect to: <b>${escapeHtml(DEVICE_ID)}</b><br>
-          3. Password: <b>${apPassword}</b><br>
-          4. Open: <b>192.168.4.1</b><br><br>
-          <small style="color:#666">AP will auto-disable after ${minutes} minutes to save battery.</small>
-        </div>
-      `;
-      statusDiv.style.background = '#e8f5e9';
-      statusDiv.style.borderColor = '#4caf50';
-      statusDiv.style.display = 'block';
-
-      btn.textContent = '✅ Command Sent';
-      setTimeout(() => {
-        btn.disabled = false;
-        btn.textContent = '📡 Enable AP+STA';
-      }, 5000);
-    } else {
-      throw new Error(result.message || 'Command failed');
-    }
-  } catch (e) {
-    statusDiv.innerHTML = `
-      <div style="color:#c62828;font-weight:600">❌ Failed to enable AP+STA mode</div>
-      <div style="font-size:13px;margin-top:4px">${escapeHtml(e.message)}</div>
-      <div style="font-size:12px;color:#666;margin-top:8px">Make sure device is online and connected to AWS.</div>
-    `;
-    statusDiv.style.background = '#ffebee';
-    statusDiv.style.borderColor = '#f44336';
-    statusDiv.style.display = 'block';
-
-    btn.disabled = false;
-    btn.textContent = '📡 Enable AP+STA';
+  const box = document.getElementById('ap-status');
+  const minutes = parseInt(document.getElementById('ap-duration').value, 10) || 10;
+  btn.disabled = true; btnWait(btn, 'Enable AP+STA'); box.hidden = true; mark('ap-mark', null);
+  let r;
+  try { r = await API.commandAndWait('enable_ap', {minutes: minutes}); }
+  catch (e) { r = {status: 'error', message: e.message}; }
+  if (r.status === 'success') {
+    const res = r.result || {};
+    const m = Number(res.minutes) || minutes;
+    box.className = 'panel note';
+    box.innerHTML = `<b>✅ AP+STA Mode Enabled for ${escapeHtml(m)} minutes!</b>
+      <ol class="steps"><li>Open WiFi settings on your phone</li><li>Connect to: <b>${escapeHtml(res.ap_ssid || DEVICE_ID)}</b></li>
+      <li>Password: <b>${escapeHtml(AP_KEY)}</b></li><li>Open: <b>192.168.4.1</b></li></ol>
+      <span class="hint">AP will auto-disable after ${escapeHtml(m)} minutes to save battery.</span>`;
+    mark('ap-mark', 'saved');
+  } else if (r.status === 'pending') {
+    box.className = 'panel note';
+    box.innerHTML = '<b>📡 Sent — the device has not answered yet.</b>';
+  } else {
+    box.className = 'panel warn note';
+    box.innerHTML = `<b>❌ Failed to enable AP+STA mode</b><br>${escapeHtml(r.message || 'Device refused')}<br><span class="hint">Make sure device is online and connected to AWS.</span>`;
+    showToast('Failed to enable AP+STA mode', 'error');
   }
-}
+  box.hidden = false;
+  btn.textContent = '📡 Enable AP+STA'; btn.disabled = false;
+}); }
 
-// ========== CLOUD MODE ==========
-if (IS_CLOUD) {
-  // Update device ID in header
-  if (DEVICE_ID) {
-    document.getElementById('device-id-header').textContent = '🌱 ' + DEVICE_ID;
-    document.title = `${DEVICE_ID} — Online`;
-  }
-
-  // Cloud mode: replace entire page content with cloud-specific view
-  document.addEventListener('DOMContentLoaded', async function() {
-    const container = document.querySelector('.container');
-    if (!container) return;
-
-    // Show loading state
-    container.innerHTML = `
-      <div class="card">
-        <h3>🌐 Cloud Connection Status</h3>
-        <p class="muted">Loading device status...</p>
-      </div>
-    `;
-
-    try {
-      // Load system telemetry from DynamoDB
-      const status = await API.get('/status');
-
-      // Battery (Cloud mode) — РАЗДЕЛ 3
-      const batteryStatus = document.getElementById('battery-status');
-      if (status.battery) {
-        batteryStatus.textContent = formatBattery(status.battery.percent, status.battery.voltage, batteryOnPower(status.battery));
-      } else {
-        batteryStatus.textContent = '🔋 —';
-      }
-
-      // Update header with actual data - location, room, custom name
-      if (status.system_state) {
-        document.getElementById('location-text').textContent = status.system_state.location || '—';
-        document.getElementById('room-text').textContent = status.system_state.room || '—';
-      }
-      const customName = deviceDisplayName(status.system_state?.device_name);
-      document.getElementById('custom-name-suffix').textContent = customName;
-
-      // Header state
-      const rawState = status.system_state?.state || '';
-      const displayState = mapStateToDisplay(rawState, status.pump_running);
-      document.getElementById('header-state').textContent = `${displayState.emoji} ${displayState.text}`;
-
-      // Mode badge
-      const mode = status.system_state?.mode || '—';
-      const modeBadge = document.getElementById('mode-badge');
-      modeBadge.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
-      modeBadge.className = 'status-badge status-' + mode;
-
-      // Connection status in header
-      const connText = document.getElementById('conn-text');
-      const isOnline = status.wifi_connected === true;
-      if (isOnline) {
-        connText.textContent = 'Online';
-        connText.style.color = '#fff';
-      } else {
-        connText.textContent = 'Offline';
-        connText.style.color = '#999';
-      }
-
-      // Build cloud status page (use 'online' field from Cloud API)
-      const deviceName = deviceDisplayName(status.system_state?.device_name);
-      const location = status.system_state?.location || '—';
-      const room = status.system_state?.room || '—';
-      // The board's WiFi password is on its device card (QR); it cannot be derived here (item 5, 1.0.218)
-      const apPassword = ON_CARD + ' (scan its QR code)';
-
-      // WiFi signal strength (RSSI)
-      const staRssi = status.sta_rssi;
-      let rssiText = '—';
-      let rssiColor = '#666';
-      if (staRssi !== null && staRssi !== undefined) {
-        const rssi = parseInt(staRssi);
-        if (rssi >= -50) { rssiText = `${rssi} dBm (Excellent)`; rssiColor = '#0a0'; }
-        else if (rssi >= -60) { rssiText = `${rssi} dBm (Good)`; rssiColor = '#0a0'; }
-        else if (rssi >= -70) { rssiText = `${rssi} dBm (Fair)`; rssiColor = '#f57c00'; }
-        else { rssiText = `${rssi} dBm (Weak)`; rssiColor = '#b00'; }
-      }
-
-      // Calculate last seen from timestamp
-      const lastTimestamp = status.timestamp;
-      let lastSeenText = '—';
-      if (lastTimestamp) {
-        const now = Math.floor(Date.now() / 1000);
-        const diff = now - lastTimestamp;
-        if (diff < 60) lastSeenText = 'Just now';
-        else if (diff < 3600) lastSeenText = Math.floor(diff / 60) + ' min ago';
-        else if (diff < 86400) lastSeenText = Math.floor(diff / 3600) + ' hours ago';
-        else lastSeenText = Math.floor(diff / 86400) + ' days ago';
-      }
-
-      container.innerHTML = `
-        <div class="card">
-          <h3>🌐 Cloud Connection Status</h3>
-          <p class="muted">View device connection status from AWS IoT.</p>
-
-          <div style="background:#e3f2fd;color:#1565c0;padding:12px 16px;border-radius:8px;margin:12px 0;font-size:14px">
-            <b>ℹ️ View Only</b> — WiFi configuration requires physical access to the device.<br>
-            <small>Connect to device AP (192.168.4.1) to change WiFi settings.</small>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Device Status</h3>
-          <div style="margin:12px 0">
-            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
-              <span class="muted">Device Name:</span>
-              <span class="mono" style="font-weight:600" data-k="name">${escapeHtml(deviceName)}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
-              <span class="muted">Location:</span>
-              <span class="mono" data-k="location">${escapeHtml(location)}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
-              <span class="muted">Room:</span>
-              <span class="mono" data-k="room">${escapeHtml(room)}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
-              <span class="muted">Connection:</span>
-              <span style="color:${isOnline ? '#0a0' : '#b00'}">${isOnline ? '✅ Online' : '❌ Offline'}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
-              <span class="muted">WiFi Signal:</span>
-              <span class="mono" style="color:${rssiColor}">${escapeHtml(rssiText)}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee">
-              <span class="muted">Last Seen:</span>
-              <span class="mono" style="color:${isOnline ? '#0a0' : '#f57c00'}">${lastSeenText}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;padding:8px 0">
-              <span class="muted">Firmware:</span>
-              <span class="mono" data-k="firmware">${escapeHtml(status.firmware_version || '—')}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>📱 Local Access</h3>
-          <p class="muted">To configure WiFi or access device locally:</p>
-          <ol style="margin:12px 0;padding-left:20px;line-height:1.8">
-            <li>Connect your phone/laptop to device AP: <b>${escapeHtml(DEVICE_ID)}</b></li>
-            <li>Password: <b>${apPassword}</b></li>
-            <li>Open <b>192.168.4.1</b> in browser</li>
-            <li>Go to <b>Online</b> page to configure WiFi</li>
-          </ol>
-          <div style="margin-top:12px;padding:10px;background:#f5f5f5;border-radius:6px;font-size:13px">
-            <b>💡 Tip:</b> Once connected to home WiFi, device will sync with AWS IoT
-            and you can monitor it from this Cloud interface.
-          </div>
-        </div>
-
-        <div class="card" id="enable-ap-card">
-          <h3>📡 Remote AP+STA Activation</h3>
-          <p class="muted">Device is connected to WiFi but you need local access?<br>Enable AP+STA temporarily to access 192.168.4.1</p>
-          <div id="ap-enable-section" style="margin-top:16px">
-            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-              <select id="ap-duration" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px">
-                <option value="5">5 minutes</option>
-                <option value="10" selected>10 minutes</option>
-                <option value="30">30 minutes</option>
-                <option value="60">60 minutes</option>
-              </select>
-              <button id="enable-ap-btn" onclick="enableAPMode()" style="padding:10px 20px;border-radius:8px;border:1px solid #3f51b5;background:#3f51b5;color:#fff;cursor:pointer;font-size:14px;font-weight:600">
-                📡 Enable AP+STA
-              </button>
-            </div>
-            <div id="ap-status" style="display:none;margin-top:12px;padding:12px;background:#e8f5e9;border-radius:8px;border:1px solid #4caf50">
-            </div>
-          </div>
-          <div style="margin-top:12px;font-size:12px;color:#666">
-            <b>Note:</b> Device must be online (connected to WiFi + AWS) for this to work.
-          </div>
-        </div>
-      `;
-
-      // Time handled by common.js universal clock
-
-    } catch (e) {
-      console.error('Failed to load status:', e);
-      container.innerHTML = `
-        <div class="card">
-          <h3>🌐 Cloud Connection Status</h3>
-          <div style="background:#ffebee;color:#c62828;padding:12px 16px;border-radius:8px;margin:12px 0">
-            <b>⚠️ Error loading device status</b><br>
-            <small>Device may be offline or not yet registered.</small>
-          </div>
-          <p class="muted">To register this device:</p>
-          <ol style="margin:12px 0;padding-left:20px;line-height:1.8">
-            <li>Connect to device AP: <b>${escapeHtml(DEVICE_ID || '—')}</b></li>
-            <li>Password: <b>${ON_CARD}</b></li>
-            <li>Open <b>192.168.4.1</b> → Online page</li>
-            <li>Connect device to home WiFi</li>
-          </ol>
-        </div>
-      `;
-    }
-  });
-}
+refresh();
+var _intervals = [setInterval(() => { if (!document.hidden) refresh(); }, 30000)];
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+window.addEventListener('beforeunload', () => { _intervals.forEach(clearInterval); });
 </script>
 </body></html>
