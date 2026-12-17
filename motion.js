@@ -119,9 +119,12 @@
     var cur = m.querySelector('[aria-selected=true]'); if (cur) { cur.classList.add('active'); m.scrollTop = Math.max(0, cur.offsetTop - m.clientHeight / 2); }   // the menu's own scroll: the page stays put
     if (still || !m.animate) return;
     m.getAnimations().forEach(function (a) { a.cancel(); });
-    m.animate([{opacity: 0, transform: 'scaleY(.6)'}, {opacity: 1, transform: 'scaleY(1)'}], {duration: 300, easing: EASE});
+    // her PopupMenuButton (Flutter popup_menu.dart _kMenuDuration 300, _setOpacities): the whole menu takes 300 ms
+    // whatever its length; the box is opaque in the first third, item i fades in over [(i+1)u, (i+2.5)u], u = 300/(n+1.5)
+    m.animate([{opacity: 0, transform: 'scaleY(.6)'}, {opacity: 1, offset: 1 / 3}, {opacity: 1, transform: 'scaleY(1)'}], {duration: 300, easing: EASE});
+    var u = 300 / (m.children.length + 1.5);
     [].forEach.call(m.children, function (it, k) {
-      it.animate([{opacity: 0}, {opacity: 1}], {duration: 150, delay: 60 + k * 20, easing: 'linear', fill: 'backwards'});
+      it.animate([{opacity: 0}, {opacity: 1}], {duration: 1.5 * u, delay: (k + 1) * u, easing: 'linear', fill: 'backwards'});
     });
   }
   function move(w, d) {
