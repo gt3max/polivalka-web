@@ -7,6 +7,7 @@
 body { margin: 0; padding: 0; max-width: 100%; }
 a { color: var(--c-primary); }
 .mono { font-family: ui-monospace, monospace; }
+[hidden] { display: none !important; }   /* a hidden block stays hidden whatever display its class gives it (panels, rows) */
 
 /* top bar and page tabs (as Timer 15.12) */
 .top { position: sticky; top: 0; z-index: 1000; }
@@ -113,6 +114,22 @@ button.quiet:hover { background: var(--c-surface-alt); }
 .meter { height: 6px; max-width: 320px; border-radius: var(--border-radius-full); background: var(--c-track); overflow: hidden; margin-top: 4px; }
 .meter > i { display: block; height: 100%; width: 0; background: var(--c-stat-water); border-radius: inherit; }
 
+/* a part's state beside its card title (Calibration 17.12): her pill in her tones — done: the plain chip (primary on
+   surface-alt); to do: her gold edge, as .panel.warn; refused: her toxicity pill (theme.dart:50 toxBg / toxTitle);
+   nothing there: her track with secondary text */
+.chip.warn { background: var(--c-surface); color: var(--c-text); border-color: var(--c-gold); }
+.chip.bad { background: var(--c-tox-bg); color: var(--c-tox-title); border-color: transparent; }
+.chip.off { background: var(--c-track); color: var(--c-text-secondary); border-color: transparent; }
+/* a live reading of a part inside her tinted panel: what it is (caption) and its Read button on one line, the numbers below
+   in her card-title size */
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;
+  font-size: 13px; color: var(--c-text-secondary); }
+.reading { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; color: var(--c-text); }
+.reading .mono { font-size: 18px; font-weight: 700; }   /* no colour here: a value's own tone (water / no water) shows */
+.steps { font-size: 13px; line-height: 1.3; color: var(--c-text-secondary); margin: 8px 0 0; }
+.field .run { grid-column: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.field .run .meter { flex-basis: 100%; margin-top: 0; }
+
 /* saved / saving mark next to a title */
 .autosave { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 13px; font-weight: 600;
   color: var(--c-text-secondary); opacity: 0; vertical-align: middle; letter-spacing: 0; }
@@ -146,7 +163,7 @@ button.destructive:hover { background: var(--c-surface-alt); }
 @media (max-width: 640px) {
   /* phone (owner 16.12: the same row look): name and value on one line, the hint under them across */
   .field { grid-template-columns: 1fr 176px; column-gap: 12px; }
-  .field .hint, .field .readout, .field .meter, .field.wide > select, .field.wide > .msel, .field.wide .field-row { grid-column: 1 / 3; }
+  .field .hint, .field .readout, .field .meter, .field .run, .field.wide > select, .field.wide > .msel, .field.wide .field-row { grid-column: 1 / 3; }
   .field > .hint { font-size: 13px; }
   .container { padding: 8px; }
   .card { margin: 8px 0; padding: 12px; }

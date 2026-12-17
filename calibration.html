@@ -1,36 +1,118 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Calibration</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="icons.js?v=7e1ac461"></script>
+<link rel="stylesheet" href="theme.css?v=01239e28">
+<!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
+     her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
+<link rel="stylesheet" href="ui.css?v=fdb0ea4f">
+<style>
+    :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
+    .danger{color:#b00}
+    .status-timer{background:#e3f2fd;color:#1976d2}
+    .status-sensor{background:#fff3e0;color:#f57c00}
+    .status-off{background:#fce4ec;color:#c2185b}
+    .status-manual{background:#e0e0e0;color:#616161}
+    .v-ok{color:#2e7d32}
+    .v-bad{color:#c62828}
+    .v-warn{color:#e65100}
+    .v-off{color:#888}
+</style>
+<link rel="stylesheet" href="motion.css?v=3f0cf0eb">
+<script src="motion.js?v=136bd030"></script>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
 <script src="common.js?v=50f58a6d"></script>
-<style>
-body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
-.top{position:sticky;top:0;z-index:1000}
-    .header{background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.header h1{margin:0;font-size:18px}
-.header-info{font-size:12px;text-align:right;line-height:1.3}
-.nav{background:#f0f0f0;padding:5px 8px;display:flex;gap:2px;border-bottom:1px solid #ddd;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-.nav a{text-decoration:none;color:#333;padding:6px 8px;border-radius:6px;font-size:14px;flex-shrink:0}
-.nav a.active{background:#2c5f2d;color:#fff}
-.nav a:hover{background:#ddd}
-.container{padding:18px;max-width:760px}
-.card{border:1px solid #ddd;padding:16px;border-radius:12px;margin:12px 0}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.mono{font-family:ui-monospace,monospace}
-button{padding:8px 12px;border-radius:8px;border:1px solid #888;background:#fafafa;cursor:pointer}
-button.primary{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
-.muted{color:#666;font-size:14px}
-.danger{color:#b00}
-.ok{color:#0a0}
-.status-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:600}
-.status-timer{background:#e3f2fd;color:#1976d2}
-.status-sensor{background:#fff3e0;color:#f57c00}
-.status-off{background:#fce4ec;color:#c2185b}
-    .status-manual{background:#e0e0e0;color:#616161}
-</style>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration" class="active">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container" data-kgroup="calibration"><div class="card" data-k="j7"><h3>Capacitive Sensor 1 (J7) <span id="sensor-cal-badge" class="status-badge" style="font-size:12px;margin-left:8px">—</span></h3><p class="muted">3-point: Water=100%, Dry Soil=0%, Air=ref</p><p class="muted" style="font-size:12px">Factory values are for sensor <b>v2.0</b>: Water 1200 · Dry Soil 2400 · Air 2800. Sensor <b>v1.2</b> (version is printed on the sensor) reads lower: Water ≈ 900 · Dry Soil ≈ 2060 · Air ≈ 2060 — calibrate it below.</p><div style="background:#f5f5f5;padding:12px;border-radius:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="muted" style="font-size:12px">Current:</div><button onclick="updateCalibration()" style="padding:4px 8px;font-size:12px">🔬 Read</button></div><div style="display:flex;gap:16px;align-items:center"><div class="mono" id="live-adc" style="font-size:18px;font-weight:600">ADC: —</div><div class="mono" id="live-moisture" style="font-size:18px;font-weight:600;color:#2c5f2d">—</div></div></div><div class="mono" id="calib" style="font-size:14px">adc_air=— adc_water=— adc_dry_soil=—</div><div id="calib-order" style="display:none;font-size:12px;margin-top:4px"></div><div class="row" style="margin-top:12px"><button id="btn-air" onclick="calib('air')">Air</button><button id="btn-water" onclick="calib('water')">Water</button><button id="btn-soil" onclick="calib('soil')">Dry Soil</button><button onclick="resetCalib()">Reset</button></div><div class="muted" style="margin-top:8px">1) Water→Water 2) Dry sensor+soil→Dry Soil 3) Air (opt)</div></div><div class="card" data-k="j6"><h3>Capacitive Sensor 2 (J6) <span id="sensor2-cal-badge" class="status-badge" style="font-size:12px;margin-left:8px">—</span></h3><p class="muted">3-point: Water=100%, Dry Soil=0%, Air=ref</p><p class="muted" style="font-size:12px">Factory values are for sensor <b>v2.0</b>: Water 1200 · Dry Soil 2400 · Air 2800. Sensor <b>v1.2</b> (version is printed on the sensor) reads lower: Water ≈ 900 · Dry Soil ≈ 2060 · Air ≈ 2060 — calibrate it below.</p><div style="background:#f5f5f5;padding:12px;border-radius:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="muted" style="font-size:12px">Current:</div><button onclick="updateSensor2()" style="padding:4px 8px;font-size:12px">🔬 Read</button></div><div style="display:flex;gap:16px;align-items:center"><div class="mono" id="s2-live-adc" style="font-size:18px;font-weight:600">ADC: —</div><div class="mono" id="s2-live-moisture" style="font-size:18px;font-weight:600;color:#2c5f2d">—</div></div></div><div class="mono" id="s2-calib" style="font-size:14px">adc_air=— adc_water=— adc_dry_soil=—</div><div id="s2-calib-order" style="display:none;font-size:12px;margin-top:4px"></div><div class="row" style="margin-top:12px"><button id="btn-s2-air" onclick="calib2('air')">Air</button><button id="btn-s2-water" onclick="calib2('water')">Water</button><button id="btn-s2-soil" onclick="calib2('dry_soil')">Dry Soil</button><button onclick="resetCalib2()">Reset</button></div><div class="muted" style="margin-top:8px">1) Water→Water 2) Dry sensor+soil→Dry Soil 3) Air (opt)</div></div><div class="card" data-k="pump1"><h3>Pump 1 (J4) Calibration <span id="pump-cal-badge" class="status-badge" style="font-size:12px;margin-left:8px">—</span></h3><p class="muted">Measure flow rate (ml/sec)</p><div id="speed-warning" style="display:none;margin:8px 0;padding:10px;background:#e3f2fd;border:1px solid #1976d2;border-radius:8px;color:#1565c0"></div><div class="muted" style="margin:8px 0;font-size:13px">1) Fill tubes, remove air 2) Prepare cup/scale 3) Test & measure</div><div style="background:#f5f5f5;padding:12px;border-radius:8px;margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="muted" style="font-size:12px">Flow:</div><div class="mono" style="font-size:18px;font-weight:600;color:#2c5f2d" id="current-ml-per-sec">— ml/sec</div></div><div style="display:flex;gap:8px"><button onclick="resetPumpCalib()">Reset</button><button onclick="stopPump()" id="btn-stop-pump" style="background:#c62828;color:#fff;border-color:#c62828">⏹ Stop</button></div></div></div><div style="border:1px solid #ddd;padding:12px;border-radius:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>10s</b><button onclick="pumpTest(10)" id="test-10s">Run 10s</button></div><div style="display:flex;gap:8px;align-items:center"><input type="number" id="ml-10s" placeholder="ml" oninput="calculateResults()" style="flex:1;padding:6px;border:1px solid #ccc;border-radius:4px" min="0" step="1"><span class="mono" id="result-10s" style="color:#666">— ml/s</span></div></div><div style="border:1px solid #ddd;padding:12px;border-radius:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>30s</b><button onclick="pumpTest(30)" id="test-30s">Run 30s</button></div><div style="display:flex;gap:8px;align-items:center"><input type="number" id="ml-30s" placeholder="ml" oninput="calculateResults()" style="flex:1;padding:6px;border:1px solid #ccc;border-radius:4px" min="0" step="1"><span class="mono" id="result-30s" style="color:#666">— ml/s</span></div></div><div style="border:1px solid #ddd;padding:12px;border-radius:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>60s</b><button onclick="pumpTest(60)" id="test-60s">Run 60s</button></div><div style="display:flex;gap:8px;align-items:center"><input type="number" id="ml-60s" placeholder="ml" oninput="calculateResults()" style="flex:1;padding:6px;border:1px solid #ccc;border-radius:4px" min="0" step="1"><span class="mono" id="result-60s" style="color:#666">— ml/s</span></div></div><div id="pump-result" style="display:none;background:#e8f5e9;padding:12px;border-radius:8px;margin:12px 0"><div><b>Avg:</b> <span class="mono" id="avg-ml-per-sec" style="font-size:18px">— ml/s</span></div><div style="display:flex;gap:8px;margin-top:8px"><button onclick="saveCalibration()" class="primary">✓ Save</button><button onclick="resetPumpCalib()">Reset</button></div></div><div id="pump-warning" style="display:none;margin-top:8px;padding:8px;background:#fff3cd;border-radius:6px;color:#856404">⚠️ <span id="pump-warning-text"></span></div></div><div class="card" id="pump2" data-k="pump2"><h3><span class="p2-name">Pump 2</span> (J5) Calibration <span id="pump2-cal-badge" class="status-badge" style="font-size:12px;margin-left:8px">—</span></h3><p class="muted">Measure flow rate (ml/sec). No preset — Reset goes to default.</p><div id="pump2-cal-na" class="muted" style="display:none;margin:8px 0;padding:10px;background:#fff8e1;border-radius:8px"></div><div id="pump2-cal-body"><div id="pump2-flow-box" style="display:none;background:#f5f5f5;padding:12px;border-radius:8px;margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="muted" style="font-size:12px">Flow:</div><div class="mono" style="font-size:18px;font-weight:600;color:#2c5f2d" id="pump2-current-mlps">— ml/sec</div></div><button onclick="pump2CalReset()">Reset</button></div></div><div style="border:1px solid #ddd;padding:12px;border-radius:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Test 30s</b><button onclick="pump2CalTest(30)" id="pump2-test-btn">Run 30s</button></div><div style="display:flex;gap:8px;align-items:center"><input type="number" id="pump2-ml" placeholder="measured ml" style="flex:1;padding:6px;border:1px solid #ccc;border-radius:4px" min="0" step="1"><button onclick="pump2CalSave(30)" class="primary">✓ Save</button></div><div class="muted" style="font-size:11px;margin-top:6px">Run, catch water for 30s, measure ml, enter, Save.</div></div></div></div><div class="card" id="level" data-k="j8"><h3>Level Switch (J8) <span id="lvl-badge" class="status-badge" style="font-size:12px;margin-left:8px">—</span></h3><p class="muted">Calibrate the switch once — dry-run protection works only after it. Any switch, ours or another, needs it.</p><p class="muted" style="font-size:12px">With protection on and no water at the switch, the pump does not start and a running pump stops — automatic and manual runs alike. A switch that reads Signal 1 without water (inverted output) still works after calibration, but a cut cable then looks like a full tank.</p><div style="background:#f5f5f5;padding:12px;border-radius:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="muted" style="font-size:12px">Current:</div><button onclick="lvlRead()" id="lvl-read" style="padding:4px 8px;font-size:12px">🔬 Read</button></div><div style="display:flex;gap:16px;align-items:center"><div class="mono" id="lvl-sig" style="font-size:18px;font-weight:600">Signal: —</div><div class="mono" id="lvl-now" style="font-size:18px;font-weight:600"></div></div><div class="muted" style="font-size:11px;margin-top:6px">Read powers the switch for 15 s: watch its lamp. Each Read is one reading.</div></div><div class="muted" style="font-size:13px">1. Hold the switch by its cable in the air, the head touching nothing.</div><div class="row" style="margin:6px 0 12px"><button onclick="lvlSetup('no_liquid')">Confirm: no water</button></div><div class="muted" style="font-size:13px">2. Press the head to a tank or bottle with water and hold still — its lamp lights.</div><div class="row" style="margin:6px 0 12px"><button onclick="lvlSetup('liquid')" class="primary">Confirm: water</button></div><div class="row"><button onclick="lvlSetup('reset')" id="lvl-remove" style="display:none">Reset</button></div></div></div>
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration" class="active">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
+<div class="container" data-kgroup="calibration">
+<p class="panel note" id="remote-note" hidden><b>📞 Remote Calibration</b> — You can calibrate remotely while someone assists at the device.</p>
+<div class="card rv" data-k="j7"><h3 class="with-chip">Capacitive Sensor 1 (J7) <span id="sensor-cal-badge" class="chip loading">—</span></h3>
+<p class="lead">3-point: Water=100%, Dry Soil=0%, Air=ref</p>
+<p class="hint">Factory values are for sensor <b>v2.0</b>: Water 1200 · Dry Soil 2400 · Air 2800. Sensor <b>v1.2</b> (version is printed on the sensor) reads lower: Water ≈ 900 · Dry Soil ≈ 2060 · Air ≈ 2060 — calibrate it below.</p>
+<div class="panel"><div class="panel-head">Current:<button onclick="updateCalibration()">🔬 Read</button></div>
+<div class="reading"><span class="mono loading" id="live-adc">ADC: —</span><span class="mono loading" id="live-moisture">—</span></div></div>
+<div class="field"><span class="field-label">Points</span><span class="value mono loading" id="calib">adc_air=— adc_water=— adc_dry_soil=—</span><span class="hint" id="calib-order" hidden></span></div>
+<div class="actions"><button id="btn-air" onclick="calib('air')">Air</button><button id="btn-water" onclick="calib('water')">Water</button><button id="btn-soil" onclick="calib('soil')">Dry Soil</button><button onclick="resetCalib()">Reset</button><span id="j7-mark" class="autosave"></span></div>
+<p class="steps">1) Water→Water 2) Dry sensor+soil→Dry Soil 3) Air (opt)</p></div>
+<div class="card rv" data-k="j6"><h3 class="with-chip">Capacitive Sensor 2 (J6) <span id="sensor2-cal-badge" class="chip loading">—</span></h3>
+<p class="lead">3-point: Water=100%, Dry Soil=0%, Air=ref</p>
+<p class="hint">Factory values are for sensor <b>v2.0</b>: Water 1200 · Dry Soil 2400 · Air 2800. Sensor <b>v1.2</b> (version is printed on the sensor) reads lower: Water ≈ 900 · Dry Soil ≈ 2060 · Air ≈ 2060 — calibrate it below.</p>
+<div class="panel"><div class="panel-head">Current:<button onclick="updateSensor2()">🔬 Read</button></div>
+<div class="reading"><span class="mono loading" id="s2-live-adc">ADC: —</span><span class="mono loading" id="s2-live-moisture">—</span></div></div>
+<div class="field"><span class="field-label">Points</span><span class="value mono loading" id="s2-calib">adc_air=— adc_water=— adc_dry_soil=—</span><span class="hint" id="s2-calib-order" hidden></span></div>
+<div class="actions"><button id="btn-s2-air" onclick="calib2('air')">Air</button><button id="btn-s2-water" onclick="calib2('water')">Water</button><button id="btn-s2-soil" onclick="calib2('dry_soil')">Dry Soil</button><button onclick="resetCalib2()">Reset</button><span id="j6-mark" class="autosave"></span></div>
+<p class="steps">1) Water→Water 2) Dry sensor+soil→Dry Soil 3) Air (opt)</p></div>
+<div class="card rv" data-k="pump1"><h3 class="with-chip">Pump 1 (J4) Calibration <span id="pump-cal-badge" class="chip loading">—</span><span class="ripple" id="pump1-ripple" hidden aria-hidden="true">💧<i></i><i></i><i></i></span></h3>
+<p class="lead">Measure flow rate (ml/sec)</p>
+<p class="panel note" id="speed-warning" hidden></p>
+<p class="steps">1) Fill tubes, remove air 2) Prepare cup/scale 3) Test & measure</p>
+<div class="field"><span class="field-label">Flow:</span><span class="value mono loading" id="current-ml-per-sec">— ml/sec</span><div class="run"><button onclick="resetPumpCalib()">Reset</button><button class="destructive" onclick="stopPump()" id="btn-stop-pump">⏹ Stop</button><span id="pump1-mark" class="autosave"></span></div></div>
+<div class="field"><label class="field-label" for="ml-10s">10s</label><div class="field-row"><input type="number" id="ml-10s" placeholder="ml" oninput="calculateResults()" min="0" step="1"><span class="unit">ml</span><span class="value mono" id="result-10s">— ml/s</span></div><div class="run"><button onclick="pumpTest(10)" id="test-10s">Run 10s</button><div class="meter" id="meter-10s"><i></i></div></div></div>
+<div class="field"><label class="field-label" for="ml-30s">30s</label><div class="field-row"><input type="number" id="ml-30s" placeholder="ml" oninput="calculateResults()" min="0" step="1"><span class="unit">ml</span><span class="value mono" id="result-30s">— ml/s</span></div><div class="run"><button onclick="pumpTest(30)" id="test-30s">Run 30s</button><div class="meter" id="meter-30s"><i></i></div></div></div>
+<div class="field"><label class="field-label" for="ml-60s">60s</label><div class="field-row"><input type="number" id="ml-60s" placeholder="ml" oninput="calculateResults()" min="0" step="1"><span class="unit">ml</span><span class="value mono" id="result-60s">— ml/s</span></div><div class="run"><button onclick="pumpTest(60)" id="test-60s">Run 60s</button><div class="meter" id="meter-60s"><i></i></div></div></div>
+<div class="panel" id="pump-result" hidden><b>Avg:</b> <span class="mono" id="avg-ml-per-sec">— ml/s</span>
+<div class="actions"><button onclick="saveCalibration()" class="primary">✓ Save</button><button onclick="resetPumpCalib()">Reset</button></div></div>
+<p class="panel warn note" id="pump-warning" hidden>⚠️ <span id="pump-warning-text"></span></p></div>
+<div class="card rv" id="pump2" data-k="pump2"><h3 class="with-chip"><span><span class="p2-name">Pump 2</span> (J5) Calibration</span> <span id="pump2-cal-badge" class="chip loading">—</span><span class="ripple" id="pump2-ripple" hidden aria-hidden="true">💧<i></i><i></i><i></i></span></h3>
+<p class="lead">Measure flow rate (ml/sec). No preset — Reset goes to default.</p>
+<p class="panel warn note" id="pump2-cal-na" hidden></p>
+<div id="pump2-cal-body">
+<div class="field" id="pump2-flow-box" hidden><span class="field-label">Flow:</span><span class="value mono" id="pump2-current-mlps">— ml/sec</span><div class="run"><button onclick="pump2CalReset()">Reset</button></div></div>
+<div class="field"><label class="field-label" for="pump2-ml">Test 30s</label><div class="field-row"><input type="number" id="pump2-ml" placeholder="measured ml" min="0" step="1"><span class="unit">ml</span></div><div class="run"><button onclick="pump2CalTest(30)" id="pump2-test-btn">Run 30s</button><button onclick="pump2CalSave(30)" class="primary">✓ Save</button><span id="pump2-mark" class="autosave"></span><div class="meter" id="meter-p2"><i></i></div></div></div>
+<p class="steps">Run, catch water for 30s, measure ml, enter, Save.</p>
+</div></div>
+<div class="card rv" id="level" data-k="j8"><h3 class="with-chip">Level Switch (J8) <span id="lvl-badge" class="chip loading">—</span></h3>
+<p class="lead">Calibrate the switch once — dry-run protection works only after it. Any switch, ours or another, needs it.</p>
+<p class="hint">With protection on and no water at the switch, the pump does not start and a running pump stops — automatic and manual runs alike. A switch that reads Signal 1 without water (inverted output) still works after calibration, but a cut cable then looks like a full tank.</p>
+<div class="panel"><div class="panel-head">Current:<button onclick="lvlRead()" id="lvl-read">🔬 Read</button></div>
+<div class="reading"><span class="mono loading" id="lvl-sig">Signal: —</span><span class="mono" id="lvl-now"></span></div>
+<p class="steps">Read powers the switch for 15 s: watch its lamp. Each Read is one reading.</p></div>
+<p class="steps">1. Hold the switch by its cable in the air, the head touching nothing.</p>
+<div class="actions"><button onclick="lvlSetup('no_liquid')">Confirm: no water</button></div>
+<p class="steps">2. Press the head to a tank or bottle with water and hold still — its lamp lights.</p>
+<div class="actions"><button onclick="lvlSetup('liquid')" class="primary">Confirm: water</button><span id="lvl-mark" class="autosave"></span></div>
+<div class="actions"><button onclick="lvlSetup('reset')" id="lvl-remove" class="destructive" hidden>Reset</button></div>
+</div></div>
 <script>
 // mapStateToDisplay() - moved to common.js
+
+// ── her marks, shake, one press = one command (as Settings 16.12) ──
+const _markHide = {};
+function mark(id, state){
+  const m = document.getElementById(id); if (!m) return;
+  clearTimeout(_markHide[id]);
+  m.className = 'autosave'; m.textContent = '';
+  if (state === 'saving') {
+    m.innerHTML = '<span class="spinner" aria-hidden="true"></span>⏳ Waiting for the device...';
+    m.classList.add('saving');
+  } else if (state === 'saved') {
+    m.textContent = '✓ Saved';
+    m.classList.add('saved');
+    _markHide[id] = setTimeout(() => { m.className = 'autosave'; m.textContent = ''; }, 2000);
+  }
+}
+function shakeField(el){
+  if (typeof el === 'string') el = document.getElementById(el);
+  el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  el.addEventListener('input', () => el.classList.remove('shake'), {once: true});
+}
+const _busy = {};
+async function once(key, fn){
+  if (_busy[key]) return;
+  _busy[key] = true;
+  try { await fn(); } finally { _busy[key] = false; }
+}
+// a button waiting for the board: her spin before its own words (text set as text, the spin added as markup)
+function btnWait(btn, text){ btn.textContent = text; btn.insertAdjacentHTML('afterbegin', '<span class="spinner" aria-hidden="true"></span>'); }
+function stopLoading(sel){ document.querySelectorAll(sel).forEach(el => el.classList.remove('loading')); }
+// a part's state pill: ok / warn / bad / off (ui.css .chip tones)
+function setChip(id, tone, text){
+  const b = document.getElementById(id); if (!b) return;
+  b.className = 'chip' + (tone === 'ok' ? '' : ' ' + tone); b.textContent = text;
+}
+// a value text in the board's shared value colours (.v-ok / .v-bad / .v-warn / .v-off)
+function setTone(el, tone){ el.classList.remove('v-ok', 'v-bad', 'v-warn', 'v-off'); if (tone) el.classList.add('v-' + tone); }
+// the board refused or did not answer: a command result that is not a success
+function refused(r){ return !r || r.success === false || r.status === 'error' || r.status === 'failed' || r.status === 'timeout'; }
 
 async function updateBattery(){
   try {
@@ -56,7 +138,8 @@ const mode=s.system_state?.mode||'—';const mb=document.getElementById('mode-ba
 mb.textContent=mode.charAt(0).toUpperCase()+mode.slice(1);mb.className='status-badge status-'+mode;
 // Connection
 const ct=document.getElementById('conn-text');
-if(s.wifi_connected){ct.textContent='Online';ct.style.color='#fff';}else{ct.textContent='Offline';ct.style.color='#999';}
+if(s.wifi_connected){ct.textContent='Online';ct.style.color='var(--conn-online)';}else{ct.textContent='Offline';ct.style.color='var(--conn-offline)';}
+document.getElementById('header-conn').classList.toggle('online', !!s.wifi_connected);   // her live pulse
 // Header state
 const rawState=s.system_state?.state||'';const displayState=mapStateToDisplay(rawState,s.pump_running);
 const headerStateEl=document.getElementById('header-state');if(headerStateEl)headerStateEl.textContent=`${displayState.emoji} ${displayState.text}`;
@@ -72,7 +155,7 @@ const adcVal = s.adc;
 const sensorDisconnected = s.sensor_health ? !s.sensor_health.j6_connected : (adcVal !== null && adcVal !== undefined && (adcVal < 100 || adcVal > 4000));
 if (sensorDisconnected) {
   document.getElementById('live-adc').textContent = 'ADC: —';
-  document.getElementById('live-moisture').innerHTML = '<span style="color:#e65100">⚠️ Sensor not connected</span>';
+  document.getElementById('live-moisture').innerHTML = '<span class="v-warn">⚠️ Sensor not connected</span>';
 } else {
   document.getElementById('live-adc').textContent = `ADC: ${adcVal !== null && adcVal !== undefined ? adcVal : '—'}`;
   const moistureEl = document.getElementById('live-moisture');
@@ -82,8 +165,8 @@ if (sensorDisconnected) {
 // Update sensor2 from main status (Cloud mode - no separate /sensor2/status endpoint)
 const s2Disconnected = s.sensor_health ? !s.sensor_health.j7_connected : (s.sensor2_adc === -1 || s.sensor2_adc === null || s.sensor2_adc === undefined);
 if(s2Disconnected){
-document.getElementById('s2-live-adc').innerHTML='ADC: —';
-document.getElementById('s2-live-moisture').innerHTML='<span style="color:#e65100">⚠️ Sensor not connected</span>';
+document.getElementById('s2-live-adc').textContent='ADC: —';
+document.getElementById('s2-live-moisture').innerHTML='<span class="v-warn">⚠️ Sensor not connected</span>';
 }else if(s.sensor2_adc!==undefined&&s.sensor2_adc!==null){
 const s2pct=(s.sensor2_percent_float!==undefined&&s.sensor2_percent_float!==null)?s.sensor2_percent_float.toFixed(1):(s.sensor2_percent!==null&&s.sensor2_percent!==undefined?s.sensor2_percent:'—');
 document.getElementById('s2-live-adc').textContent='ADC: '+s.sensor2_adc;
@@ -92,32 +175,29 @@ document.getElementById('s2-live-moisture').textContent=(s2pct!=='—')?s2pct+'%
 if(s.sensor2_calib){
 document.getElementById('s2-calib').textContent=`adc_air=${s.sensor2_calib.air}  adc_water=${s.sensor2_calib.water}  adc_dry_soil=${s.sensor2_calib.dry_soil||'—'}`;
 const c2=s.sensor2_calib;calibWarn('s2-calib-order',pointsState(c2.water,c2.dry_soil,c2.air),[c2.water,c2.dry_soil,c2.air]);
-const s2badge=document.getElementById('sensor2-cal-badge');
 const s2Count=Object.values(s2Done).filter(Boolean).length;
-if(s2Count>0&&s2Count<3){s2badge.textContent='⚠️ '+s2Count+'/3';s2badge.style.background='#fff3e0';s2badge.style.color='#f57c00';}
-else if(s.sensor2_calibrated){s2badge.textContent='✓ Calibrated';s2badge.style.background='#e8f5e9';s2badge.style.color='#2e7d32';}
-else{s2badge.textContent='⚠️ Presets';s2badge.style.background='#fff3e0';s2badge.style.color='#f57c00';}}
+if(s2Count>0&&s2Count<3)setChip('sensor2-cal-badge','warn','⚠️ '+s2Count+'/3');
+else if(s.sensor2_calibrated)setChip('sensor2-cal-badge','ok','✓ Calibrated');
+else setChip('sensor2-cal-badge','warn','⚠️ Presets');}
+// Sensor 1 calibration
 const air=s.calib.adc_air;const water=s.calib.adc_water;const soil=s.calib.adc_dry_soil;
 document.getElementById('calib').textContent=`adc_air=${air}  adc_water=${water}  adc_dry_soil=${soil||'—'}`;
 calibWarn('calib-order',pointsState(water,soil,air),[water,soil,air]);
-const sensorBadge=document.getElementById('sensor-cal-badge');
 const capCount=Object.values(capDone).filter(Boolean).length;
-if(capCount>0&&capCount<3){sensorBadge.textContent='⚠️ '+capCount+'/3';sensorBadge.style.background='#fff3e0';sensorBadge.style.color='#f57c00';}
-else if(s.sensor_calibrated){sensorBadge.textContent='✓ Calibrated';sensorBadge.style.background='#e8f5e9';sensorBadge.style.color='#2e7d32';}
-else{sensorBadge.textContent='⚠️ Presets';sensorBadge.style.background='#fff3e0';sensorBadge.style.color='#f57c00';}
+if(capCount>0&&capCount<3)setChip('sensor-cal-badge','warn','⚠️ '+capCount+'/3');
+else if(s.sensor_calibrated)setChip('sensor-cal-badge','ok','✓ Calibrated');
+else setChip('sensor-cal-badge','warn','⚠️ Presets');
 }catch(e){
-const badge=document.getElementById('sensor-cal-badge');
-badge.textContent='⚠️ Error';badge.style.background='#ffebee';badge.style.color='#c62828';console.error('Sensor load error:',e);}}
-async function updateCalibration(){
-const btn=event?event.target:document.querySelector('button[onclick*="updateCalibration"]');
-if(btn){btn.disabled=true;btn.textContent='⏳';}
+setChip('sensor-cal-badge','bad','⚠️ Error');console.error('Sensor load error:',e);}}
+function updateCalibration(){ return once('read7', async () => {
+mark('j7-mark','saving');
 try{await API.get('/moisture');
-await new Promise(r=>setTimeout(r,500));await loadAllData();}catch(e){alert('Read failed');}
-if(btn){btn.disabled=false;btn.textContent='🔬 Read';}}
+await new Promise(r=>setTimeout(r,500));await loadAllData();}catch(e){showToast('Read failed','error');}
+mark('j7-mark',null);}); }
 async function updateTime(){
 try{const t=await API.get('/time/status');
 const timeEl=document.getElementById('header-time');
-if(t.time_set&&t.current_time){timeEl.textContent=t.current_time.substring(11,16);timeEl.className='mono ok';}
+if(t.time_set&&t.current_time){timeEl.textContent=t.current_time.substring(11,16);timeEl.className='mono';}
 else{timeEl.textContent='--:--';timeEl.className='mono danger';}}catch(e){}}
 // Session tracking: which calibration points were done
 var capDone={air:false,water:false,soil:false};
@@ -127,26 +207,30 @@ var s2Done={air:false,water:false,dry_soil:false};
 async function refreshFromDevice(){
 if(IS_CLOUD){try{await API.get('/moisture');}catch(e){console.log('Device refresh failed:',e);}}
 await loadAllData();}
-function calibWarn(id,st,pts){const e=document.getElementById(id);if(!e)return;const k=pts.every(v=>typeof v==='number')?st:'ok';e.style.display=k==='ok'?'none':'';e.style.color=k==='bad'?'#c62828':'#f57c00';e.textContent=k==='bad'?'⚠️ Out of order: water must be below dry soil or air - calibrate again or reset to preset.':k==='air'?'ℹ️ Dry soil point not above water - the air point is used instead.':'';}
-async function calib(kind){
-document.getElementById('btn-air').disabled=true;document.getElementById('btn-water').disabled=true;
-document.getElementById('btn-soil').disabled=true;const CAL_SEC=2;
+function calibWarn(id,st,pts){const e=document.getElementById(id);if(!e)return;const k=pts.every(v=>typeof v==='number')?st:'ok';e.hidden=k==='ok';setTone(e,k==='bad'?'bad':'warn');e.textContent=k==='bad'?'⚠️ Out of order: water must be below dry soil or air - calibrate again or reset to preset.':k==='air'?'ℹ️ Dry soil point not above water - the air point is used instead.':'';}
+// a calibration point: counted only when the board took it; a refusal or no answer is said, not hidden (17.12)
+function calib(kind){ return once('cal7', async () => {
+const ids=['btn-air','btn-water','btn-soil'];ids.forEach(i=>document.getElementById(i).disabled=true);
+mark('j7-mark','saving');const CAL_SEC=2;
 for(let t=CAL_SEC;t>0;t--){await new Promise(r=>setTimeout(r,1000));}
+let ok=false;
 try {
   if (IS_CLOUD) {
-    await API.post('/command', {command: 'calibrate_sensor', params: {type: kind}});
-    await new Promise(r=>setTimeout(r,4000));
+    const r = await API.post('/command', {command: 'calibrate_sensor', params: {type: kind}});
+    ok = !refused(r);
+    if (ok) await new Promise(r=>setTimeout(r,4000));
   } else {
     const params={'air':'dry=1','water':'wet=1','soil':'soil=1'};
-    await fetch('/api/calibrate?'+params[kind]+'&hold='+(CAL_SEC*1000),{cache:'no-store'});
+    const r = await fetch('/api/calibrate?'+params[kind]+'&hold='+(CAL_SEC*1000),{cache:'no-store'});
+    ok = r.ok;
   }
 } catch(e) { console.error('Calibration error:', e); }
-capDone[kind]=true;
-document.getElementById('btn-air').disabled=false;document.getElementById('btn-water').disabled=false;
-document.getElementById('btn-soil').disabled=false;
-await refreshFromDevice();}
-async function resetCalib(){
-  const btn = event?.target; if (btn) { btn.disabled = true; btn.textContent = 'Resetting...'; }
+if (ok) { capDone[kind]=true; mark('j7-mark','saved'); }
+else { mark('j7-mark',null); showToast('Calibration not saved: the device did not answer', 'error'); }
+ids.forEach(i=>document.getElementById(i).disabled=false);
+await refreshFromDevice();}); }
+function resetCalib(){ return once('reset7', async () => {
+  mark('j7-mark','saving');
   try {
     if (IS_CLOUD) {
       await API.post('/command', {command: 'reset_sensor_calibration', params: {}});
@@ -154,12 +238,12 @@ async function resetCalib(){
     } else {
       await fetch('/api/reset',{cache:'no-store'});
     }
+    mark('j7-mark','saved');
     showToast('✓ Reset to defaults', 'success');
-  } catch(e) { console.error('Reset error:', e); showToast('Reset failed: ' + e.message, 'error'); }
-  if (btn) { btn.disabled = false; btn.textContent = 'Reset'; }
+  } catch(e) { console.error('Reset error:', e); mark('j7-mark',null); showToast('Reset failed: ' + e.message, 'error'); }
   capDone={air:false,water:false,soil:false};
   await refreshFromDevice();
-}
+}); }
 // Sensor 2 (Capacitive Sensor 2 (J6)) functions - Cloud mode: data comes from main status, no separate endpoints
 async function loadSensor2Data(){
 // Cloud API doesn't have /sensor2/status or /sensor2/settings - data comes from loadAllData()
@@ -173,16 +257,14 @@ try{
     const settings=await API.get('/sensor2/settings');
     document.getElementById('s2-calib').textContent=`adc_air=${settings.air}  adc_water=${settings.water}  adc_dry_soil=${settings.dry_soil||'—'}`;
 calibWarn('s2-calib-order',pointsState(settings.water,settings.dry_soil,settings.air),[settings.water,settings.dry_soil,settings.air]);
-    const badge=document.getElementById('sensor2-cal-badge');
     const s2c=Object.values(s2Done).filter(Boolean).length;
-    if(s2c>0&&s2c<3){badge.textContent='⚠️ '+s2c+'/3';badge.style.background='#fff3e0';badge.style.color='#f57c00';}
-    else if(settings.calibrated){badge.textContent='✓ Calibrated';badge.style.background='#e8f5e9';badge.style.color='#2e7d32';}
-    else{badge.textContent='⚠️ Presets';badge.style.background='#fff3e0';badge.style.color='#f57c00';}
+    if(s2c>0&&s2c<3)setChip('sensor2-cal-badge','warn','⚠️ '+s2c+'/3');
+    else if(settings.calibrated)setChip('sensor2-cal-badge','ok','✓ Calibrated');
+    else setChip('sensor2-cal-badge','warn','⚠️ Presets');
   }
 }catch(e){console.log('Sensor2 data from main status in cloud mode');}}
-async function updateSensor2(){
-const btn=event?event.target:document.querySelector('button[onclick*="updateSensor2"]');
-if(btn){btn.disabled=true;btn.textContent='⏳';}
+function updateSensor2(){ return once('read6', async () => {
+mark('j6-mark','saving');
 try{
   if(typeof API !== 'undefined' && API.mode === 'local') {
     await API.get('/sensor2/status');await new Promise(r=>setTimeout(r,500));await loadSensor2Data();
@@ -190,45 +272,62 @@ try{
     // Cloud mode: ask the device, then refresh from main status
     await refreshFromDevice();
   }
-}catch(e){console.log('Sensor2 refresh error:', e);}
-if(btn){btn.disabled=false;btn.textContent='🔬 Read';}}
-async function calib2(kind){
-document.getElementById('btn-s2-air').disabled=true;document.getElementById('btn-s2-water').disabled=true;document.getElementById('btn-s2-soil').disabled=true;
+}catch(e){console.log('Sensor2 refresh error:', e);showToast('Read failed','error');}
+mark('j6-mark',null);}); }
+function calib2(kind){ return once('cal6', async () => {
+const ids=['btn-s2-air','btn-s2-water','btn-s2-soil'];ids.forEach(i=>document.getElementById(i).disabled=true);
+mark('j6-mark','saving');
 const CAL_SEC=2;for(let t=CAL_SEC;t>0;t--){await new Promise(r=>setTimeout(r,1000));}
+let ok=false;
 try{
-if(IS_CLOUD){await API.post('/command',{command:'calibrate_sensor2',params:{type:kind}});await new Promise(r=>setTimeout(r,4000));}
-else{await fetch('/api/sensor2/calibrate?'+kind+'=1',{cache:'no-store'});}
+if(IS_CLOUD){const r=await API.post('/command',{command:'calibrate_sensor2',params:{type:kind}});ok=!refused(r);if(ok)await new Promise(r=>setTimeout(r,4000));}
+else{const r=await fetch('/api/sensor2/calibrate?'+kind+'=1',{cache:'no-store'});ok=r.ok;}
 }catch(e){console.error('Calib2 error:',e);}
-s2Done[kind]=true;
-document.getElementById('btn-s2-air').disabled=false;document.getElementById('btn-s2-water').disabled=false;document.getElementById('btn-s2-soil').disabled=false;
+if(ok){s2Done[kind]=true;mark('j6-mark','saved');}
+else{mark('j6-mark',null);showToast('Calibration not saved: the device did not answer','error');}
+ids.forEach(i=>document.getElementById(i).disabled=false);
 if(IS_CLOUD)await refreshFromDevice();
-loadSensor2Data();}
-async function resetCalib2(){
+loadSensor2Data();}); }
+function resetCalib2(){ return once('reset6', async () => {
+mark('j6-mark','saving');
 try{
 if(IS_CLOUD){await API.post('/command',{command:'reset_sensor2_calibration',params:{}});await new Promise(r=>setTimeout(r,4000));}
 else{await fetch('/api/sensor2/reset',{cache:'no-store'});}
+mark('j6-mark','saved');
 showToast('✓ Reset to defaults', 'success');
-}catch(e){console.error('Reset2 error:',e);showToast('Reset failed: '+e.message,'error');}
+}catch(e){console.error('Reset2 error:',e);mark('j6-mark',null);showToast('Reset failed: '+e.message,'error');}
 s2Done={air:false,water:false,dry_soil:false};
 if(IS_CLOUD)await refreshFromDevice();
-loadSensor2Data();}
+loadSensor2Data();}); }
 async function loadPumpCalibration(){
 try{const s=await API.get('/pump/status');
 const ml=s.ml_per_sec;document.getElementById('current-ml-per-sec').textContent=(typeof ml==='number'&&ml>0)?ml.toFixed(2)+' ml/sec':'— ml/sec';
-const pumpBadge=document.getElementById('pump-cal-badge');
-if(s.calibrated){pumpBadge.textContent='✓ Calibrated';pumpBadge.style.background='#e8f5e9';pumpBadge.style.color='#2e7d32';}
-else{pumpBadge.textContent='⚠️ Presets';pumpBadge.style.background='#fff3e0';pumpBadge.style.color='#f57c00';}
+if(s.calibrated)setChip('pump-cal-badge','ok','✓ Calibrated');
+else setChip('pump-cal-badge','warn','⚠️ Presets');
 const speed=typeof s.speed==='number'?s.speed:null;   // unknown speed: no warning, never a made-up 100 % (tail 3)
 const speedWarn=document.getElementById('speed-warning');
-if(speedWarn){if(speed!==null&&speed!==100){speedWarn.style.display='block';speedWarn.innerHTML='ℹ️ Pump speed is '+escapeHtml(speed)+'%. Calibration will apply to this speed. <a href="/home">Change speed</a>';}
-else{speedWarn.style.display='none';}}}catch(e){}}
+if(speedWarn){if(speed!==null&&speed!==100){speedWarn.hidden=false;speedWarn.innerHTML='ℹ️ Pump speed is '+escapeHtml(speed)+'%. Calibration will apply to this speed. <a href="/home">Change speed</a>';}
+else{speedWarn.hidden=true;}}}catch(e){}
+stopLoading('#current-ml-per-sec, #pump-cal-badge');}
+
+// ── a pump test run: her fill bar counts the seconds, her drop ripple shows the pump runs (17.12) ──
 let activePumpTimer=null;
 let activePumpBtn=null;
 let activePumpDuration=null;
-
-async function pumpTest(duration){
+function runShow(meterId, rippleId, sec){
+  const i=document.getElementById(meterId).firstElementChild;
+  i.style.transition='none'; i.style.width='0'; void i.offsetWidth;
+  if(sec>0){i.style.transition='width '+sec+'s linear'; i.style.width='100%';}
+  document.getElementById(rippleId).hidden = !(sec>0);
+}
+function runEnd(meterId, rippleId){
+  const i=document.getElementById(meterId).firstElementChild;
+  i.style.transition='none'; i.style.width='0';
+  document.getElementById(rippleId).hidden = true;
+}
+function pumpTest(duration){ return once('pump1', async () => {
 const btn=document.getElementById('test-'+duration+'s');if(!btn)return;
-btn.disabled=true;btn.style.background='#1976d2';btn.style.color='#fff';
+btn.disabled=true;btnWait(btn,'Run '+duration+'s');
 activePumpBtn=btn;activePumpDuration=duration;
 try{
   let r;
@@ -239,33 +338,35 @@ try{
   }
   // F6: the device refuses while the pump already runs — say so, like pump 2, and restore the button
   if (r && r.success === false) {
-    alert(r.error || 'Pump could not start');
+    showToast(r.error || 'Pump could not start', 'error');
     activePumpBtn=null;activePumpDuration=null;
-    btn.textContent='Run '+duration+'s';btn.disabled=false;btn.style.background='';btn.style.color='';
+    btn.textContent='Run '+duration+'s';btn.disabled=false;
     return;
   }
   let remaining=duration;
   btn.textContent='💧 '+remaining+'s';
+  runShow('meter-'+duration+'s','pump1-ripple',duration);
   activePumpTimer=setInterval(()=>{
     remaining--;
     if(remaining>0){btn.textContent='💧 '+remaining+'s';}
-    else{clearPumpTimer();btn.textContent='✓ Done';btn.style.background='#4caf50';
-      setTimeout(()=>{btn.textContent='Run '+duration+'s';btn.disabled=false;btn.style.background='';btn.style.color='';},1500);}
+    else{clearPumpTimer();runEnd('meter-'+duration+'s','pump1-ripple');btn.innerHTML='<span class="pop">✓</span> Done';activePumpBtn=null;
+      setTimeout(()=>{btn.textContent='Run '+duration+'s';btn.disabled=false;},1500);}
   },1000);
-} catch(e){btn.textContent='❌ Error';btn.style.background='#c62828';
-  setTimeout(()=>{btn.textContent='Run '+duration+'s';btn.disabled=false;btn.style.background='';btn.style.color='';},2000);}}
+} catch(e){activePumpBtn=null;activePumpDuration=null;runEnd('meter-'+duration+'s','pump1-ripple');
+  btn.textContent='Run '+duration+'s';btn.disabled=false;showToast('Pump could not start: '+e.message,'error');}}); }
 
 function clearPumpTimer(){
   if(activePumpTimer){clearInterval(activePumpTimer);activePumpTimer=null;}
 }
 
-async function stopPump(){
+function stopPump(){ return once('stop1', async () => {
 const btn=document.getElementById('btn-stop-pump');
-btn.disabled=true;btn.textContent='⏳';
+btn.disabled=true;mark('pump1-mark','saving');
 clearPumpTimer();
 if(activePumpBtn){
-  activePumpBtn.textContent='⏹ Stopped';activePumpBtn.style.background='#ff9800';
-  setTimeout(()=>{activePumpBtn.textContent='Run '+activePumpDuration+'s';activePumpBtn.disabled=false;activePumpBtn.style.background='';activePumpBtn.style.color='';activePumpBtn=null;},1500);
+  const b=activePumpBtn,d=activePumpDuration;runEnd('meter-'+d+'s','pump1-ripple');
+  b.textContent='⏹ Stopped';activePumpBtn=null;activePumpDuration=null;
+  setTimeout(()=>{b.textContent='Run '+d+'s';b.disabled=false;},1500);
 }
 try{
   if (IS_CLOUD) {
@@ -273,37 +374,38 @@ try{
   } else {
     await fetch('/api/pump/stop',{method:'POST',cache:'no-store'});
   }
-  btn.textContent='✓ Stopped';
-  setTimeout(()=>{btn.textContent='⏹ Stop';btn.disabled=false;},2000);
-} catch(e){btn.textContent='❌';setTimeout(()=>{btn.textContent='⏹ Stop';btn.disabled=false;},2000);}}
+  mark('pump1-mark','saved');
+} catch(e){mark('pump1-mark',null);showToast('Stop failed: '+e.message,'error');}
+btn.disabled=false;}); }
 function calculateResults(){
 const ml10=parseFloat(document.getElementById('ml-10s').value)||0;
 const ml30=parseFloat(document.getElementById('ml-30s').value)||0;
 const ml60=parseFloat(document.getElementById('ml-60s').value)||0;
-let rates=[];let hasData=false;
-if(ml10>0){const rate=ml10/10;document.getElementById('result-10s').textContent=rate.toFixed(2)+' ml/s';rates.push(rate);hasData=true;}
+let rates=[];
+if(ml10>0){const rate=ml10/10;document.getElementById('result-10s').textContent=rate.toFixed(2)+' ml/s';rates.push(rate);}
 else{document.getElementById('result-10s').textContent='— ml/s';}
-if(ml30>0){const rate=ml30/30;document.getElementById('result-30s').textContent=rate.toFixed(2)+' ml/s';rates.push(rate);hasData=true;}
+if(ml30>0){const rate=ml30/30;document.getElementById('result-30s').textContent=rate.toFixed(2)+' ml/s';rates.push(rate);}
 else{document.getElementById('result-30s').textContent='— ml/s';}
-if(ml60>0){const rate=ml60/60;document.getElementById('result-60s').textContent=rate.toFixed(2)+' ml/s';rates.push(rate);hasData=true;}
+if(ml60>0){const rate=ml60/60;document.getElementById('result-60s').textContent=rate.toFixed(2)+' ml/s';rates.push(rate);}
 else{document.getElementById('result-60s').textContent='— ml/s';}
 if(rates.length>=2){const avg=rates.reduce((a,b)=>a+b,0)/rates.length;
 document.getElementById('avg-ml-per-sec').textContent=avg.toFixed(2)+' ml/s';
-document.getElementById('pump-result').style.display='block';
+document.getElementById('pump-result').hidden=false;
 const maxRate=Math.max(...rates);const minRate=Math.min(...rates);const variance=((maxRate-minRate)/avg)*100;
 const warningDiv=document.getElementById('pump-warning');const warningText=document.getElementById('pump-warning-text');
-if(variance>10){warningText.textContent='Variance '+variance.toFixed(1)+'% - check air bubbles';warningDiv.style.display='block';}
-else{warningDiv.style.display='none';}}
-else{document.getElementById('pump-result').style.display='none';document.getElementById('pump-warning').style.display='none';}}
-// F8: the device's own verdict on a calibration save — never a blind "Saved".
+if(variance>10){warningText.textContent='Variance '+variance.toFixed(1)+'% - check air bubbles';warningDiv.hidden=false;}
+else{warningDiv.hidden=true;}}
+else{document.getElementById('pump-result').hidden=true;document.getElementById('pump-warning').hidden=true;}}
+// F8: the device's own verdict on a calibration save — never a blind "Saved". true = saved.
 function calSaveVerdict(r){
 if(r&&(r.success===true||r.status==='success')){const v=r.ml_per_sec!==undefined?r.ml_per_sec:(r.result&&r.result.ml_per_sec);
-alert(typeof v==='number'?'Saved: '+v.toFixed(2)+' ml/sec':'Saved');return;}
-if(r&&r.status==='pending'){alert(r.message);return;}
-alert('Not saved: '+((r&&(r.error||r.message))||'device refused'));}
-async function saveCalibration(){
+showToast(typeof v==='number'?'Saved: '+v.toFixed(2)+' ml/sec':'Saved','success');return true;}
+if(r&&r.status==='pending'){showToast(r.message,'success');return false;}
+showToast('Not saved: '+((r&&(r.error||r.message))||'device refused'),'error');return false;}
+function saveCalibration(){ return once('save1', async () => {
 const avgText=document.getElementById('avg-ml-per-sec').textContent;const ml_per_sec=parseFloat(avgText);
-if(!ml_per_sec||ml_per_sec<=0){alert('Invalid value');return;}
+if(!ml_per_sec||ml_per_sec<=0){showToast('Invalid value','error');return;}
+mark('pump1-mark','saving');
 try{
   let r;
   if (IS_CLOUD) {
@@ -312,9 +414,10 @@ try{
   } else {
     r = await fetch('/api/pump/calibrate?ml_per_sec='+ml_per_sec,{cache:'no-store'}).then(x=>x.json());
   }
-  calSaveVerdict(r);loadPumpCalibration();
-}catch(e){alert('Save failed');}}
-async function resetPumpCalib(){
+  mark('pump1-mark', calSaveVerdict(r) ? 'saved' : null);loadPumpCalibration();
+}catch(e){mark('pump1-mark',null);showToast('Save failed','error');}}); }
+function resetPumpCalib(){ return once('reset1', async () => {
+mark('pump1-mark','saving');
 try{
   if (IS_CLOUD) {
     await API.post('/command', {command: 'reset_pump_calibration', params: {}});
@@ -325,15 +428,37 @@ try{
   }
   await loadPumpCalibration();
   const val=document.getElementById('current-ml-per-sec').textContent;
-  alert('Pump calibration reset to factory preset ('+val+')');
-}catch(e){alert('Reset failed');}}
-// ── Pump 2 (second actuator) calibration — independent mirror of pump1 ──
+  mark('pump1-mark','saved');
+  showToast('Pump calibration reset to factory preset ('+val+')','success');
+}catch(e){mark('pump1-mark',null);showToast('Reset failed','error');}}); }
 // ── Pump 2 (second actuator) calibration — ported from verified LOCAL UI (gated by type) ──
 let P2T=null;
-async function pump2CalLoad(){try{const s=await API.get('/pump2/status');const type=s.type||'Pump';P2T=s.type||null;j5ShowName(P2T);/* J5 named by its type on every page (tail 2c) */const body=document.getElementById('pump2-cal-body');const na=document.getElementById('pump2-cal-na');if(type!=='Pump'){if(body)body.style.display='none';if(na){na.style.display='block';na.textContent=type==='None'?J5_NOT_CONNECTED:'Calibration not applicable for '+type+' (ml/sec is for a pump).';}}else{if(body)body.style.display='';if(na)na.style.display='none';}const ml=s.ml_per_sec;document.getElementById('pump2-current-mlps').textContent=(typeof ml==='number'&&ml>0)?ml.toFixed(2)+' ml/sec':'— ml/sec';const fb=document.getElementById('pump2-flow-box');if(fb)fb.style.display=(type==='Pump'&&s.calibrated)?'':'none';const b=document.getElementById('pump2-cal-badge');if(type!=='Pump'){b.textContent='—';b.style.background='#eee';b.style.color='#888';}else if(s.calibrated){b.textContent='✓ Calibrated';b.style.background='#e8f5e9';b.style.color='#2e7d32';}else{b.textContent='Default';b.style.background='#fff3e0';b.style.color='#f57c00';}}catch(e){}}
-async function pump2CalTest(dur){const btn=document.getElementById('pump2-test-btn');btn.disabled=true;btn.textContent='⏳';try{let r;if(IS_CLOUD){r=await API.post('/pump2?sec='+dur);}else{r=await fetch('/api/pump2?sec='+dur,{cache:'no-store'}).then(x=>x.json());}if(r&&r.success===false){alert(r.error||j5DisplayName(P2T)+' could not start');btn.textContent='Run '+dur+'s';btn.disabled=false;return;}btn.textContent='✓';}catch(e){btn.textContent='❌';}setTimeout(()=>{btn.textContent='Run '+dur+'s';btn.disabled=false;},2000);}
-async function pump2CalSave(dur){const ml=parseFloat(document.getElementById('pump2-ml').value)||0;if(ml<=0){alert('Enter measured ml');return;}const rate=ml/dur;try{let r;if(IS_CLOUD){r=await API.commandAndWait('set_pump2_calibration',{ml_per_sec:parseFloat(rate.toFixed(2))});}else{r=await fetch('/api/pump2/calibrate?ml_per_sec='+rate.toFixed(2),{cache:'no-store'}).then(x=>x.json());}calSaveVerdict(r);pump2CalLoad();}catch(e){alert('Save failed');}}
-async function pump2CalReset(){try{if(IS_CLOUD){await API.post('/command',{command:'reset_pump2_calibration',params:{}});await new Promise(r=>setTimeout(r,2000));}else{await fetch('/api/pump2/reset',{cache:'no-store'});}await pump2CalLoad();alert(j5DisplayName(P2T)+' calibration reset to default');}catch(e){alert('Reset failed');}}
+async function pump2CalLoad(){try{const s=await API.get('/pump2/status');const type=s.type||'Pump';P2T=s.type||null;j5ShowName(P2T);/* J5 named by its type on every page (tail 2c) */
+const body=document.getElementById('pump2-cal-body');const na=document.getElementById('pump2-cal-na');
+if(type!=='Pump'){if(body)body.hidden=true;if(na){na.hidden=false;na.textContent=type==='None'?J5_NOT_CONNECTED:'Calibration not applicable for '+type+' (ml/sec is for a pump).';}}
+else{if(body)body.hidden=false;if(na)na.hidden=true;}
+const ml=s.ml_per_sec;document.getElementById('pump2-current-mlps').textContent=(typeof ml==='number'&&ml>0)?ml.toFixed(2)+' ml/sec':'— ml/sec';
+const fb=document.getElementById('pump2-flow-box');if(fb)fb.hidden=!(type==='Pump'&&s.calibrated);
+if(type!=='Pump')setChip('pump2-cal-badge','off','—');
+else if(s.calibrated)setChip('pump2-cal-badge','ok','✓ Calibrated');
+else setChip('pump2-cal-badge','warn','Default');}catch(e){}
+stopLoading('#pump2-cal-badge');}
+function pump2CalTest(dur){ return once('pump2', async () => {const btn=document.getElementById('pump2-test-btn');btn.disabled=true;btnWait(btn,'Run '+dur+'s');
+try{let r;if(IS_CLOUD){r=await API.post('/pump2?sec='+dur);}else{r=await fetch('/api/pump2?sec='+dur,{cache:'no-store'}).then(x=>x.json());}
+if(r&&r.success===false){showToast(r.error||j5DisplayName(P2T)+' could not start','error');btn.textContent='Run '+dur+'s';btn.disabled=false;return;}
+runShow('meter-p2','pump2-ripple',dur);let left=dur;btn.textContent='💧 '+left+'s';
+await new Promise(res=>{const t=setInterval(()=>{left--;if(left>0){btn.textContent='💧 '+left+'s';}else{clearInterval(t);res();}},1000);});
+runEnd('meter-p2','pump2-ripple');btn.innerHTML='<span class="pop">✓</span> Done';}
+catch(e){runEnd('meter-p2','pump2-ripple');showToast(j5DisplayName(P2T)+' could not start: '+e.message,'error');}
+setTimeout(()=>{btn.textContent='Run '+dur+'s';btn.disabled=false;},1500);}); }
+function pump2CalSave(dur){ return once('save2', async () => {const f=document.getElementById('pump2-ml');const ml=parseFloat(f.value)||0;
+if(ml<=0){shakeField(f);showToast('Enter measured ml','error');return;}
+const rate=ml/dur;mark('pump2-mark','saving');
+try{let r;if(IS_CLOUD){r=await API.commandAndWait('set_pump2_calibration',{ml_per_sec:parseFloat(rate.toFixed(2))});}else{r=await fetch('/api/pump2/calibrate?ml_per_sec='+rate.toFixed(2),{cache:'no-store'}).then(x=>x.json());}
+mark('pump2-mark', calSaveVerdict(r) ? 'saved' : null);pump2CalLoad();}catch(e){mark('pump2-mark',null);showToast('Save failed','error');}}); }
+function pump2CalReset(){ return once('reset2', async () => {mark('pump2-mark','saving');
+try{if(IS_CLOUD){await API.post('/command',{command:'reset_pump2_calibration',params:{}});await new Promise(r=>setTimeout(r,2000));}else{await fetch('/api/pump2/reset',{cache:'no-store'});}
+await pump2CalLoad();mark('pump2-mark','saved');showToast(j5DisplayName(P2T)+' calibration reset to default','success');}catch(e){mark('pump2-mark',null);showToast('Reset failed','error');}}); }
 // Cloud mode: показать device ID в header сразу
 if (IS_CLOUD && DEVICE_ID) {
   document.getElementById('device-id-header').textContent = '🌱 ' + DEVICE_ID;
@@ -341,25 +466,30 @@ if (IS_CLOUD && DEVICE_ID) {
 }
 
 // Cloud mode: show remote assistance notice (buttons work!)
-if (IS_CLOUD) {
-  document.addEventListener('DOMContentLoaded', function() {
-    const container = document.querySelector('.container');
-    if (container) {
-      const notice = document.createElement('div');
-      notice.style.cssText = 'background:#e3f2fd;color:#1565c0;padding:12px 16px;border-radius:8px;margin-bottom:12px;font-size:14px';
-      notice.innerHTML = '<b>📞 Remote Calibration</b> — You can calibrate remotely while someone assists at the device.';
-      container.insertBefore(notice, container.firstChild);
-    }
-  });
-}
+if (IS_CLOUD) document.getElementById('remote-note').hidden = false;
 
 // Level switch (J8) — Level_Switch.md. Cloud: board commands level_status/level_setup; local: /api/level/*.
-function lvlShow(l){l=l||{};const b=document.getElementById('lvl-badge'),n=document.getElementById('lvl-now'),g=document.getElementById('lvl-sig'),rm=document.getElementById('lvl-remove');g.textContent='Signal: '+((l.sig===0||l.sig===1)?l.sig:'—');if(l.configured&&l.cal===0){b.textContent='⚠️ Not calibrated';b.style.background='#fff3e0';b.style.color='#f57c00';n.textContent='connected — not calibrated';n.style.color='#e65100';rm.style.display='';}else if(l.configured){if(l.from_preset){b.textContent='⚠️ Presets';b.style.background='#fff3e0';b.style.color='#f57c00';}else{b.textContent='✓ Calibrated';b.style.background='#e8f5e9';b.style.color='#2e7d32';}n.textContent=l.liq===1?'water':(l.liq===0?'no water — or switch unplugged':'—');n.style.color=l.liq===1?'#2e7d32':(l.liq===0?'#c62828':'');rm.style.display='';}else{b.textContent='No switch';b.style.background='#eee';b.style.color='#888';n.textContent='—';n.style.color='#888';rm.style.display='none';}}
+function lvlShow(l){l=l||{};const n=document.getElementById('lvl-now'),g=document.getElementById('lvl-sig'),rm=document.getElementById('lvl-remove');
+g.textContent='Signal: '+((l.sig===0||l.sig===1)?l.sig:'—');
+if(l.configured&&l.cal===0){setChip('lvl-badge','warn','⚠️ Not calibrated');n.textContent='connected — not calibrated';setTone(n,'warn');rm.hidden=false;}
+else if(l.configured){if(l.from_preset)setChip('lvl-badge','warn','⚠️ Presets');else setChip('lvl-badge','ok','✓ Calibrated');
+n.textContent=l.liq===1?'water':(l.liq===0?'no water — or switch unplugged':'—');setTone(n,l.liq===1?'ok':(l.liq===0?'bad':null));rm.hidden=false;}
+else{setChip('lvl-badge','off','No switch');n.textContent='—';setTone(n,'off');rm.hidden=true;}
+stopLoading('#lvl-sig');}
 let lvlPollId=0;async function lvlFollow(){if(IS_CLOUD)return;const id=++lvlPollId;for(let i=0;i<15&&id===lvlPollId;i++){await new Promise(r=>setTimeout(r,1000));if(id===lvlPollId)await lvlLoad();}}
-async function lvlRead(){const btn=document.getElementById('lvl-read');btn.disabled=true;btn.textContent='⏳';try{if(IS_CLOUD){const r=await API.commandAndWait('level_status',{read:1});if(r.status==='success')lvlShow(r.result);else alert(r.message||'Device did not answer');}else{const x=await fetch('/api/level/status?read=1',{cache:'no-store'}).then(q=>q.json());lvlShow(x.lvl);lvlFollow();}}catch(e){alert('Read failed');}btn.disabled=false;btn.textContent='🔬 Read';}
-async function lvlLoad(){try{if(IS_CLOUD){const r=await API.commandAndWait('level_status',{});if(r.status==='success')lvlShow(r.result);else{document.getElementById('lvl-badge').textContent='Offline';}}else{const x=await fetch('/api/level/status',{cache:'no-store'}).then(q=>q.json());lvlShow(x.lvl);}}catch(e){}}
-async function lvlSetup(step){if(step==='reset'&&!confirm('Reset the level switch? Dry-run protection is off until the switch is calibrated again.'))return;try{if(IS_CLOUD){const r=await API.commandAndWait('level_setup',{step:step});alert(r.message||(r.status==='success'?'Done':'Device did not answer'));if(r.status==='success')lvlShow(r.result);}else{const r=await fetch('/api/level/setup?step='+step,{method:'POST',cache:'no-store'}).then(q=>q.json());lvlShow(r.lvl);alert(r.message||(r.success?'Done':'Failed'));lvlFollow();}}catch(e){alert('Error: '+e.message);}}
-loadAllData();loadSensor2Data();loadPumpCalibration();pump2CalLoad();lvlLoad();
+function lvlRead(){ return once('lvlread', async () => {mark('lvl-mark','saving');
+try{if(IS_CLOUD){const r=await API.commandAndWait('level_status',{read:1});if(r.status==='success')lvlShow(r.result);else showToast(r.message||'Device did not answer','error');}else{const x=await fetch('/api/level/status?read=1',{cache:'no-store'}).then(q=>q.json());lvlShow(x.lvl);lvlFollow();}}catch(e){showToast('Read failed','error');}
+mark('lvl-mark',null);}); }
+async function lvlLoad(){try{if(IS_CLOUD){const r=await API.commandAndWait('level_status',{});if(r.status==='success')lvlShow(r.result);else{setChip('lvl-badge','off','Offline');stopLoading('#lvl-sig');}}else{const x=await fetch('/api/level/status',{cache:'no-store'}).then(q=>q.json());lvlShow(x.lvl);}}catch(e){stopLoading('#lvl-badge, #lvl-sig');}}
+function lvlSetup(step){ return once('lvlsetup', async () => {
+if(step==='reset'&&!await uiConfirm({title:'Reset the level switch', action:'Reset', destructive:true,
+  body:'Reset the level switch? Dry-run protection is off until the switch is calibrated again.'}))return;
+mark('lvl-mark','saving');
+try{if(IS_CLOUD){const r=await API.commandAndWait('level_setup',{step:step});const ok=r.status==='success';
+showToast(r.message||(ok?'Done':'Device did not answer'),ok?'success':'error');mark('lvl-mark',ok?'saved':null);if(ok)lvlShow(r.result);}
+else{const r=await fetch('/api/level/setup?step='+step,{method:'POST',cache:'no-store'}).then(q=>q.json());lvlShow(r.lvl);showToast(r.message||(r.success?'Done':'Failed'),r.success?'success':'error');mark('lvl-mark',r.success?'saved':null);lvlFollow();}}
+catch(e){mark('lvl-mark',null);showToast('Error: '+e.message,'error');}}); }
+loadAllData().finally(()=>stopLoading('[data-k=j7] .loading, [data-k=j6] .loading'));loadSensor2Data();loadPumpCalibration();pump2CalLoad();lvlLoad();
 // Cloud: first paint from stored values, then ask the device once and redraw with fresh ones
 if(IS_CLOUD)refreshFromDevice().then(()=>{loadPumpCalibration();pump2CalLoad();});
 

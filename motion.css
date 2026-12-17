@@ -101,6 +101,17 @@ input.shake { border-color: var(--c-destructive); box-shadow: 0 0 0 1px var(--c-
 @keyframes motion-spin { to { transform: rotate(360deg); } }
 .autosave.saving .ic { display: none; }
 /* fill a bar: the bar grows to its value (her progress fill, 500 ms) */
+/* her drop ripple (polivalka-web/index.html:1037 .feat-ripple, keyframes featRipple :1053): rings widen and fade, three
+   0.8 s apart, 2.5 s ease-out, around a pump that runs now. Her rings grow 20×10 → 120×40 under a 60 px drop; beside a card
+   title they grow to half of that so they stay inside the card. */
+.ripple { position: relative; display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center;
+  color: var(--c-stat-water); vertical-align: middle; }
+.ripple[hidden] { display: none; }
+.ripple > i { position: absolute; left: 50%; top: 100%; width: 20px; height: 10px; transform: translate(-50%, -50%); border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--c-accent-light) 35%, transparent); animation: motion-ripple 2.5s ease-out infinite;
+  pointer-events: none; }
+.ripple > i:nth-of-type(2) { animation-delay: .8s; } .ripple > i:nth-of-type(3) { animation-delay: 1.6s; }
+@keyframes motion-ripple { 0% { width: 10px; height: 5px; opacity: .7; } 100% { width: 60px; height: 20px; opacity: 0; } }
 .meter > i { transition: width var(--ob-motion-d-progress) var(--ob-motion-progress-fill); }
 
 /* 16.12 · a list (select) = her field + her menu (kit/design_rules.md "select (dropdown)": inputDecorationTheme + PopupMenuButton,
