@@ -39,7 +39,7 @@
 <div class="field"><span class="field-label">Last Seen</span><span class="value mono loading" id="st-seen">—</span></div>
 <div class="field"><span class="field-label">Firmware</span><span class="value mono loading" id="st-firmware" data-k="firmware">—</span></div></div>
 <div class="card rv" id="local-card"><h3>📱 Local Access</h3><p class="lead">To configure WiFi or access device locally:</p>
-<ol class="steps"><li>Connect your phone/laptop to device AP: <b class="ap-name">—</b></li><li>Password: <b class="ap-key">—</b></li><li>Open <b>192.168.4.1</b> in browser</li><li>Go to <b>Online</b> page to configure WiFi</li></ol>
+<ol class="steps"><li>Connect your phone/laptop to device AP: <b class="ap-name">—</b><br><span class="hint">Not in the WiFi list? On home WiFi the device turns its AP off — turn it on below (Remote AP+STA Activation).</span></li><li>Password: <b class="ap-key">—</b></li><li>Open <b>192.168.4.1</b> in browser</li><li>Go to <b>Online</b> page to configure WiFi</li></ol>
 <div class="panel note"><b>💡 Tip:</b> Once connected to home WiFi, device will sync with AWS IoT and you can monitor it from this Cloud interface.</div></div>
 <div class="card rv" id="enable-ap-card"><h3>📡 Remote AP+STA Activation</h3><p class="lead">Device is connected to WiFi but you need local access?<br>Enable AP+STA temporarily to access 192.168.4.1</p>
 <div class="actions"><select id="ap-duration" aria-label="AP duration"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select><button id="enable-ap-btn" class="primary" onclick="enableAPMode()">📡 Enable AP+STA</button><span id="ap-mark" class="autosave"></span></div>
@@ -99,8 +99,8 @@ function seenText(ts){
   const diff = Math.floor(Date.now() / 1000) - ts;
   if (diff < 60) return 'Just now';          // also a clock a little ahead of ours
   if (diff < 3600) return Math.floor(diff / 60) + ' min ago';
-  if (diff < 86400) return Math.floor(diff / 3600) + ' hours ago';
-  return Math.floor(diff / 86400) + ' days ago';
+  const n = diff < 86400 ? Math.floor(diff / 3600) : Math.floor(diff / 86400);   // "1 hour", not "1 hours" (18.12)
+  return n + (diff < 86400 ? ' hour' : ' day') + (n === 1 ? '' : 's') + ' ago';
 }
 
 function paintHeader(s){
@@ -120,8 +120,13 @@ function paintHeader(s){
   document.getElementById('header-state').textContent = `${st.emoji} ${st.text}`;
 }
 
+let _boardOnline = null;   // null = not known yet: the button stays usable
 function paintStatus(s){
   const online = s.wifi_connected === true;
+  // the Note says the device must be online: an offline board gets no command it cannot hear (18.12)
+  _boardOnline = online;
+  const apBtn = document.getElementById('enable-ap-btn');
+  if (!_busy.ap) { apBtn.disabled = !online; apBtn.title = online ? '' : 'Device is offline'; }
   setText('st-name', deviceDisplayName(s.system_state?.device_name));
   setText('st-location', s.system_state?.location);
   setText('st-room', s.system_state?.room);
@@ -184,7 +189,7 @@ function enableAPMode(){ return once('ap', async () => {
     showToast('Failed to enable AP+STA mode', 'error');
   }
   box.hidden = false;
-  btn.textContent = '📡 Enable AP+STA'; btn.disabled = false;
+  btn.textContent = '📡 Enable AP+STA'; btn.disabled = _boardOnline === false;
 }); }
 
 refresh();
