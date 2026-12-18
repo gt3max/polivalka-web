@@ -1730,7 +1730,7 @@ async function loadLongTermData() {
       if (response.status === 404) {
         loading.style.display = 'none';
         longTermData = [];
-        renderAllLtCharts([]);
+        renderLtWithRaw([]);
         renderHistoryList([]);
         return;
       }
@@ -1744,7 +1744,7 @@ async function loadLongTermData() {
 
     // Filter and render based on selected period
     const filtered = filterLongTermData(longTermPeriod);
-    renderAllLtCharts(filtered);
+    renderLtWithRaw(filtered);
     renderHistoryList(longTermData); // History shows all data
 
   } catch(e) {
@@ -1757,6 +1757,26 @@ async function loadLongTermData() {
 
 // Current long-term period (weeks)
 let longTermPeriod = 26; // 6 months by default
+
+// A week's raw points live in their own file since 19.12.2026 (data/weekly/<id>/<week>.json, has_raw: true);
+// older files kept them inside the summary (w.raw) — both are read. Only the weeks on screen are fetched, once each;
+// a week file that cannot be read leaves that week to its summary point. A newer period choice wins over a slower one.
+const _ltRawFetch = {};
+let _ltRenderSeq = 0;
+async function renderLtWithRaw(weeks) {
+  const seq = ++_ltRenderSeq;
+  const shortId = DEVICE_ID.replace('Polivalka-', '');
+  await Promise.all(weeks.filter(w => w.has_raw && !w.raw).map(async w => {
+    if (!_ltRawFetch[w.week]) {
+      _ltRawFetch[w.week] = fetch(`data/weekly/${encodeURIComponent(shortId)}/${encodeURIComponent(w.week)}.json`)
+        .then(r => r.ok ? r.json() : null).then(d => (d && d.raw) || null).catch(() => null);
+    }
+    const raw = await _ltRawFetch[w.week];
+    if (raw) w.raw = raw;
+  }));
+  if (seq !== _ltRenderSeq) return;
+  renderAllLtCharts(weeks);
+}
 
 // Filter data by period
 function filterLongTermData(weeks) {
@@ -1793,7 +1813,7 @@ function setLongTermPeriod(weeks) {
   document.getElementById('longterm-period-label').textContent = labels[weeks] || weeks + ' weeks';
 
   const filtered = filterLongTermData(weeks);
-  renderAllLtCharts(filtered);
+  renderLtWithRaw(filtered);
 }
 
 // Long-term chart type selector
@@ -1802,7 +1822,7 @@ function setLtChartType(type) {
   document.getElementById('btn-lt-line').classList.toggle('active', type === 'line');
   document.getElementById('btn-lt-scatter').classList.toggle('active', type === 'scatter');
   const filtered = filterLongTermData(longTermPeriod);
-  renderAllLtCharts(filtered);
+  renderLtWithRaw(filtered);
 }
 
 // Long-term chart instances
