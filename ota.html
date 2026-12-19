@@ -143,73 +143,120 @@ function finish(ok){
   }
 }
 
+// An update on its way, kept in this browser (Fable 20.12 #2): a reload or a second tab of this device sees it and
+// watches it instead of sending a second command. {target, before, cmd, t} for 5 min.
+const PENDING_KEY = 'ota_pending:' + (DEVICE_ID || '');
+const WINDOW = 300, STEP = 10;
+function pendingGet(){
+  try { const p = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null');
+        return p && Date.now() - p.t < WINDOW * 1000 ? p : null; } catch (e) { return null; }
+}
+function pendingSet(p){ try { p ? localStorage.setItem(PENDING_KEY, JSON.stringify(p)) : localStorage.removeItem(PENDING_KEY); } catch (e) {} }
+
+function busy(on){
+  const btn = document.getElementById('uploadBtn');
+  _running = on;
+  if (on) { btn.disabled = true; btnWait(btn, 'Update Firmware'); uploadArea.disabled = true; }
+  else { btn.textContent = 'Update Firmware'; paintButton(); }
+}
+
 async function startOTA(){
   if (_running || !selectedFile || !targetVersion || _boardOnline === false) return;
-  if ((document.getElementById('current-version').textContent || '') === targetVersion) {
-    showToast(`The device is already on ${targetVersion}`, 'info');   // nothing a version check could prove
-    return;
+  busy(true);
+  const target = targetVersion;
+  // the version the board reports NOW, not the one on the screen (Fable 20.12 #3: a "—" or a stale value let an update
+  // to the board's own version be called "updated")
+  const s = await refresh();
+  if (!s || !s.firmware_version) {
+    showToast("Cannot read the device's current version — try again", 'error');
+    busy(false); return;
   }
-  _running = true;
-  const btn = document.getElementById('uploadBtn');
-  btn.disabled = true; btnWait(btn, 'Update Firmware');
-  uploadArea.disabled = true;
+  if (s.wifi_connected !== true) { busy(false); return; }        // went offline meanwhile: paintButton says so
+  if (s.firmware_version === target) {
+    showToast(`The device is already on ${target}`, 'info');
+    busy(false); return;
+  }
+  if (pendingGet()) { busy(false); return resume(); }              // another tab of this device sent one meanwhile
+  const before = s.firmware_version;
   document.getElementById('ota-mark').className = 'autosave';
   document.getElementById('progressText').classList.remove('shake');
   document.getElementById('progressSection').hidden = false;
-  let ok = false;
+  let cmdId = null;
   try {
     updateProgress(10, 'Uploading the file…');
     const firmwareUrl = await uploadToS3(selectedFile);
     updateProgress(50, 'Sending to the device…');
-    const target = targetVersion;
-    const before = document.getElementById('current-version').textContent || 'unknown';
-    const result = await API.post('/ota', { url: firmwareUrl, version: target });
-    const cmdId = result.command_id;
-    // Watch up to 5 min (tail 8): the device record (/status — no command to the board) and the command row, where
-    // the board writes "success" when it STARTS and "error … OTA failed" later. One verdict: otaVerdict (common.js).
-    const WINDOW = 300, STEP = 10, t0 = Date.now();
-    let now = null, cmd = null, verdict = null;
-    while (!verdict) {
-      const elapsed = (Date.now() - t0) / 1000;
-      const final = elapsed >= WINDOW;
-      const s = await refresh();                     // the header and Current Firmware follow the board too
-      if (s) now = s.firmware_version || now;
-      if (cmdId) { try { cmd = await API.get(`/command/${cmdId}`); } catch (e) { /* not answered yet */ } }
-      verdict = otaVerdict(target, before, now, cmd, final);
-      if (!verdict) {
-        const phase = cmd && cmd.status === 'success' ? 'Device updating' : 'Waiting for device';
-        updateProgress(60 + Math.floor(Math.min(elapsed, WINDOW) * 35 / WINDOW),
-                       `${phase}… (${Math.max(0, Math.round(WINDOW - elapsed))}s left)`);
-        await new Promise(r => setTimeout(r, STEP * 1000));
-      }
-    }
-    if (verdict.v === 'updated') {
-      ok = true;
-      updateProgress(100, 'Update verified!');
-      setText('current-version', target);
-      showToast(`Firmware updated: ${before} → ${target}`, 'success');
-    } else if (verdict.v === 'failed') {
-      updateProgress(100, 'Update failed');
-      showToast(`OTA failed: ${verdict.text}`, 'error');
-    } else if (verdict.v === 'not_updated') {
-      updateProgress(100, 'Not updated');
-      showToast(`Not updated: the device last reported ${verdict.text}, not ${target}`, 'error');
-    } else {
-      updateProgress(100, 'No answer');
-      showToast(`No answer from the device in ${WINDOW / 60} min — it last reported ${verdict.text}. It may be offline.`, 'warning');
+    pendingSet({target, before, cmd: null, t: Date.now()});
+    try {
+      cmdId = (await API.post('/ota', { url: firmwareUrl, version: target })).command_id || null;
+      pendingSet({target, before, cmd: cmdId, t: Date.now()});
+    } catch (e) {
+      // the server's own refusal is final; a lost answer (no network, a gateway timeout) is not: the command may have
+      // gone out — watch the board instead of calling it failed (Fable 20.12 #1: a second press sent a second command)
+      if (!(e instanceof TypeError) && !/^API error: 5\d\d$/.test(e.message || '')) { pendingSet(null); throw e; }
+      showToast('No answer from the server — watching the device in case the update went out', 'warning');
     }
   } catch (e) {
     console.error('[OTA] OTA failed:', e);
     setText('progressText', 'Update failed');
     showToast(`OTA failed: ${e.message}`, 'error');
+    return done(false);
   }
+  await watch(target, before, cmdId, Date.now());
+}
+
+// a reload / another tab: an update sent from this browser less than 5 min ago is watched, not sent again
+async function resume(){
+  const p = pendingGet();
+  if (!p || _running) return;
+  busy(true);
+  document.getElementById('progressSection').hidden = false;
+  showToast(`An update to ${p.target} was sent ${Math.round((Date.now() - p.t) / 1000)} s ago — watching the device`, 'info');
+  await watch(p.target, p.before, p.cmd, p.t);
+}
+
+// Watch up to 5 min (tail 8): the device record (/status — no command to the board) and the command row, where the
+// board writes "success" when it STARTS and "error … OTA failed" later. One verdict: otaVerdict (common.js).
+async function watch(target, before, cmdId, t0){
+  let now = null, cmd = null, verdict = null;
+  while (!verdict) {
+    const elapsed = (Date.now() - t0) / 1000;
+    const final = elapsed >= WINDOW;
+    const s = await refresh();                     // the header and Current Firmware follow the board too
+    if (s) now = s.firmware_version || now;
+    if (cmdId) { try { cmd = await API.get(`/command/${cmdId}`); } catch (e) { /* not answered yet */ } }
+    verdict = otaVerdict(target, before, now, cmd, final);
+    if (!verdict) {
+      const phase = cmd && cmd.status === 'success' ? 'Device updating' : 'Waiting for device';
+      updateProgress(60 + Math.floor(Math.min(elapsed, WINDOW) * 35 / WINDOW),
+                     `${phase}… (${Math.max(0, Math.round(WINDOW - elapsed))}s left)`);
+      await new Promise(r => setTimeout(r, STEP * 1000));
+    }
+  }
+  pendingSet(null);
+  if (verdict.v === 'updated') {
+    updateProgress(100, 'Update verified!');
+    setText('current-version', target);
+    showToast(`Firmware updated: ${before} → ${target}`, 'success');
+  } else if (verdict.v === 'failed') {
+    updateProgress(100, 'Update failed');
+    showToast(`OTA failed: ${verdict.text}`, 'error');
+  } else if (verdict.v === 'not_updated') {
+    updateProgress(100, 'Not updated');
+    showToast(`Not updated: the device last reported ${verdict.text}, not ${target}`, 'error');
+  } else {
+    updateProgress(100, 'No answer');
+    showToast(`No answer from the device in ${WINDOW / 60} min — it last reported ${verdict.text}. It may be offline.`, 'warning');
+  }
+  done(verdict.v === 'updated');
+}
+
+// the form is ready for the next file: no file picked, the button off until one is (20.12: it was on with no file)
+function done(ok){
   finish(ok);
-  // the form is ready for the next file: no file picked, the button off until one is (20.12: it was on with no file)
   selectedFile = null; targetVersion = null;
   document.getElementById('fileInfo').hidden = true;
-  btn.textContent = 'Update Firmware';
-  _running = false;
-  paintButton();
+  busy(false);
 }
 
 async function uploadToS3(file){
@@ -222,6 +269,7 @@ async function uploadToS3(file){
 }
 
 refresh();
+resume();
 var _intervals = [setInterval(() => { if (!document.hidden && !_running) refresh(); }, 30000)];
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !_running) refresh(); });
 window.addEventListener('beforeunload', () => { _intervals.forEach(clearInterval); });
