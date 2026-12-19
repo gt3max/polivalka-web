@@ -98,6 +98,7 @@ input.shake { border-color: var(--c-destructive); box-shadow: 0 0 0 1px var(--c-
 /* waiting spin: something waits for the board (her spinner, 700 ms) */
 .spinner { width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
   display: inline-block; animation: motion-spin var(--ob-motion-d-spinner) linear infinite; }
+button .spinner { margin-right: 8px; vertical-align: -2px; }   /* the spin before the button's words, not on them (20.12, every page) */
 @keyframes motion-spin { to { transform: rotate(360deg); } }
 .autosave.saving .ic { display: none; }
 /* fill a bar: the bar grows to its value (her progress fill, 500 ms) */

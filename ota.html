@@ -1,209 +1,170 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Update</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="api-adapter.js?v=eb558260"></script>
-<script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=50f58a6d"></script>
+<script src="icons.js?v=7e1ac461"></script>
+<link rel="stylesheet" href="theme.css?v=4556bc23">
+<!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
+     her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
+<link rel="stylesheet" href="ui.css?v=698448ff">
 <style>
-    body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%}
-    .top{position:sticky;top:0;z-index:1000}
-    .header{background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .header h1{margin:0;font-size:18px}
-    .header-info{font-size:12px;text-align:right;line-height:1.3}
-    .nav{background:#f0f0f0;padding:5px 8px;display:flex;gap:2px;border-bottom:1px solid #ddd;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-    .nav a{text-decoration:none;color:#333;padding:6px 8px;border-radius:6px;font-size:14px;flex-shrink:0}
-    .nav a.active{background:#2c5f2d;color:#fff}
-    .nav a:hover{background:#ddd}
-    .container{padding:18px;max-width:760px}
-    .card{border:1px solid #ddd;padding:16px;border-radius:12px;margin:12px 0}
-    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .mono{font-family:ui-monospace,monospace}
-    button{padding:8px 12px;border-radius:8px;border:1px solid #888;background:#fafafa;cursor:pointer}
-    button.primary{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
-    button:disabled{background:#ccc;cursor:not-allowed;border-color:#999}
-    .muted{color:#666;font-size:14px}
+    :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
     .danger{color:#b00}
-    .ok{color:#0a0}
-    .status-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:600}
     .status-timer{background:#e3f2fd;color:#1976d2}
     .status-sensor{background:#fff3e0;color:#f57c00}
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
-    .upload-area{border:2px dashed #ccc;border-radius:8px;padding:30px;text-align:center;margin:12px 0;cursor:pointer;transition:all 0.3s}
-    .upload-area:hover{border-color:#2c5f2d;background:#f0f7f0}
-    .upload-area.dragover{border-color:#2c5f2d;background:#e8f5e9}
-    input[type="file"]{display:none}
-    .file-info{margin:12px 0;padding:12px;background:#e8f5e9;border-radius:8px;font-size:14px}
-    .progress-bar{width:100%;height:24px;background:#f0f0f0;border-radius:8px;overflow:hidden;margin:12px 0}
-    .progress-fill{height:100%;background:#2c5f2d;transition:width 0.3s;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600}
-    .warning-box{background:#fff3cd;padding:12px;border-radius:8px;font-size:13px;color:#856404;border:1px solid #ffc107}
+    .v-ok{color:#2e7d32}
+    .v-bad{color:#c62828}
+    .v-warn{color:#e65100}
+    .v-off{color:#888}
 </style>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota" class="active">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div><div class="container">
-
-<div class="card">
-<h3>🔄 OTA Firmware Update</h3>
-<div class="warning-box" style="margin-bottom:16px">
-⚠️ <strong>Warning:</strong> Do NOT power off device during update! Update takes ~2-3 minutes. Device will restart automatically.
+<link rel="stylesheet" href="motion.css?v=e65c2040">
+<script src="motion.js?v=136bd030"></script>
+<script src="api-adapter.js?v=eb558260"></script>
+<script src="device_parts.js?v=e084e4f2"></script>
+<script src="common.js?v=50f58a6d"></script>
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota" class="active">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
+<div class="container" data-kgroup="ota">
+<div class="card rv" id="ota-card"><h3>🔄 Firmware Update</h3>
+<div class="panel warn note"><b>⚠️ Warning:</b> Do NOT power off device during update! Update takes ~2-3 minutes. Device will restart automatically.</div>
+<div id="load-error" class="panel warn note" hidden><b>⚠️ Error loading device status</b><br>Device may be offline or not yet registered.</div>
+<div class="field"><span class="field-label">Current Firmware</span><span class="value mono loading" id="current-version" data-k="firmware">—</span></div>
+<button type="button" class="pick" id="uploadArea"><span class="pick-ic">📦</span><span class="pick-t"><b>Click to select firmware file</b><span>or drag and drop the firmware .bin file here</span></span></button>
+<input type="file" id="fileInput" accept=".bin" hidden>
+<div class="panel" id="fileInfo" hidden><table class="values"><tr><td>File</td><td id="fileName">—</td></tr><tr><td>Size</td><td id="fileSize">—</td></tr><tr><td>New version</td><td id="newVersion" class="v-ok">—</td></tr></table></div>
+<div class="actions"><button class="primary" id="uploadBtn" disabled onclick="startOTA()">Update Firmware</button><span id="ota-mark" class="autosave"></span></div>
+<p class="hint" id="offline-hint" hidden>The device is offline — it must be online to update.</p>
+<div id="progressSection" hidden><div class="meter wide"><i id="progressFill"></i></div><p class="hint" id="progressText">Uploading the file…</p></div>
 </div>
-
-<div style="margin:12px 0">
-<span class="muted">Current Firmware:</span> <span class="mono" id="current-version" data-k="firmware">—</span>
 </div>
-
-<div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
-<div style="font-size:36px;margin-bottom:8px">📦</div>
-<div style="font-size:15px;font-weight:600;margin-bottom:4px">Click to select firmware file</div>
-<div style="font-size:12px;color:#666">or drag and drop the firmware .bin file here</div>
-</div>
-
-<input type="file" id="fileInput" accept=".bin">
-
-<div class="file-info" id="fileInfo" style="display:none">
-<div><strong>File:</strong> <span id="fileName">—</span></div>
-<div><strong>Size:</strong> <span id="fileSize">—</span></div>
-<div><strong>New version:</strong> <span id="newVersion" class="ok">—</span></div>
-</div>
-
-<div class="row" style="margin-top:12px">
-<button class="primary" id="uploadBtn" disabled onclick="startOTA()" style="width:100%">Upload & Update Firmware</button>
-</div>
-
-<div id="progressSection" style="display:none;margin-top:16px">
-<div class="progress-bar">
-<div class="progress-fill" id="progressFill" style="width:0%">0%</div>
-</div>
-<div class="muted" style="text-align:center" id="progressText">Uploading firmware...</div>
-</div>
-
-</div>
-
-</div>
-
 <script>
-let selectedFile = null;
+// Update on the site (20.12, Maria's look). One update at a time; no update for a board that is offline; the target
+// version from the image (otaTarget) and one verdict from what the board reports (otaVerdict) — both common.js, shared
+// with Fleet.
+if (DEVICE_ID) {
+  document.getElementById('device-id-header').textContent = '🌱 ' + DEVICE_ID;
+  document.title = `${DEVICE_ID} — Update`;
+}
+function setText(id, v){ const e = document.getElementById(id); e.textContent = (v === null || v === undefined || v === '') ? '—' : String(v); }
+function btnWait(btn, text){ btn.textContent = text; btn.insertAdjacentHTML('afterbegin', '<span class="spinner" aria-hidden="true"></span>'); }
 
-async function loadHeaderData() {
-  try {
-    const s = await API.get('/status');
+let selectedFile = null, targetVersion = null;
+let _running = false;          // an update is on its way: no second file, no second press (20.12)
+let _boardOnline = null;       // null = not known yet: the button stays usable
 
-    // Battery (РАЗДЕЛ 3)
-    const batteryEl = document.getElementById('battery-status');
-    if (s.battery) {
-      batteryEl.textContent = formatBattery(s.battery.percent, s.battery.voltage, batteryOnPower(s.battery));
-    } else {
-      batteryEl.textContent = '🔋 —';
-    }
-
-    // Location/Room
-    if (s.system_state) document.getElementById('location-text').textContent = s.system_state.location || '—';
-    if (s.system_state) document.getElementById('room-text').textContent = s.system_state.room || '—';
-
-    // Custom name
-    const customName = deviceDisplayName(s.system_state?.device_name);
-    document.getElementById('custom-name-suffix').textContent = customName;
-
-    // Mode badge
-    const mode = s.system_state?.mode || '—';
-    const modeBadge = document.getElementById('mode-badge');
-    modeBadge.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
-    modeBadge.className = 'status-badge status-' + mode;
-
-    // Connection
-    const connText = document.getElementById('conn-text');
-    if (s.wifi_connected) {
-      connText.textContent = 'Online';
-      connText.style.color = '#fff';
-    } else {
-      connText.textContent = 'Offline';
-      connText.style.color = '#999';
-    }
-
-    // State
-    const rawState = s.system_state?.state || '';
-    const displayState = mapStateToDisplay(rawState, s.pump_running);
-    document.getElementById('header-state').textContent = `${displayState.emoji} ${displayState.text}`;
-
-    // Firmware version
-    document.getElementById('current-version').textContent = s.firmware_version || '—';
-
-  } catch(e) {
-    console.error('Failed to load header data:', e);
-  }
+// the one rule for the button: a checked file, no update running, a board that is not known to be offline
+function paintButton(){
+  const btn = document.getElementById('uploadBtn');
+  if (_running) return;
+  btn.disabled = !(selectedFile && targetVersion) || _boardOnline === false;
+  document.getElementById('offline-hint').hidden = _boardOnline !== false;
+  const area = document.getElementById('uploadArea');
+  area.disabled = false;
 }
 
-// File input handler
-document.getElementById('fileInput').addEventListener('change', function(e) {
-  const file = e.target.files[0];
-  if (file && file.name.endsWith('.bin')) {
-    selectedFile = file;
-    showFileInfo(file);
-  } else {
-    showToast('Please select a .bin file', 'error');
-  }
-});
+function paintHeader(s){
+  const batteryStatus = document.getElementById('battery-status');
+  batteryStatus.textContent = s.battery ? formatBattery(s.battery.percent, s.battery.voltage, batteryOnPower(s.battery)) : '🔋 —';
+  if (s.system_state) document.getElementById('location-text').textContent = s.system_state.location || '—';
+  if (s.system_state) document.getElementById('room-text').textContent = s.system_state.room || '—';
+  document.getElementById('custom-name-suffix').textContent = deviceDisplayName(s.system_state?.device_name);
+  const mode = s.system_state?.mode || '—';
+  const mb = document.getElementById('mode-badge');
+  mb.textContent = mode.charAt(0).toUpperCase() + mode.slice(1); mb.className = 'status-badge status-' + mode;
+  const ct = document.getElementById('conn-text');
+  if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = 'var(--conn-online)'; }
+  else { ct.textContent = 'Offline'; ct.style.color = 'var(--conn-offline)'; }
+  document.getElementById('header-conn').classList.toggle('online', !!s.wifi_connected);   // her live pulse
+  const st = mapStateToDisplay(s.system_state?.state || '', s.pump_running);
+  document.getElementById('header-state').textContent = `${st.emoji} ${st.text}`;
+}
 
-// Drag & drop
+// one refresh at a time; an older answer never paints over a newer one (as Online, 18.12). Returns the status or null.
+let _seq = 0, _shown = 0, _loaded = false;
+async function refresh(){
+  const my = ++_seq;
+  let s = null;
+  try { s = await API.get('/status'); } catch (e) { console.error('Failed to load status:', e); }
+  if (my < _shown) return s;
+  if (!s) {
+    if (!_loaded) { document.getElementById('load-error').hidden = false; document.getElementById('current-version').classList.remove('loading'); }
+    return null;
+  }
+  _shown = my; _loaded = true;
+  document.getElementById('load-error').hidden = true;
+  paintHeader(s);
+  setText('current-version', s.firmware_version);
+  document.getElementById('current-version').classList.remove('loading');
+  _boardOnline = s.wifi_connected === true;
+  paintButton();
+  return s;
+}
+
+// a file: picked or dropped; none while an update runs
+function pickFile(file){
+  if (_running || !file) return;
+  if (!file.name.endsWith('.bin')) { showToast('Please select a .bin file', 'error'); return; }
+  selectedFile = file;
+  showFileInfo(file);
+}
+const fileInput = document.getElementById('fileInput');
 const uploadArea = document.getElementById('uploadArea');
-uploadArea.addEventListener('dragover', (e) => {
-  e.preventDefault();
-  uploadArea.classList.add('dragover');
-});
-uploadArea.addEventListener('dragleave', () => {
-  uploadArea.classList.remove('dragover');
-});
-uploadArea.addEventListener('drop', (e) => {
-  e.preventDefault();
-  uploadArea.classList.remove('dragover');
-  const file = e.dataTransfer.files[0];
-  if (file && file.name.endsWith('.bin')) {
-    selectedFile = file;
-    showFileInfo(file);
-  } else {
-    showToast('Please select a .bin file', 'error');
-  }
-});
+uploadArea.addEventListener('click', () => { if (!_running) fileInput.click(); });
+fileInput.addEventListener('change', e => { pickFile(e.target.files[0]); fileInput.value = ''; });
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); if (!_running) uploadArea.classList.add('dragover'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', e => { e.preventDefault(); uploadArea.classList.remove('dragover'); pickFile(e.dataTransfer.files[0]); });
 
-let targetVersion = null;   // read from the image itself (otaImageVersion, common.js) — tail 8
-async function showFileInfo(file) {
-  document.getElementById('fileName').textContent = file.name;
-  document.getElementById('fileSize').textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+async function showFileInfo(file){
+  setText('fileName', file.name);
+  setText('fileSize', (file.size / 1024 / 1024).toFixed(2) + ' MB');
   targetVersion = null;                                    // a second file: no click on the old target (review 8 #3)
-  document.getElementById('uploadBtn').disabled = true;
+  paintButton();
   const t = await otaTarget(file);
-  if (file !== selectedFile) return;                       // a newer pick won the race
+  if (file !== selectedFile || _running) return;           // a newer pick won the race
   targetVersion = t.version || null;
-  document.getElementById('newVersion').textContent = t.error ? '—' : targetVersion + (t.fromName ? ' (from the file name)' : '');
-  document.getElementById('fileInfo').style.display = 'block';
-  document.getElementById('uploadBtn').disabled = !targetVersion;
+  setText('newVersion', t.error ? '—' : targetVersion + (t.fromName ? ' (from the file name)' : ''));
+  document.getElementById('fileInfo').hidden = false;
+  paintButton();
   if (t.error) showToast(t.error, 'error');
 }
 
-async function startOTA() {
-  if (!selectedFile || !targetVersion) return;
+function updateProgress(percent, text){
+  document.getElementById('progressFill').style.width = percent + '%';
+  setText('progressText', percent + '% · ' + text);
+}
+
+function finish(ok){
+  const m = document.getElementById('ota-mark');
+  m.className = 'autosave'; m.textContent = '';
+  if (ok) { m.innerHTML = '<span class="pop">✓</span> Updated'; m.classList.add('saved'); }
+  else {
+    const p = document.getElementById('progressText');
+    p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake');
+  }
+}
+
+async function startOTA(){
+  if (_running || !selectedFile || !targetVersion || _boardOnline === false) return;
   if ((document.getElementById('current-version').textContent || '') === targetVersion) {
     showToast(`The device is already on ${targetVersion}`, 'info');   // nothing a version check could prove
     return;
   }
-
-  console.log('[OTA] Starting OTA update');
-  console.log('[OTA] File:', selectedFile.name, 'Size:', selectedFile.size);
-
-  const uploadBtn = document.getElementById('uploadBtn');
-  const progressSection = document.getElementById('progressSection');
-  uploadBtn.disabled = true;
-  progressSection.style.display = 'block';
-
+  _running = true;
+  const btn = document.getElementById('uploadBtn');
+  btn.disabled = true; btnWait(btn, 'Update Firmware');
+  uploadArea.disabled = true;
+  document.getElementById('ota-mark').className = 'autosave';
+  document.getElementById('progressText').classList.remove('shake');
+  document.getElementById('progressSection').hidden = false;
+  let ok = false;
   try {
-    updateProgress(10, 'Uploading to S3...');
-    console.log('[OTA] Getting presigned URL...');
+    updateProgress(10, 'Uploading the file…');
     const firmwareUrl = await uploadToS3(selectedFile);
-    console.log('[OTA] Firmware uploaded, URL:', firmwareUrl);
-
-    updateProgress(50, 'Triggering OTA update...');
+    updateProgress(50, 'Sending to the device…');
     const target = targetVersion;
     const before = document.getElementById('current-version').textContent || 'unknown';
     const result = await API.post('/ota', { url: firmwareUrl, version: target });
     const cmdId = result.command_id;
-
     // Watch up to 5 min (tail 8): the device record (/status — no command to the board) and the command row, where
     // the board writes "success" when it STARTS and "error … OTA failed" later. One verdict: otaVerdict (common.js).
     const WINDOW = 300, STEP = 10, t0 = Date.now();
@@ -211,19 +172,21 @@ async function startOTA() {
     while (!verdict) {
       const elapsed = (Date.now() - t0) / 1000;
       const final = elapsed >= WINDOW;
-      try { now = (await API.get('/status')).firmware_version || now; } catch(e) { /* rebooting */ }
-      if (cmdId) { try { cmd = await API.get(`/command/${cmdId}`); } catch(e) { /* not answered yet */ } }
+      const s = await refresh();                     // the header and Current Firmware follow the board too
+      if (s) now = s.firmware_version || now;
+      if (cmdId) { try { cmd = await API.get(`/command/${cmdId}`); } catch (e) { /* not answered yet */ } }
       verdict = otaVerdict(target, before, now, cmd, final);
       if (!verdict) {
         const phase = cmd && cmd.status === 'success' ? 'Device updating' : 'Waiting for device';
         updateProgress(60 + Math.floor(Math.min(elapsed, WINDOW) * 35 / WINDOW),
-                       `${phase}... (${Math.max(0, Math.round(WINDOW - elapsed))}s left)`);
+                       `${phase}… (${Math.max(0, Math.round(WINDOW - elapsed))}s left)`);
         await new Promise(r => setTimeout(r, STEP * 1000));
       }
     }
     if (verdict.v === 'updated') {
+      ok = true;
       updateProgress(100, 'Update verified!');
-      document.getElementById('current-version').textContent = target;
+      setText('current-version', target);
       showToast(`Firmware updated: ${before} → ${target}`, 'success');
     } else if (verdict.v === 'failed') {
       updateProgress(100, 'Update failed');
@@ -235,55 +198,32 @@ async function startOTA() {
       updateProgress(100, 'No answer');
       showToast(`No answer from the device in ${WINDOW / 60} min — it last reported ${verdict.text}. It may be offline.`, 'warning');
     }
-    await new Promise(r => setTimeout(r, 2000));
-    resetOTAForm();
-
-  } catch(e) {
+  } catch (e) {
     console.error('[OTA] OTA failed:', e);
+    setText('progressText', 'Update failed');
     showToast(`OTA failed: ${e.message}`, 'error');
-    resetOTAForm();
   }
+  finish(ok);
+  // the form is ready for the next file: no file picked, the button off until one is (20.12: it was on with no file)
+  selectedFile = null; targetVersion = null;
+  document.getElementById('fileInfo').hidden = true;
+  btn.textContent = 'Update Firmware';
+  _running = false;
+  paintButton();
 }
 
-async function uploadToS3(file) {
-  console.log('[OTA] Requesting presigned URL from API...');
+async function uploadToS3(file){
   const urlResponse = await API.get('/ota/upload-url');
-  console.log('[OTA] Presigned URL response:', urlResponse);
-
-  if (!urlResponse.upload_url) {
-    console.error('[OTA] No upload_url in response');
-    throw new Error('Failed to get upload URL');
-  }
-
+  if (!urlResponse.upload_url) throw new Error('Failed to get upload URL');
   const { upload_url, download_url } = urlResponse;
-  console.log('[OTA] Uploading to S3...');
-
-  const uploadResponse = await fetch(upload_url, {
-    method: 'PUT',
-    body: file,
-    headers: { 'Content-Type': 'application/octet-stream' }
-  });
-
-  console.log('[OTA] S3 upload response:', uploadResponse.status, uploadResponse.statusText);
-  if (!uploadResponse.ok) throw new Error(`S3 upload failed: ${uploadResponse.status}`);
+  const uploadResponse = await fetch(upload_url, { method: 'PUT', body: file, headers: { 'Content-Type': 'application/octet-stream' } });
+  if (!uploadResponse.ok) throw new Error(`Upload failed: ${uploadResponse.status}`);
   return download_url;
 }
 
-function updateProgress(percent, text) {
-  document.getElementById('progressFill').style.width = percent + '%';
-  document.getElementById('progressFill').textContent = percent + '%';
-  document.getElementById('progressText').textContent = text;
-}
-
-function resetOTAForm() {
-  document.getElementById('progressSection').style.display = 'none';
-  document.getElementById('progressFill').style.width = '0%';
-  document.getElementById('progressFill').textContent = '0%';
-  document.getElementById('uploadBtn').disabled = false;
-  document.getElementById('fileInfo').style.display = 'none';
-  selectedFile = null;
-}
-
-loadHeaderData();
+refresh();
+var _intervals = [setInterval(() => { if (!document.hidden && !_running) refresh(); }, 30000)];
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !_running) refresh(); });
+window.addEventListener('beforeunload', () => { _intervals.forEach(clearInterval); });
 </script>
 </body></html>
