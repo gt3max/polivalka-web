@@ -3,310 +3,215 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
-<script src="api-adapter.js?v=eb558260"></script>
-<script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=50f58a6d"></script>
-<script src="logs_view.js?v=ad5f0f4c"></script>
+<script src="icons.js?v=7e1ac461"></script>
+<link rel="stylesheet" href="theme.css?v=4556bc23">
+<!-- Maria's look from the design toolkit (19.12, Trends): ui.css = her static layer for the device pages (tabs, period switch,
+     charts, tiles and event rows were added for this page), motion = her dynamic layer; only the board-shared value colours
+     below are the page's own -->
+<link rel="stylesheet" href="ui.css?v=b94b62f0">
 <style>
-    body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%;background:#fafafa}
-    .top{position:sticky;top:0;z-index:1000}
-    .header{background:#2c5f2d;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .header h1{margin:0;font-size:18px}
-    .header-info{font-size:12px;text-align:right;line-height:1.3}
-    .nav{background:#f0f0f0;padding:5px 8px;display:flex;gap:2px;border-bottom:1px solid #ddd;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-    .nav a{text-decoration:none;color:#333;padding:6px 8px;border-radius:6px;font-size:14px;flex-shrink:0}
-    .nav a.active{background:#2c5f2d;color:#fff}
-    .nav a:hover{background:#ddd}
-    .container{padding:12px;max-width:900px;margin:0 auto}
-    .card{border:1px solid #ddd;padding:16px;border-radius:12px;margin:12px 0;background:#fff}
-    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .mono{font-family:ui-monospace,monospace}
-    button{padding:8px 12px;border-radius:8px;border:1px solid #888;background:#fafafa;cursor:pointer}
-    button.primary{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
-    button.active{background:#2c5f2d;color:#fff}
-    .muted{color:#666;font-size:14px}
+    :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}
+    /* the chart colours, named here so the theme carries them (Chart.js reads them at run time: kc() below) */
+    :root{--k-c-accent:var(--c-accent);--k-c-destructive:var(--c-destructive);--k-c-divider:var(--c-divider);--k-c-faint:var(--c-faint);--k-c-gold:var(--c-gold);--k-c-gold-dark:var(--c-gold-dark);--k-c-stat-humidity:var(--c-stat-humidity);--k-c-stat-temp:var(--c-stat-temp);--k-c-stat-water:var(--c-stat-water);--k-c-text-secondary:var(--c-text-secondary);--k-ob-on-primary:var(--ob-on-primary)}
     .danger{color:#b00}
-    .ok{color:#0a0}
-    .status-badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:600}
     .status-timer{background:#e3f2fd;color:#1976d2}
     .status-sensor{background:#fff3e0;color:#f57c00}
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
-    .chart-container{position:relative;height:250px;margin:16px 0}
-    .period-selector{display:flex;gap:4px;margin-bottom:12px}
-    .period-selector button{padding:6px 12px;font-size:13px}
-    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:16px 0}
-    .stat-box{background:#f5f5f5;padding:12px;border-radius:8px;text-align:center}
-    .stat-value{font-size:24px;font-weight:600;color:#2c5f2d}
-    .stat-label{font-size:11px;color:#666;margin-top:4px}
-    .event-row{padding:10px 12px;margin:4px 0;border-radius:6px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
-    .event-pump{background:#e3f2fd;border-left:3px solid #1976d2}
-    .event-sensor{background:#e8f5e9;border-left:3px solid #4caf50}
-    .event-battery{background:#fff3e0;border-left:3px solid #ff9800}
-    .event-system{background:#f5f5f5;border-left:3px solid #9e9e9e}
-    .loading{text-align:center;padding:40px;color:#666}
-    .error-msg{background:#ffebee;color:#c62828;padding:12px;border-radius:8px;margin:12px 0}
-    .tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px;border-bottom:1px solid #ddd;padding-bottom:8px}
-    .tab-buttons button{background:none;border:none;padding:8px 16px;cursor:pointer;border-radius:8px 8px 0 0;color:#666}
-    .tab-buttons button.active{background:#2c5f2d;color:#fff}
-    .tab-content{display:none}
-    .tab-content.active{display:block}
 </style>
-</head><body>
-<div class="top"><div class="header"><div><h1 id="device-id-header" style="margin:0;font-size:15px">🌱 Polivalka</h1><div style="font-size:13px">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div style="font-size:11px;margin-top:4px"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono" style="font-size:11px">--:--</div><div style="font-size:11px" id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div style="font-size:11px" id="header-conn">📡 <span id="conn-text" data-k="conn" style="transition:color 0.3s">—</span></div></div></div>
-<div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" style="background:#e8f5e9">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends" class="active">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
+<link rel="stylesheet" href="motion.css?v=668faad5">
+<script src="motion.js?v=136bd030"></script>
+<script src="api-adapter.js?v=eb558260"></script>
+<script src="device_parts.js?v=e084e4f2"></script>
+<script src="common.js?v=50f58a6d"></script>
+<script src="logs_view.js?v=ad5f0f4c"></script>
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends" class="active">Trends</a><a href="/ota">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
+<div class="container" data-kgroup="trends">
+<div id="archive-slot"></div>
 
-<div class="container">
-  <!-- Tabs -->
-  <div class="tab-buttons">
-    <button class="active" onclick="showTab('moisture')">💧 Moisture</button>
-    <button onclick="showTab('battery')">🔋 Battery</button>
-    <button onclick="showTab('watering')">🚿 Watering</button>
-    <button onclick="showTab('activity')">📝 Activity</button>
-    <button id="tab-btn-logs" onclick="showTab('logs')">🗒 Logs</button>
-    <button onclick="showTab('health')">🔧 Health</button>
+<div class="tabs" id="tabs" role="tablist">
+  <button class="active" data-tab="moisture" onclick="showTab('moisture', this)">💧 Moisture</button>
+  <button data-tab="battery" onclick="showTab('battery', this)">🔋 Battery</button>
+  <button data-tab="watering" onclick="showTab('watering', this)">🚿 Watering</button>
+  <button data-tab="activity" onclick="showTab('activity', this)">📝 Activity</button>
+  <button data-tab="logs" id="tab-btn-logs" onclick="showTab('logs', this)">🗒 Logs</button>
+  <button data-tab="health" onclick="showTab('health', this)">🔧 Health</button>
+</div>
+
+<div class="toolbar">
+  <div class="seg period-selector" id="period-seg">
+    <button onclick="setPeriod(1)" id="btn-1d">24 hours</button>
+    <button onclick="setPeriod(3)" id="btn-3d">3 days</button>
+    <button onclick="setPeriod(7)" id="btn-7d" class="active">7 days</button>
   </div>
-
-  <!-- Period & Chart Controls (right above charts) -->
-  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0">
-    <div class="period-selector">
-      <button onclick="setPeriod(1)" id="btn-1d">24h</button>
-      <button onclick="setPeriod(3)" id="btn-3d">3 days</button>
-      <button onclick="setPeriod(7)" id="btn-7d" class="active">7 days</button>
-    </div>
-    <div class="row" style="gap:8px">
-      <div class="chart-type-selector" style="display:flex;gap:2px;border:1px solid #ddd;border-radius:8px;overflow:hidden">
-        <button onclick="setChartType('line')" id="btn-line" class="active" style="border:none;border-radius:0;padding:6px 10px;font-size:13px">Line</button>
-        <button onclick="setChartType('scatter')" id="btn-scatter" style="border:none;border-radius:0;padding:6px 10px;font-size:13px">Dots</button>
-      </div>
-      <button onclick="exportCSV()" style="padding:6px 10px;font-size:13px">Export</button>
-    </div>
-  </div>
-
-  <!-- Moisture Chart -->
-  <div id="tab-moisture" class="tab-content active">
-    <div class="card">
-      <h3 style="margin-top:0">💧 Capacitive Sensor 1 (J7)</h3>
-      <div class="chart-container">
-        <canvas id="moisture-chart"></canvas>
-      </div>
-      <div id="moisture-nodata" class="muted" style="display:none;text-align:center;padding:40px">No moisture data for this period</div>
-    </div>
-    <div class="card" id="sensor2-chart-card" style="display:none">
-      <h3 style="margin-top:0;color:#4caf50">💧 Capacitive Sensor 2 (J6)</h3>
-      <div class="chart-container">
-        <canvas id="sensor2-chart"></canvas>
-      </div>
-    </div>
-    <div id="moisture-loading" class="loading">Loading moisture data...</div>
-    <div id="moisture-error" class="error-msg" style="display:none"></div>
-  </div>
-
-  <!-- Battery Chart -->
-  <div id="tab-battery" class="tab-content">
-    <div class="card">
-      <h3 style="margin-top:0">🔋 Battery Trend</h3>
-      <div class="chart-container">
-        <canvas id="battery-chart"></canvas>
-      </div>
-      <div id="battery-nodata" class="muted" style="display:none;text-align:center;padding:40px">No battery data (device on AC power)</div>
-      <div id="battery-loading" class="loading">Loading battery data...</div>
-      <div id="battery-error" class="error-msg" style="display:none"></div>
-    </div>
-  </div>
-
-  <!-- Watering Events -->
-  <div id="tab-watering" class="tab-content">
-    <div class="card">
-      <h3 style="margin-top:0">🚿 Pump 1 (J4) Activity</h3>
-      <div class="chart-container">
-        <canvas id="pump-chart"></canvas>
-      </div>
-      <div id="pump-nodata" class="muted" style="display:none;text-align:center;padding:40px">No pump activity in this period</div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0;color:#f57c00">⚡ <span class="p2-name">Pump 2</span> (J5) Activity</h3>
-      <div class="chart-container">
-        <canvas id="pump2-chart"></canvas>
-      </div>
-      <div id="pump2-nodata" class="muted" style="display:none;text-align:center;padding:40px">No <span class="p2-name">Pump 2</span> activity in this period</div>
-      <div id="pump2-summary" class="stats-grid" style="margin-top:16px">
-        <div class="stat-box"><div class="stat-value" id="pump2-count">—</div><div class="stat-label">Events</div></div>
-        <div class="stat-box"><div class="stat-value" id="pump2-total-ml">—</div><div class="stat-label">Total ml</div></div>
-        <div class="stat-box"><div class="stat-value" id="pump2-total-sec">—</div><div class="stat-label">Total sec</div></div>
-      </div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">📋 Watering Events</h3>
-      <div id="watering-summary" class="stats-grid" style="margin-bottom:16px">
-        <div class="stat-box"><div class="stat-value" id="watering-count">—</div><div class="stat-label">Events</div></div>
-        <div class="stat-box"><div class="stat-value" id="watering-total-ml">—</div><div class="stat-label">Total ml</div></div>
-        <div class="stat-box"><div class="stat-value" id="watering-total-sec">—</div><div class="stat-label">Total sec</div></div>
-      </div>
-      <div id="watering-list" style="max-height:300px;overflow-y:auto"></div>
-      <div id="watering-nodata" class="muted" style="display:none;text-align:center;padding:20px">No watering events in this period</div>
-      <div id="watering-loading" class="loading">Loading watering events...</div>
-    </div>
-  </div>
-
-  <!-- Activity Log -->
-  <div id="tab-activity" class="tab-content">
-    <div class="card">
-      <h3 style="margin-top:0">📝 Activity Log</h3>
-      <div id="activity-list" style="max-height:400px;overflow-y:auto"></div>
-      <div id="activity-loading" class="loading">Loading activity...</div>
-    </div>
-  </div>
-
-  <!-- The board's journal (sub-plan 5, item 7): the same sources and words as Fleet → 📝 Logs; pulled live from the
-       board only when this tab is opened or a button is pressed (logs_view.js) -->
-  <div id="tab-logs" class="tab-content">
-    <div class="card">
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <button data-k="logs" id="logs-btn-critical" onclick="trendsLogs('critical')">Critical</button>
-        <button data-k="logs" id="logs-btn-device" onclick="trendsLogs('device')">Device RAM</button>
-        <button onclick="trendsLogsCopy(this)" style="margin-left:auto">Copy</button>
-      </div>
-      <div id="logs-note" class="muted" style="font-size:12px;margin-bottom:8px"></div>
-      <div id="trends-logs" style="font-family:monospace;font-size:13px;line-height:1.6;white-space:pre-wrap;background:#1e1e1e;color:#d4d4d4;padding:16px;border-radius:8px;overflow-x:auto;max-height:480px;overflow-y:auto"></div>
-    </div>
-  </div>
-
-  <!-- Device Health -->
-  <div id="tab-health" class="tab-content">
-    <div class="card">
-      <h3 style="margin-top:0">📡 WiFi Signal (RSSI)</h3>
-      <div class="chart-container">
-        <canvas id="rssi-chart"></canvas>
-      </div>
-      <div id="rssi-nodata" class="muted" style="display:none;text-align:center;padding:40px">No system data for this period</div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">🔧 Device Diagnostics</h3>
-      <div class="stats-grid">
-        <div class="stat-box"><div class="stat-value" id="stat-wifi-disconnects">—</div><div class="stat-label">WiFi Disconnects</div></div>
-        <div class="stat-box"><div class="stat-value" id="stat-restarts">—</div><div class="stat-label">Restarts</div></div>
-        <div class="stat-box"><div class="stat-value" id="stat-crashes">—</div><div class="stat-label">Crashes</div></div>
-        <div class="stat-box"><div class="stat-value" id="stat-avg-rssi">—</div><div class="stat-label">Avg RSSI</div></div>
-      </div>
-      <div id="health-warnings" style="margin-top:12px"></div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">⚡ Power Events</h3>
-      <div id="power-events" style="max-height:300px;overflow-y:auto"><span class="muted">No boot events in this period</span></div>
-    </div>
-    <div id="health-loading" class="loading">Loading device health...</div>
-    <div id="health-error" class="error-msg" style="display:none"></div>
-  </div>
-
-  <!-- Stats Summary (below tabs - user sees graph first) -->
-  <div class="card">
-    <h3 style="margin-top:0">📊 Summary (<span id="period-label">7 days</span>)</h3>
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-value" id="stat-waterings">—</div>
-        <div class="stat-label">Waterings</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-value" id="stat-volume">—</div>
-        <div class="stat-label">Total ml</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-value" id="stat-avg-moisture">—</div>
-        <div class="stat-label">Avg Moisture</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-value" id="stat-min-battery">—</div>
-        <div class="stat-label">Min Battery</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Long-term Trends (from GitHub JSON) -->
-  <div class="card" style="margin-top:24px;border-top:3px solid #2c5f2d">
-    <h3 style="margin-top:0">📈 Long-term (<span id="longterm-period-label">6 months</span>)</h3>
-
-    <!-- Long-term Tabs (same style as short-term) -->
-    <div class="tab-buttons" id="lt-tab-buttons">
-      <button class="active" onclick="showLtTab('moisture')">💧 Moisture</button>
-      <button onclick="showLtTab('battery')">🔋 Battery</button>
-      <button onclick="showLtTab('watering')">🚿 Watering</button>
-    </div>
-
-    <!-- Long-term Period & Chart Controls (same layout as short-term) -->
-    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0">
-      <div class="period-selector">
-        <button onclick="setLongTermPeriod(4)" id="btn-lt-4w">1mo</button>
-        <button onclick="setLongTermPeriod(26)" id="btn-lt-26w" class="active">6mo</button>
-        <button onclick="setLongTermPeriod(52)" id="btn-lt-52w">1y</button>
-        <button onclick="setLongTermPeriod(104)" id="btn-lt-104w">2y</button>
-        <button onclick="setLongTermPeriod(156)" id="btn-lt-156w">3y</button>
-      </div>
-      <div class="row" style="gap:8px">
-        <div class="chart-type-selector" style="display:flex;gap:2px;border:1px solid #ddd;border-radius:8px;overflow:hidden">
-          <button onclick="setLtChartType('line')" id="btn-lt-line" class="active" style="border:none;border-radius:0;padding:6px 10px;font-size:13px">Line</button>
-          <button onclick="setLtChartType('scatter')" id="btn-lt-scatter" style="border:none;border-radius:0;padding:6px 10px;font-size:13px">Dots</button>
-        </div>
-        <button onclick="exportLongTermCSV()" style="padding:6px 10px;font-size:13px">Export</button>
-      </div>
-    </div>
-
-    <!-- Long-term Tab Contents -->
-    <div id="lt-tabs-container">
-      <!-- Long-term Moisture -->
-      <div id="lt-tab-moisture" class="lt-tab-content" style="display:block">
-        <h4 style="margin:0 0 8px 0">💧 Capacitive Sensor 1 (J7)</h4>
-        <div class="chart-container" style="height:250px">
-          <canvas id="lt-moisture-chart"></canvas>
-        </div>
-        <div id="lt-moisture-nodata" class="muted" style="display:none;text-align:center;padding:40px">No moisture data for this period</div>
-
-        <div id="lt-sensor2-section" style="margin-top:16px;display:none">
-          <h4 style="margin:0 0 8px 0;color:#4caf50">💧 Capacitive Sensor 2 (J6)</h4>
-          <div class="chart-container" style="height:250px">
-            <canvas id="lt-sensor2-chart"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- Long-term Battery -->
-      <div id="lt-tab-battery" class="lt-tab-content" style="display:none">
-        <h4 style="margin:0 0 8px 0">🔋 Battery Trend</h4>
-        <div class="chart-container" style="height:250px">
-          <canvas id="lt-battery-chart"></canvas>
-        </div>
-        <div id="lt-battery-nodata" class="muted" style="display:none;text-align:center;padding:40px">No battery data (device on AC power)</div>
-      </div>
-
-      <!-- Long-term Watering -->
-      <div id="lt-tab-watering" class="lt-tab-content" style="display:none">
-        <h4 style="margin:0 0 8px 0">🚿 Watering Events</h4>
-        <div class="chart-container" style="height:250px">
-          <canvas id="lt-watering-chart"></canvas>
-        </div>
-        <div id="lt-watering-nodata" class="muted" style="display:none;text-align:center;padding:40px">No watering events in this period</div>
-        <h4 style="margin:16px 0 8px 0;color:#f57c00">⚡ <span class="p2-name">Pump 2</span> (J5) Events</h4>
-        <div class="chart-container" style="height:250px">
-          <canvas id="lt-pump2-chart"></canvas>
-        </div>
-        <div id="lt-pump2-nodata" class="muted" style="display:none;text-align:center;padding:40px">No <span class="p2-name">Pump 2</span> events in this period</div>
-      </div>
-    </div>
-
-    <div id="longterm-loading" class="loading">Loading long-term data...</div>
-    <div id="longterm-error" class="error-msg" style="display:none"></div>
-  </div>
-
-  <!-- History List -->
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <h3 style="margin:0">📋 Weekly History</h3>
-      <button onclick="exportLongTermCSV()" style="padding:6px 10px;font-size:13px">📥 Export CSV</button>
-    </div>
-    <div id="history-list" style="margin-top:12px;max-height:400px;overflow-y:auto"></div>
+  <div class="side">
+    <div class="seg"><button onclick="setChartType('line')" id="btn-line" class="active">Lines</button><button onclick="setChartType('scatter')" id="btn-scatter">Dots</button></div>
+    <button class="quiet" onclick="exportCSV()">📥 Export CSV</button>
   </div>
 </div>
 
+<div id="tab-moisture" class="tab-pane">
+  <div class="card rv">
+    <h3>💧 Capacitive Sensor 1 <span class="socket">(J7)</span></h3>
+    <div id="moisture-loading" class="chart loading"></div>
+    <div class="chart" hidden><canvas id="moisture-chart"></canvas></div>
+    <div id="moisture-nodata" class="nodata" hidden>No moisture data for this period</div>
+    <div id="moisture-error" class="panel warn note" hidden></div>
+  </div>
+  <div class="card rv" id="sensor2-chart-card" hidden>
+    <h3>💧 Capacitive Sensor 2 <span class="socket">(J6)</span></h3>
+    <div class="chart"><canvas id="sensor2-chart"></canvas></div>
+  </div>
+</div>
+
+<div id="tab-battery" class="tab-pane" hidden>
+  <div class="card rv">
+    <h3>🔋 Battery</h3>
+    <div id="battery-loading" class="chart loading"></div>
+    <div class="chart" hidden><canvas id="battery-chart"></canvas></div>
+    <div id="battery-nodata" class="nodata" hidden>No battery data for this period</div>
+    <div id="battery-error" class="panel warn note" hidden></div>
+  </div>
+</div>
+
+<div id="tab-watering" class="tab-pane" hidden>
+  <div class="card rv">
+    <h3>🚿 Pump 1 <span class="socket">(J4)</span></h3>
+    <div class="chart" hidden><canvas id="pump-chart"></canvas></div>
+    <div id="pump-nodata" class="nodata" hidden>No pump activity in this period</div>
+  </div>
+  <div class="card rv">
+    <h3>⚡ <span class="p2-name">Pump 2</span> <span class="socket">(J5)</span></h3>
+    <div class="chart" hidden><canvas id="pump2-chart"></canvas></div>
+    <div id="pump2-nodata" class="nodata" hidden>No <span class="p2-name">Pump 2</span> activity in this period</div>
+    <div id="pump2-summary" class="tiles">
+      <div class="tile"><b id="pump2-count">—</b><span>Runs</span></div>
+      <div class="tile"><b id="pump2-total-ml">—</b><span>Total ml</span></div>
+      <div class="tile"><b id="pump2-total-sec">—</b><span>Pump time</span></div>
+    </div>
+  </div>
+  <div class="card rv">
+    <h3>📋 Watering Events</h3>
+    <div id="watering-summary" class="tiles">
+      <div class="tile"><b id="watering-count">—</b><span>Runs</span></div>
+      <div class="tile"><b id="watering-total-ml">—</b><span>Total ml</span></div>
+      <div class="tile"><b id="watering-total-sec">—</b><span>Pump time</span></div>
+    </div>
+    <div id="watering-list" class="rows"></div>
+    <div id="watering-nodata" class="nodata" hidden>No watering events in this period</div>
+    <div id="watering-loading" class="chart loading"></div>
+  </div>
+</div>
+
+<div id="tab-activity" class="tab-pane" hidden>
+  <div class="card rv">
+    <h3>📝 Activity Log</h3>
+    <div id="activity-list" class="rows"></div>
+    <div id="activity-loading" class="chart loading"></div>
+  </div>
+</div>
+
+<!-- The board's journal (sub-plan 5, item 7): the same sources and words as Fleet → Logs; pulled live from the
+     board only when this tab is opened or a button is pressed (logs_view.js) -->
+<div id="tab-logs" class="tab-pane" hidden>
+  <div class="card rv">
+    <div class="toolbar">
+      <div class="seg"><button data-k="logs" id="logs-btn-critical" onclick="trendsLogs('critical')">Critical</button><button data-k="logs" id="logs-btn-device" onclick="trendsLogs('device')">Device RAM</button></div>
+      <button class="quiet" onclick="trendsLogsCopy(this)">Copy</button>
+    </div>
+    <p id="logs-note" class="hint"></p>
+    <div id="trends-logs" class="logs-view note" data-no-icons></div>
+  </div>
+</div>
+
+<div id="tab-health" class="tab-pane" hidden>
+  <div class="card rv">
+    <h3>📡 WiFi Signal</h3>
+    <div id="health-loading" class="chart loading"></div>
+    <div class="chart" hidden><canvas id="rssi-chart"></canvas></div>
+    <div id="rssi-nodata" class="nodata" hidden>No system data for this period</div>
+    <div id="health-error" class="panel warn note" hidden></div>
+  </div>
+  <div class="card rv">
+    <h3>🔧 Device Diagnostics</h3>
+    <div class="tiles">
+      <div class="tile"><b id="stat-wifi-disconnects">—</b><span>WiFi Disconnects</span></div>
+      <div class="tile"><b id="stat-restarts">—</b><span>Restarts</span></div>
+      <div class="tile"><b id="stat-crashes">—</b><span>Crashes</span></div>
+      <div class="tile"><b id="stat-avg-rssi">—</b><span>Average signal</span></div>
+    </div>
+    <div id="health-warnings"></div>
+  </div>
+  <div class="card rv">
+    <h3>⚡ Power Events</h3>
+    <div id="power-events" class="rows"><div class="nodata">No power events in this period</div></div>
+  </div>
+</div>
+
+<div class="card rv">
+  <h3>📊 Summary (<span id="period-label">7 days</span>)</h3>
+  <div class="tiles">
+    <div class="tile"><b id="stat-waterings">—</b><span>Waterings</span></div>
+    <div class="tile"><b id="stat-volume">—</b><span>Total ml</span></div>
+    <div class="tile"><b id="stat-avg-moisture">—</b><span>Average moisture</span></div>
+    <div class="tile"><b id="stat-min-battery">—</b><span>Lowest battery</span></div>
+  </div>
+</div>
+
+<!-- Long-term (weekly files the server writes to this site) -->
+<div class="card rv" id="lt-card">
+  <h3>📈 Long-term (<span id="longterm-period-label">6 months</span>)</h3>
+  <div class="tabs" id="lt-tab-buttons">
+    <button class="active" data-tab="moisture" onclick="showLtTab('moisture')">💧 Moisture</button>
+    <button data-tab="battery" onclick="showLtTab('battery')">🔋 Battery</button>
+    <button data-tab="watering" onclick="showLtTab('watering')">🚿 Watering</button>
+  </div>
+  <div class="toolbar">
+    <div class="seg" id="lt-period-seg">
+      <button onclick="setLongTermPeriod(4)" id="btn-lt-4w">1 month</button>
+      <button onclick="setLongTermPeriod(26)" id="btn-lt-26w" class="active">6 months</button>
+      <button onclick="setLongTermPeriod(52)" id="btn-lt-52w">1 year</button>
+      <button onclick="setLongTermPeriod(104)" id="btn-lt-104w">2 years</button>
+      <button onclick="setLongTermPeriod(156)" id="btn-lt-156w">3 years</button>
+    </div>
+    <div class="side">
+      <div class="seg"><button onclick="setLtChartType('line')" id="btn-lt-line" class="active">Lines</button><button onclick="setLtChartType('scatter')" id="btn-lt-scatter">Dots</button></div>
+      <button class="quiet" onclick="exportLongTermCSV()">📥 Export CSV</button>
+    </div>
+  </div>
+  <div id="lt-tabs-container">
+    <div id="lt-tab-moisture" class="lt-pane">
+      <h4>Capacitive Sensor 1 <span class="socket">(J7)</span></h4>
+      <div class="chart" hidden><canvas id="lt-moisture-chart"></canvas></div>
+      <div id="lt-moisture-nodata" class="nodata" hidden>No moisture data for this period</div>
+      <div id="lt-sensor2-section" hidden>
+        <h4>Capacitive Sensor 2 <span class="socket">(J6)</span></h4>
+        <div class="chart"><canvas id="lt-sensor2-chart"></canvas></div>
+      </div>
+    </div>
+    <div id="lt-tab-battery" class="lt-pane" hidden>
+      <h4>Battery</h4>
+      <div class="chart" hidden><canvas id="lt-battery-chart"></canvas></div>
+      <div id="lt-battery-nodata" class="nodata" hidden>No battery data for this period</div>
+    </div>
+    <div id="lt-tab-watering" class="lt-pane" hidden>
+      <h4>Pump 1 <span class="socket">(J4)</span></h4>
+      <div class="chart" hidden><canvas id="lt-watering-chart"></canvas></div>
+      <div id="lt-watering-nodata" class="nodata" hidden>No watering events in this period</div>
+      <h4><span class="p2-name">Pump 2</span> <span class="socket">(J5)</span></h4>
+      <div class="chart" hidden><canvas id="lt-pump2-chart"></canvas></div>
+      <div id="lt-pump2-nodata" class="nodata" hidden>No <span class="p2-name">Pump 2</span> runs in this period</div>
+    </div>
+  </div>
+  <div id="longterm-loading" class="chart loading"></div>
+  <div id="longterm-error" class="panel warn note" hidden></div>
+</div>
+
+<div class="card rv">
+  <div class="toolbar"><h3>📋 Weekly History</h3><button class="quiet" onclick="exportLongTermCSV()">📥 Export CSV</button></div>
+  <div id="history-list" class="rows"></div>
+</div>
+</div>
 <script>
 // Archive mode: parse URL params (urlParams defined in api-adapter.js)
 const ARCHIVE_START = urlParams.get('start') ? parseInt(urlParams.get('start')) : null;
@@ -330,6 +235,38 @@ let pump2Chart = null;
 // Preset reference values (defaults, updated from /status calib data)
 let deviceCalib = { adc_water: 1200, adc_dry_soil: 2400, adc_air: 2800 };
 let sensor2Calib = { air: 2800, water: 1200, dry_soil: 2400 };
+
+// Her colours for the charts: kit variables read from the page's theme (one source with the page's look)
+const _css = getComputedStyle(document.documentElement);
+function kc(name, alpha) {
+  const v = _css.getPropertyValue('--k-' + name).trim();
+  if (alpha == null || !/^#[0-9a-f]{6}$/i.test(v)) return v;
+  const n = parseInt(v.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+// the chart library comes from a CDN: without it (no internet) the page still works — values, lists, logs; charts say
+// their own error (19.12: the setup below threw and stopped the whole page)
+const HAS_CHART = typeof Chart !== 'undefined';
+if (HAS_CHART) {
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;   // her Outfit in axes, legends, values
+  Chart.defaults.color = kc('c-text-secondary');
+  Chart.defaults.borderColor = kc('c-divider');
+}
+// her "grow" once (landing featBarGrow): a chart animates the first time it is drawn; a refresh, a period or a
+// Lines / Dots change redraws it without motion (it flickered every 5 min). Reduced motion: never.
+const _drawnOnce = new Set();
+const _noMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (HAS_CHART) Chart.register({ id: 'growOnce', beforeInit(c) {
+  if (_noMotion || _drawnOnce.has(c.canvas.id)) c.options.animation = false; else _drawnOnce.add(c.canvas.id);
+} });
+
+// A pump line's numbers: the server sends them (duration_sec, volume_ml, source); the message text only for old lines
+function pumpNums(e) {
+  const msg = e.message || '';
+  const num = (v, re) => { const n = v != null ? +v : parseInt((msg.match(re) || [])[1]); return Number.isFinite(n) ? n : null; };
+  const src = e.source || (/microprime/i.test(msg) ? 'microprime' : /manual/i.test(msg) ? 'manual' : 'normal');
+  return { sec: num(e.duration_sec, /(\d+)\s*s[,)]/i), ml: num(e.volume_ml, /(\d+)\s*ml/i), src };   // null = not known
+}
 
 // Gap detection for blackout/offline periods
 // If gap between data points > threshold, insert null to break the line
@@ -402,8 +339,9 @@ async function updateHeader() {
     if (s.sensor2_calib) sensor2Calib = s.sensor2_calib;
 
     const ct = document.getElementById('conn-text');
-    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = '#fff'; }
-    else { ct.textContent = 'Offline'; ct.style.color = '#999'; }
+    if (s.wifi_connected) { ct.textContent = 'Online'; ct.style.color = 'var(--conn-online)'; }
+    else { ct.textContent = 'Offline'; ct.style.color = 'var(--conn-offline)'; }
+    document.getElementById('header-conn').classList.toggle('online', !!s.wifi_connected);   // her live pulse
 
     // Header state
     const rawState = s.system_state?.state || '';
@@ -471,23 +409,20 @@ function setChartType(type) {
   renderRssiChart(filteredHealth);
 }
 
-// Tab switching
+// Tab switching: her pill tabs, instant (as hers); the long-term tab follows for the three views both have
 function showTab(name) {
-  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-  // Only remove active from short-term tab buttons (first .tab-buttons row)
-  document.querySelectorAll('.tab-buttons:not(#lt-tab-buttons) button').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + name).classList.add('active');
-  event.target.classList.add('active');
-  // Sync long-term tab with short-term (moisture/battery/watering map 1:1)
-  const ltTabMap = { moisture: 'moisture', battery: 'battery', watering: 'watering' };
-  if (ltTabMap[name]) showLtTab(ltTabMap[name], true);
+  document.querySelectorAll('.tab-pane').forEach(t => t.hidden = t.id !== 'tab-' + name);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  if (['moisture', 'battery', 'watering'].includes(name)) showLtTab(name);
+  // a chart drawn while its tab was hidden has no size: draw the shown ones again at their size
+  if (HAS_CHART) document.querySelectorAll('#tab-' + CSS.escape(name) + ' canvas').forEach(c => { const ch = Chart.getChart(c); if (ch) ch.resize(); });
   if (name === 'logs' && !trendsLogsKind) trendsLogs('critical');   // first open: Critical (survives reboot)
 }
 
 // The board's journal tab — the sources and their text come from logs_view.js (one copy with Fleet)
 let trendsLogsKind = null;
 // A plant's archive (a past period) has no live board journal
-if (IS_ARCHIVE_MODE) document.getElementById('tab-btn-logs').style.display = 'none';
+if (IS_ARCHIVE_MODE) document.getElementById('tab-btn-logs').hidden = true;
 const TRENDS_LOGS_NOTE = {
   critical: 'Persistent, survives reboot. Pulled live — the device must be online.',
   device: "The board's 15 most recent events (the board's own Trends page shows 100), lost on reboot. Pulled live — the device must be online.",
@@ -511,8 +446,8 @@ async function trendsLogsCopy(btn) {
 async function loadSensorHistory() {
   const loading = document.getElementById('moisture-loading');
   const error = document.getElementById('moisture-error');
-  loading.style.display = 'block';
-  error.style.display = 'none';
+  loading.hidden = !!loading.dataset.done;
+  error.hidden = true;
 
   try {
     const path = IS_ARCHIVE_MODE
@@ -530,12 +465,12 @@ async function loadSensorHistory() {
       filtered = sensorData.filter(d => d.timestamp * 1000 > cutoff);
     }
 
-    loading.style.display = 'none';
+    loading.hidden = true; loading.dataset.done = 1;
     renderMoistureChart(filtered);
     updateStats();
   } catch(e) {
-    loading.style.display = 'none';
-    error.style.display = 'block';
+    loading.hidden = true; loading.dataset.done = 1;
+    error.hidden = false;
     error.textContent = 'Failed to load sensor data: ' + e.message;
   }
 }
@@ -544,8 +479,8 @@ async function loadSensorHistory() {
 async function loadBatteryHistory() {
   const loading = document.getElementById('battery-loading');
   const error = document.getElementById('battery-error');
-  loading.style.display = 'block';
-  error.style.display = 'none';
+  loading.hidden = !!loading.dataset.done;
+  error.hidden = true;
 
   try {
     const path = IS_ARCHIVE_MODE
@@ -562,12 +497,12 @@ async function loadBatteryHistory() {
       filtered = batteryData.filter(d => d.timestamp * 1000 > cutoff);
     }
 
-    loading.style.display = 'none';
+    loading.hidden = true; loading.dataset.done = 1;
     renderBatteryChart(filtered);
     updateStats();
   } catch(e) {
-    loading.style.display = 'none';
-    error.style.display = 'block';
+    loading.hidden = true; loading.dataset.done = 1;
+    error.hidden = false;
     error.textContent = 'Failed to load battery data: ' + e.message;
   }
 }
@@ -583,8 +518,8 @@ async function loadPumpHistory() {
 async function loadActivity() {
   const loading = document.getElementById('activity-loading');
   const wateringLoading = document.getElementById('watering-loading');
-  loading.style.display = 'block';
-  wateringLoading.style.display = 'block';
+  loading.hidden = !!loading.dataset.done;
+  wateringLoading.hidden = !!wateringLoading.dataset.done;
 
   try {
     const path = IS_ARCHIVE_MODE
@@ -601,8 +536,8 @@ async function loadActivity() {
       filtered = activityData.filter(a => a.timestamp > cutoff);
     }
 
-    loading.style.display = 'none';
-    wateringLoading.style.display = 'none';
+    loading.hidden = true; loading.dataset.done = 1;
+    wateringLoading.hidden = true; wateringLoading.dataset.done = 1;
 
     const pumpEvents = filtered.filter(a => a.type === 'PUMP');
     const pump2Events = filtered.filter(a => a.type === 'PUMP2');
@@ -614,9 +549,9 @@ async function loadActivity() {
     renderPump2Summary(pump2Events);
     updateStats();
   } catch(e) {
-    loading.style.display = 'none';
-    wateringLoading.style.display = 'none';
-    document.getElementById('activity-list').innerHTML = '<div class="error-msg">Failed to load activity</div>';
+    loading.hidden = true; loading.dataset.done = 1;
+    wateringLoading.hidden = true; wateringLoading.dataset.done = 1;
+    document.getElementById('activity-list').innerHTML = '<div class="panel warn note">Failed to load activity</div>';
   }
 }
 
@@ -627,8 +562,8 @@ let rssiChart = null;
 async function loadSystemHealth() {
   const loading = document.getElementById('health-loading');
   const error = document.getElementById('health-error');
-  loading.style.display = 'block';
-  error.style.display = 'none';
+  loading.hidden = !!loading.dataset.done;
+  error.hidden = true;
 
   try {
     const path = IS_ARCHIVE_MODE
@@ -645,12 +580,12 @@ async function loadSystemHealth() {
       filtered = systemHealthData.filter(d => d.timestamp * 1000 > cutoff);
     }
 
-    loading.style.display = 'none';
+    loading.hidden = true; loading.dataset.done = 1;
     renderRssiChart(filtered);
     renderHealthStats(filtered);
   } catch(e) {
-    loading.style.display = 'none';
-    error.style.display = 'block';
+    loading.hidden = true; loading.dataset.done = 1;
+    error.hidden = false;
     error.textContent = 'Failed to load health data: ' + e.message;
   }
 }
@@ -663,13 +598,13 @@ function renderRssiChart(data) {
 
   const rssiPoints = data.filter(d => d.sta_rssi != null && d.sta_rssi !== 0);
   if (rssiPoints.length === 0) {
-    canvas.style.display = 'none';
-    nodata.style.display = 'block';
+    canvas.parentElement.hidden = true;
+    nodata.hidden = false;
     return;
   }
 
-  canvas.style.display = 'block';
-  nodata.style.display = 'none';
+  canvas.parentElement.hidden = false;
+  nodata.hidden = true;
 
   rssiPoints.sort((a, b) => a.timestamp - b.timestamp);
   const labels = rssiPoints.map(d => new Date(d.timestamp * 1000));
@@ -684,8 +619,8 @@ function renderRssiChart(data) {
       datasets: [{
         label: 'RSSI (dBm)',
         data: isScatter ? rssiPoints.map(d => ({ x: new Date(d.timestamp * 1000), y: d.sta_rssi })) : values,
-        borderColor: '#2196f3',
-        backgroundColor: isScatter ? '#2196f3' : 'rgba(33, 150, 243, 0.1)',
+        borderColor: kc('c-stat-humidity'),
+        backgroundColor: isScatter ? kc('c-stat-humidity') : kc('c-stat-humidity', 0.1),
         fill: !isScatter,
         tension: 0.3,
         pointRadius: isScatter ? 6 : 3,
@@ -712,14 +647,15 @@ function renderRssiChart(data) {
         },
         y: {
           type: 'linear',
-          min: -90, max: -20,
+          min: -90, max: -30,
           title: { display: true, text: 'dBm' },
           ticks: {
+            stepSize: 10,
             callback: v => {
-              if (v === -30) return '-30 (Excellent)';
-              if (v === -50) return '-50 (Good)';
-              if (v === -70) return '-70 (Fair)';
-              if (v === -80) return '-80 (Weak)';
+              if (v === -50) return '-50 Excellent';
+              if (v === -60) return '-60 Good';
+              if (v === -70) return '-70 Fair';
+              if (v === -80) return '-80 Weak';
               return v;
             }
           }
@@ -742,7 +678,7 @@ function renderHealthStats(data) {
   const wifiDisconnects = wifiCounts.length >= 2 ? Math.max(...wifiCounts) - Math.min(...wifiCounts) : 0;
   const wifiEl = document.getElementById('stat-wifi-disconnects');
   wifiEl.textContent = wifiDisconnects;
-  if (wifiDisconnects > 10) { wifiEl.style.color = '#b00'; } else if (wifiDisconnects > 3) { wifiEl.style.color = '#f57c00'; }
+  wifiEl.classList.toggle('v-bad', wifiDisconnects > 10); wifiEl.classList.toggle('v-warn', wifiDisconnects > 3 && wifiDisconnects <= 10);
 
   // Restarts: same logic
   const rebootCounts = data.map(d => d.reboot_count).filter(v => v != null);
@@ -754,7 +690,7 @@ function renderHealthStats(data) {
   const crashes = crashCounts.length >= 2 ? Math.max(...crashCounts) - Math.min(...crashCounts) : 0;
   const crashEl = document.getElementById('stat-crashes');
   crashEl.textContent = crashes;
-  if (crashes > 0) { crashEl.style.color = '#b00'; }
+  crashEl.classList.toggle('v-bad', crashes > 0);
 
   // Warnings list
   const warnings = data.filter(d => d.warning_active && d.warning_msg);
@@ -762,7 +698,7 @@ function renderHealthStats(data) {
   if (warnings.length > 0) {
     const uniqueWarnings = [...new Set(warnings.map(d => canonBoardText(d.warning_msg)))];   // old boards / history in today's names
     warningsEl.innerHTML = uniqueWarnings.map(w =>
-      `<div style="padding:8px;background:#fff3cd;border-radius:8px;border:1px solid #ffc107;margin-bottom:8px;font-size:13px;color:#856404">⚠️ ${escapeHtml(w)}</div>`
+      `<div class="panel warn note">⚠️ ${escapeHtml(w)}</div>`
     ).join('');
   } else {
     warningsEl.innerHTML = '';
@@ -772,11 +708,6 @@ function renderHealthStats(data) {
   const bootEvents = data.filter(d => d.boot_type).sort((a, b) => b.timestamp - a.timestamp);
   const powerEl = document.getElementById('power-events');
   if (bootEvents.length > 0) {
-    const icons = {
-      'BROWNOUT_BOOT': '🔴', 'CRASH_BOOT': '🔴', 'LOW_POWER_WAKE': '🟡',
-      'POWER_ON': '🟢', 'REBOOT': '🟢', 'OTA_BOOT': '🔵',
-      'DEEPSLEEP': '⚪', 'SYSTEM_BOOT': '⚪'
-    };
     const labels = {
       'BROWNOUT_BOOT': 'Brownout (power drop)',
       'CRASH_BOOT': 'Crash (software error)',
@@ -788,21 +719,20 @@ function renderHealthStats(data) {
       'SYSTEM_BOOT': 'System boot'
     };
     powerEl.innerHTML = bootEvents.map(e => {
-      const icon = icons[e.boot_type] || '⚪';
       const label = escapeHtml(labels[e.boot_type] || e.boot_type);
       const time = new Date(e.timestamp * 1000).toLocaleString();
-      const reason = e.reset_reason ? ` <span class="muted">(${escapeHtml(e.reset_reason)})</span>` : '';
+      const reason = e.reset_reason ? `<span class="sub">${escapeHtml(e.reset_reason)}</span>` : '';
       const isBad = e.boot_type === 'BROWNOUT_BOOT' || e.boot_type === 'CRASH_BOOT';
-      return `<div style="padding:6px 10px;margin-bottom:4px;border-radius:6px;font-size:13px;${isBad ? 'background:#ffebee;color:#c62828' : 'background:#f5f5f5;color:#333'}">${icon} <span class="mono" style="font-size:12px">${time}</span> — ${label}${reason}</div>`;
+      return `<div class="row-item${isBad ? ' bad' : ''}"><div class="what"><i class="dot${isBad ? ' bad' : e.boot_type === 'LOW_POWER_WAKE' ? ' warn' : ''}"></i><div>${label}${reason}</div></div><div class="when">${time}</div></div>`;
     }).join('');
 
     // Summary: count brownouts
     const brownouts = bootEvents.filter(e => e.boot_type === 'BROWNOUT_BOOT').length;
     if (brownouts > 0) {
-      powerEl.innerHTML = `<div style="padding:8px;background:#ffebee;border-radius:8px;border:1px solid #ef9a9a;margin-bottom:8px;font-size:13px;color:#c62828">⚡ ${brownouts} brownout(s) — unstable power supply detected</div>` + powerEl.innerHTML;
+      powerEl.innerHTML = `<div class="panel warn note">⚡ ${brownouts} brownout${brownouts === 1 ? '' : 's'} — unstable power supply</div>` + powerEl.innerHTML;
     }
   } else {
-    powerEl.innerHTML = '<span class="muted">No boot events in this period</span>';
+    powerEl.innerHTML = '<div class="nodata">No power events in this period</div>';
   }
 }
 
@@ -817,14 +747,14 @@ function renderMoistureChart(data) {
   }
 
   if (data.length === 0) {
-    canvas.style.display = 'none';
-    nodata.style.display = 'block';
+    canvas.parentElement.hidden = true;
+    nodata.hidden = false;
     return;
   }
 
   // Show canvas, hide nodata message
-  canvas.style.display = 'block';
-  nodata.style.display = 'none';
+  canvas.parentElement.hidden = false;
+  nodata.hidden = true;
 
   const ctx = canvas.getContext('2d');
 
@@ -909,8 +839,8 @@ function renderMoistureChart(data) {
         {
           label: 'Moisture %',
           data: isScatter ? data.map(d => ({ x: new Date(d.timestamp * 1000), y: d.moisture_percent })) : values,
-          borderColor: '#1976d2',
-          backgroundColor: isScatter ? '#1976d2' : 'rgba(25, 118, 210, 0.1)',
+          borderColor: kc('c-stat-water'),
+          backgroundColor: isScatter ? kc('c-stat-water') : kc('c-stat-water', 0.1),
           fill: !isScatter,
           tension: 0.3,
           pointRadius: isScatter ? 6 : 3,
@@ -920,7 +850,7 @@ function renderMoistureChart(data) {
         {
           label: 'ADC',
           data: isScatter ? data.map(d => ({ x: new Date(d.timestamp * 1000), y: d.adc_raw })) : insertGapsForTimeSeries(data, d => d.adc_raw).values,
-          borderColor: '#ff9800',
+          borderColor: kc('c-gold'),
           borderDash: [5, 5],
           fill: false,
           tension: 0.3,
@@ -937,7 +867,7 @@ function renderMoistureChart(data) {
   // === Chart 2: Capacitive Sensor 2 (J6) - only if data exists ===
   const sensor2Card = document.getElementById('sensor2-chart-card');
   if (hasSensor2) {
-    sensor2Card.style.display = 'block';
+    sensor2Card.hidden = false;
     const ctx2 = document.getElementById('sensor2-chart').getContext('2d');
 
     // Destroy existing chart if any
@@ -974,8 +904,8 @@ function renderMoistureChart(data) {
           {
             label: 'Moisture %',
             data: isScatter ? data.map(d => ({ x: new Date(d.timestamp * 1000), y: d.sensor2_percent })) : sensor2PctWithGaps.values,
-            borderColor: '#4caf50',
-            backgroundColor: isScatter ? '#4caf50' : 'rgba(76, 175, 80, 0.1)',
+            borderColor: kc('c-accent'),
+            backgroundColor: isScatter ? kc('c-accent') : kc('c-accent', 0.1),
             fill: !isScatter,
             tension: 0.3,
             pointRadius: isScatter ? 6 : 3,
@@ -985,7 +915,7 @@ function renderMoistureChart(data) {
           {
             label: 'ADC',
             data: isScatter ? data.map(d => ({ x: new Date(d.timestamp * 1000), y: d.sensor2_adc })) : sensor2AdcWithGaps.values,
-            borderColor: '#e91e63',
+            borderColor: kc('c-stat-temp'),
             borderDash: [5, 5],
             fill: false,
             tension: 0.3,
@@ -1022,7 +952,7 @@ function renderMoistureChart(data) {
       }
     });
   } else {
-    sensor2Card.style.display = 'none';
+    sensor2Card.hidden = true;
   }
 }
 
@@ -1040,14 +970,14 @@ function renderBatteryChart(data) {
   const withBattery = data.filter(d => d.percent !== null);
 
   if (withBattery.length === 0) {
-    canvas.style.display = 'none';
-    nodata.style.display = 'block';
+    canvas.parentElement.hidden = true;
+    nodata.hidden = false;
     return;
   }
 
   // Show canvas, hide nodata message
-  canvas.style.display = 'block';
-  nodata.style.display = 'none';
+  canvas.parentElement.hidden = false;
+  nodata.hidden = true;
 
   const ctx = canvas.getContext('2d');
 
@@ -1104,8 +1034,8 @@ function renderBatteryChart(data) {
         {
           label: 'Battery %',
           data: isScatter ? withBattery.map(d => ({ x: new Date(d.timestamp * 1000), y: d.percent })) : percentValues,
-          borderColor: '#4caf50',
-          backgroundColor: isScatter ? '#4caf50' : 'rgba(76, 175, 80, 0.1)',
+          borderColor: kc('c-accent'),
+          backgroundColor: isScatter ? kc('c-accent') : kc('c-accent', 0.1),
           fill: !isScatter,
           tension: isScatter ? 0 : 0.3,
           pointRadius: isScatter ? 4 : 2,
@@ -1115,7 +1045,7 @@ function renderBatteryChart(data) {
         {
           label: 'Voltage V',
           data: isScatter ? withBattery.map((d, i) => ({ x: new Date(d.timestamp * 1000), y: voltageToPercent(d.voltage) })) : voltageAsPercent,
-          borderColor: '#ff9800',
+          borderColor: kc('c-gold'),
           borderDash: isScatter ? [] : [5, 5],
           fill: false,
           tension: isScatter ? 0 : 0.3,
@@ -1215,28 +1145,19 @@ function renderPumpChart(events) {
   );
 
   if (pumpEvents.length === 0) {
-    canvas.style.display = 'none';
-    nodata.style.display = 'block';
+    canvas.parentElement.hidden = true;
+    nodata.hidden = false;
     return;
   }
 
-  canvas.style.display = 'block';
-  nodata.style.display = 'none';
+  canvas.parentElement.hidden = false;
+  nodata.hidden = true;
 
   // Parse pump events for chart data (prefer structured fields, fallback to regex)
   const chartData = pumpEvents.map(e => {
-    let duration = e.duration_sec;
-    let volume = e.volume_ml;
+    const n = pumpNums(e);
+    const duration = n.sec || 0, volume = n.ml || 0;
     let type = e.source || 'normal';
-
-    // Fallback: parse from message text (for old data without structured fields)
-    if (duration == null || volume == null) {
-      const msg = e.message || '';
-      const secMatch = msg.match(/(\d+)\s*s[,\)]/i);
-      const volMatch = msg.match(/(\d+)\s*ml/i);
-      duration = duration ?? (secMatch ? parseInt(secMatch[1]) : 0);
-      volume = volume ?? (volMatch ? parseInt(volMatch[1]) : 0);
-    }
     if (type === 'normal' || !type) {
       const msgLower = (e.message || '').toLowerCase();
       if (msgLower.includes('microprime')) type = 'microprime';
@@ -1284,15 +1205,15 @@ function renderPumpChart(events) {
 
     // Color by source type
     if (current.type === 'microprime') {
-      colors.push('#90caf9'); // Light blue for microprime (maintenance)
+      colors.push(kc('c-faint')); // Light blue for microprime (maintenance)
     } else if (current.type === 'manual') {
-      colors.push('#ff9800'); // Orange for manual
+      colors.push(kc('c-gold')); // Orange for manual
     } else if (current.type === 'timer') {
-      colors.push('#4caf50'); // Green for timer
+      colors.push(kc('c-accent')); // Green for timer
     } else if (current.type === 'sensor') {
-      colors.push('#2196f3'); // Blue for sensor auto
+      colors.push(kc('c-stat-humidity')); // Blue for sensor auto
     } else {
-      colors.push('#4caf50'); // Green default
+      colors.push(kc('c-accent')); // Green default
     }
   }
 
@@ -1324,8 +1245,8 @@ function renderPumpChart(events) {
       datasets: [{
         label: 'Pump activity',
         data: points,
-        backgroundColor: '#4caf50',
-        borderColor: '#4caf50',
+        backgroundColor: kc('c-accent'),
+        borderColor: kc('c-accent'),
         pointRadius: 6,
         pointHoverRadius: 8,
         showLine: false
@@ -1367,7 +1288,7 @@ function renderPumpChart(events) {
           position: 'left',
           min: 0,
           title: { display: true, text: 'ml' },
-          grid: { color: 'rgba(0,0,0,0.05)' }
+          grid: { color: kc('c-divider') }
         }
       }
     }
@@ -1383,23 +1304,21 @@ function renderWateringSummary(events) {
   const startEvents = events.filter(e => e.message && e.message.toLowerCase().includes('start'));
 
   if (startEvents.length === 0) {
-    nodata.style.display = 'block';
-    summary.style.display = 'none';
+    nodata.hidden = false;
+    summary.hidden = true;
     return;
   }
 
-  nodata.style.display = 'none';
-  summary.style.display = 'grid';
+  nodata.hidden = true;
+  summary.hidden = false;
 
   // Calculate totals
   let totalMl = 0;
   let totalSec = 0;
 
   for (const e of startEvents) {
-    const volMatch = e.message.match(/(\d+)\s*ml/i);
-    const secMatch = e.message.match(/(\d+)\s*s[,\)]/i);
-    if (volMatch) totalMl += parseInt(volMatch[1]);
-    if (secMatch) totalSec += parseInt(secMatch[1]);
+    const n = pumpNums(e);
+    totalMl += n.ml || 0; totalSec += n.sec || 0;
   }
 
   document.getElementById('watering-count').textContent = startEvents.length;
@@ -1419,25 +1338,17 @@ function renderPump2Chart(events) {
   );
 
   if (pump2Events.length === 0) {
-    canvas.style.display = 'none';
-    nodata.style.display = 'block';
+    canvas.parentElement.hidden = true;
+    nodata.hidden = false;
     return;
   }
 
-  canvas.style.display = 'block';
-  nodata.style.display = 'none';
+  canvas.parentElement.hidden = false;
+  nodata.hidden = true;
 
   const chartData = pump2Events.map(e => {
-    let duration = e.duration_sec;
-    let volume = e.volume_ml;
-    if (duration == null || volume == null) {
-      const msg = e.message || '';
-      const secMatch = msg.match(/(\d+)\s*s[,\)]/i);
-      const volMatch = msg.match(/(\d+)\s*ml/i);
-      duration = duration ?? (secMatch ? parseInt(secMatch[1]) : 0);
-      volume = volume ?? (volMatch ? parseInt(volMatch[1]) : 0);
-    }
-    return { timestamp: e.timestamp, duration: duration || 0, volume: volume || 0, deviceType: j5DisplayName(e.device_type || J5T) };
+    const n = pumpNums(e);
+    return { timestamp: e.timestamp, duration: n.sec || 0, volume: n.ml || 0, deviceType: j5DisplayName(e.device_type || J5T) };
   });
 
   chartData.sort((a, b) => a.timestamp - b.timestamp);
@@ -1458,8 +1369,8 @@ function renderPump2Chart(events) {
       datasets: [{
         label: j5DisplayName(J5T) + ' activity',
         data: points,
-        backgroundColor: '#f57c00',
-        borderColor: '#f57c00',
+        backgroundColor: kc('c-gold-dark'),
+        borderColor: kc('c-gold-dark'),
         pointRadius: 6,
         pointHoverRadius: 8,
         showLine: false
@@ -1489,7 +1400,7 @@ function renderPump2Chart(events) {
           ticks: { autoSkip: true, maxTicksLimit: 8 },
           grid: { display: false }
         },
-        y: { type: 'linear', position: 'left', min: 0, title: { display: true, text: 'ml' }, grid: { color: 'rgba(0,0,0,0.05)' } }
+        y: { type: 'linear', position: 'left', min: 0, title: { display: true, text: 'ml' }, grid: { color: kc('c-divider') } }
       }
     }
   });
@@ -1500,11 +1411,9 @@ function renderPump2Summary(events) {
   const startEvents = events.filter(e => e.message && e.message.toLowerCase().includes('start'));
   let totalMl = 0, totalSec = 0;
   for (const e of startEvents) {
-    let vol = e.volume_ml, sec = e.duration_sec;
-    if (vol == null) { const m = e.message.match(/(\d+)\s*ml/i); vol = m ? parseInt(m[1]) : 0; }
-    if (sec == null) { const m = e.message.match(/(\d+)\s*s[,\)]/i); sec = m ? parseInt(m[1]) : 0; }
-    totalMl += vol || 0;
-    totalSec += sec || 0;
+    const n = pumpNums(e);
+    totalMl += n.ml || 0;
+    totalSec += n.sec || 0;
   }
   document.getElementById('pump2-count').textContent = startEvents.length;
   document.getElementById('pump2-total-ml').textContent = totalMl > 0 ? totalMl + 'ml' : '—';
@@ -1526,40 +1435,17 @@ function renderWateringList(events) {
   // Sort by timestamp DESC (newest first)
   startEvents.sort((a, b) => b.timestamp - a.timestamp);
 
+  const kinds = { microprime: ['Flush', 'faint'], manual: ['Manual', 'warn'], timer: ['Timer', 'sensor'], sensor: ['Sensor', 'pump'] };
   let html = '';
   for (const e of startEvents) {
     const date = new Date(e.timestamp * 1000);
-    const timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    const dateStr = date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
-
-    // Parse duration and volume from message
-    const msg = e.message || '';
-    const secMatch = msg.match(/(\d+)\s*s[,\)]/i);
-    const volMatch = msg.match(/(\d+)\s*ml/i);
-    const duration = secMatch ? secMatch[1] + 's' : '—';
-    const volume = volMatch ? volMatch[1] + 'ml' : '—';
-
-    // Determine type
-    const msgLower = msg.toLowerCase();
-    let type = 'Normal';
-    let typeColor = '#4caf50';
-    let icon = '💧';
-    if (msgLower.includes('microprime')) { type = 'Microprime'; typeColor = '#2196f3'; icon = '💦'; }
-    else if (msgLower.includes('manual')) { type = 'Manual'; typeColor = '#ff9800'; icon = '✋'; }
-
-    html += `<div class="event-row event-pump" style="border-left-color:${typeColor}">
-      <div style="display:flex;align-items:center;gap:8px">
-        <span style="font-size:18px">${icon}</span>
-        <div>
-          <div style="font-weight:500">${type}</div>
-          <div class="muted" style="font-size:12px">${duration} · ${volume}</div>
-        </div>
-      </div>
-      <div style="text-align:right">
-        <div style="font-weight:500">${timeStr}</div>
-        <div class="muted" style="font-size:12px">${dateStr}</div>
-      </div>
-    </div>`;
+    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const dateStr = date.toLocaleDateString([], { day: '2-digit', month: 'short' });
+    // the numbers the server sends (duration_sec, volume_ml); the message is only a fallback for old lines
+    const { sec, ml, src: s0 } = pumpNums(e);
+    const src = s0 === 'normal' ? 'sensor' : s0;
+    const [kind, tone] = kinds[src] || ['Watering', 'pump'];
+    html += `<div class="row-item"><div class="what"><i class="dot ${tone}"></i><div>${kind}<span class="sub">${sec != null ? escapeHtml(sec) + ' s' : '—'} · ${ml != null ? escapeHtml(ml) + ' ml' : '—'}</span></div></div><div class="when">${timeStr}<span class="sub">${dateStr}</span></div></div>`;
   }
   container.innerHTML = html;
 }
@@ -1569,23 +1455,18 @@ function renderActivityList(events) {
   const container = document.getElementById('activity-list');
 
   if (events.length === 0) {
-    container.innerHTML = '<div class="muted">No activity in this period</div>';
+    container.innerHTML = '<div class="nodata">No activity in this period</div>';
     return;
   }
 
   let html = '';
   // Limit to 50 most recent
   const recent = events.slice(0, 50);
-
+  const tones = { PUMP: 'pump', PUMP2: 'pump', SENSOR: 'sensor', BATTERY: 'battery' };
   for (const e of recent) {
     const time = new Date(e.timestamp * 1000).toLocaleString();
-    const typeClass = e.type === 'PUMP' ? 'event-pump' :
-                      e.type === 'SENSOR' ? 'event-sensor' :
-                      e.type === 'BATTERY' ? 'event-battery' : 'event-system';
-    html += `<div class="event-row ${typeClass}">
-      <div>${escapeHtml(e.message || e.type)}</div>
-      <div class="muted">${time}</div>
-    </div>`;
+    const tone = e.level === 'ERROR' ? 'bad' : e.level === 'WARN' ? 'warn' : (tones[e.type] || '');
+    html += `<div class="row-item"><div class="what"><i class="dot ${tone}"></i><div>${escapeHtml(e.message || e.type)}</div></div><div class="when">${time}</div></div>`;
   }
   container.innerHTML = html;
 }
@@ -1601,10 +1482,7 @@ function updateStats() {
 
   // Estimate volume (parse from message or count * avg)
   let totalVolume = 0;
-  for (const e of pumpEvents) {
-    const match = e.message.match(/(\d+)ml/);
-    if (match) totalVolume += parseInt(match[1]);
-  }
+  for (const e of pumpEvents) totalVolume += pumpNums(e).ml || 0;
   document.getElementById('stat-volume').textContent = totalVolume > 0 ? totalVolume : '—';
 
   // Average moisture
@@ -1628,6 +1506,7 @@ function updateStats() {
 
 // Export CSV
 function exportCSV() {
+  if (!sensorData.length && !batteryData.length && !activityData.length) { showToast('No data to export for this period', 'info'); return; }
   let csv = 'timestamp,type,moisture_j7_pct,moisture_j6_pct,adc_j7,adc_j6,battery_percent,battery_voltage,charging,boot_type,reset_reason,message\n';
 
   // Add sensor data
@@ -1663,19 +1542,20 @@ function exportCSV() {
   URL.revokeObjectURL(url);
 }
 
-// Refresh all data
-async function refreshAll() {
-  // Load pump data first (needed for chart annotations)
-  await loadPumpHistory();
-
-  // Then load all other data in parallel
-  await Promise.all([
-    loadSensorHistory(),
-    loadBatteryHistory(),
-    loadActivity(),
-    loadSystemHealth()
-  ]);
-  applyLevelMarkers();
+// Refresh all data — one refresh at a time: a second call while one runs (the 5-min timer, the return to the tab, a
+// period change) runs once more after it, so an older answer never paints over a newer one (as Online, 18.12)
+let _refreshRun = null, _refreshAgain = false;
+function refreshAll() {
+  if (_refreshRun) { _refreshAgain = true; return _refreshRun; }
+  _refreshRun = (async () => {
+    do {
+      _refreshAgain = false;
+      await loadPumpHistory();
+      await Promise.all([loadSensorHistory(), loadBatteryHistory(), loadActivity(), loadSystemHealth()]);
+      applyLevelMarkers();
+    } while (_refreshAgain);
+  })().finally(() => { _refreshRun = null; });
+  return _refreshRun;
 }
 
 // Level switch (J8) markers on the moisture chart: a vertical line where the tank ran out (red) or got
@@ -1694,9 +1574,9 @@ function applyLevelMarkers() {
     const empty = l.liquid === 0;
     marks['lvl' + l.last_change_ts] = {
       type: 'line', xMin: new Date(l.last_change_ts * 1000), xMax: new Date(l.last_change_ts * 1000),
-      borderColor: empty ? '#c62828' : '#2e7d32', borderWidth: 2, borderDash: [4, 4],
+      borderColor: empty ? kc('c-destructive') : kc('c-accent'), borderWidth: 2, borderDash: [4, 4],
       label: { display: true, content: empty ? 'No water' : 'Water back', position: 'start',
-               backgroundColor: empty ? '#c62828' : '#2e7d32', color: '#fff', font: { size: 10 } }
+               backgroundColor: empty ? kc('c-destructive') : kc('c-accent'), color: kc('ob-on-primary'), font: { size: 10 } }
     };
   });
   if (!Object.keys(marks).length) return;
@@ -1717,8 +1597,8 @@ async function loadLongTermData() {
   const loading = document.getElementById('longterm-loading');
   const error = document.getElementById('longterm-error');
 
-  loading.style.display = 'block';
-  error.style.display = 'none';
+  loading.hidden = !!loading.dataset.done;
+  error.hidden = true;
 
   try {
     // Extract short device ID (A1B2C3) from DEVICE_ID (Polivalka-A1B2C3 or A1B2C3)
@@ -1728,7 +1608,7 @@ async function loadLongTermData() {
     const response = await fetch(url, { cache: 'no-store' });
     if (!response.ok) {
       if (response.status === 404) {
-        loading.style.display = 'none';
+        loading.hidden = true; loading.dataset.done = 1;
         longTermData = [];
         renderLtWithRaw([]);
         renderHistoryList([]);
@@ -1740,7 +1620,7 @@ async function loadLongTermData() {
     const data = await response.json();
     longTermData = data.summaries || [];
 
-    loading.style.display = 'none';
+    loading.hidden = true; loading.dataset.done = 1;
 
     // Filter and render based on selected period
     const filtered = filterLongTermData(longTermPeriod);
@@ -1748,8 +1628,8 @@ async function loadLongTermData() {
     renderHistoryList(longTermData); // History shows all data
 
   } catch(e) {
-    loading.style.display = 'none';
-    error.style.display = 'block';
+    loading.hidden = true; loading.dataset.done = 1;
+    error.hidden = false;
     error.textContent = 'Failed to load long-term data: ' + e.message;
     console.error('Long-term data error:', e);
   }
@@ -1802,12 +1682,7 @@ function filterLongTermData(weeks) {
 function setLongTermPeriod(weeks) {
   longTermPeriod = weeks;
   // Find period-selector inside long-term card (not the short-term one)
-  const ltCard = document.querySelector('.card[style*="border-top:3px"]');
-  if (ltCard) {
-    ltCard.querySelectorAll('.period-selector button').forEach(b => b.classList.remove('active'));
-  }
-  const btn = document.getElementById('btn-lt-' + weeks + 'w');
-  if (btn) btn.classList.add('active');
+  document.querySelectorAll('#lt-period-seg button').forEach(b => b.classList.toggle('active', b.id === 'btn-lt-' + weeks + 'w'));
 
   const labels = { 4: '1 month', 26: '6 months', 52: '1 year', 104: '2 years', 156: '3 years' };
   document.getElementById('longterm-period-label').textContent = labels[weeks] || weeks + ' weeks';
@@ -1884,13 +1759,8 @@ function buildLtTimeSeries(weeks) {
   const pumpFromActivity = activityData
     .filter(a => a.type === 'PUMP' && a.message && a.message.toLowerCase().includes('start'))
     .map(e => {
-      const msg = e.message || '';
-      const sec = msg.match(/(\d+)\s*s[,)]/i);
-      const vol = msg.match(/(\d+)\s*ml/i);
-      const msgLower = msg.toLowerCase();
-      return { timestamp: e.timestamp, volume: vol ? parseInt(vol[1]) : 0,
-               duration: sec ? parseInt(sec[1]) : 0,
-               type: msgLower.includes('microprime') ? 'microprime' : msgLower.includes('manual') ? 'manual' : 'normal' };
+      const n = pumpNums(e);   // the server's numbers (19.12: the long-term current week read them from the text)
+      return { timestamp: e.timestamp, volume: n.ml || 0, duration: n.sec || 0, type: n.src === 'sensor' || n.src === 'timer' ? 'normal' : n.src };
     });
   pump.push(...pumpFromActivity);
 
@@ -1931,7 +1801,7 @@ function buildWeekAnnotations(weeks) {
       type: 'line',
       xMin: boundaries[i],
       xMax: boundaries[i],
-      borderColor: 'rgba(0,0,0,0.08)',
+      borderColor: kc('c-divider'),
       borderWidth: 1,
       borderDash: [4, 4]
     };
@@ -1954,22 +1824,9 @@ function renderLtTabChart(name) {
 }
 
 // Long-term tab switching
-function showLtTab(name, fromSync) {
-  // Hide all long-term tabs
-  document.querySelectorAll('.lt-tab-content').forEach(t => t.style.display = 'none');
-  // Remove active from all buttons
-  document.querySelectorAll('#lt-tab-buttons button').forEach(b => b.classList.remove('active'));
-  // Show selected tab
-  document.getElementById('lt-tab-' + name).style.display = 'block';
-  // Mark button as active (find by tab name if called from sync)
-  if (fromSync) {
-    const buttons = document.querySelectorAll('#lt-tab-buttons button');
-    const tabNames = ['moisture', 'battery', 'watering'];
-    const idx = tabNames.indexOf(name);
-    if (idx >= 0 && buttons[idx]) buttons[idx].classList.add('active');
-  } else {
-    event.target.classList.add('active');
-  }
+function showLtTab(name) {
+  document.querySelectorAll('.lt-pane').forEach(t => t.hidden = t.id !== 'lt-tab-' + name);
+  document.querySelectorAll('#lt-tab-buttons button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   // Render chart now that tab is visible (lazy rendering — avoids 0x0 canvas)
   requestAnimationFrame(() => renderLtTabChart(name));
 }
@@ -1985,13 +1842,13 @@ function renderLtMoistureChart(weeks) {
   const data = ts.sensor;
 
   if (data.length === 0) {
-    canvas.style.display = 'none';
-    nodata.style.display = 'block';
+    canvas.parentElement.hidden = true;
+    nodata.hidden = false;
     return;
   }
 
-  canvas.style.display = 'block';
-  nodata.style.display = 'none';
+  canvas.parentElement.hidden = false;
+  nodata.hidden = true;
 
   const moistureWithGaps = insertGapsForTimeSeries(data, d => d.moisture_percent);
   const adcWithGaps = insertGapsForTimeSeries(data, d => d.adc_raw);
@@ -2019,8 +1876,8 @@ function renderLtMoistureChart(weeks) {
         {
           label: 'Moisture %',
           data: isScatter ? data.map(d => ({ x: new Date(d.timestamp * 1000), y: d.moisture_percent })) : moistureWithGaps.values,
-          borderColor: '#1976d2',
-          backgroundColor: isScatter ? '#1976d2' : 'rgba(25, 118, 210, 0.1)',
+          borderColor: kc('c-stat-water'),
+          backgroundColor: isScatter ? kc('c-stat-water') : kc('c-stat-water', 0.1),
           fill: !isScatter,
           tension: 0.3,
           pointRadius: isScatter ? 6 : 3,
@@ -2030,7 +1887,7 @@ function renderLtMoistureChart(weeks) {
         {
           label: 'ADC',
           data: isScatter ? data.map(d => ({ x: new Date(d.timestamp * 1000), y: d.adc_raw })) : adcWithGaps.values,
-          borderColor: '#ff9800',
+          borderColor: kc('c-gold'),
           borderDash: [5, 5],
           fill: false,
           tension: 0.3,
@@ -2090,11 +1947,11 @@ function renderLtSensor2Chart(weeks) {
   const hasSensor2 = data.some(d => d.sensor2_percent != null);
 
   if (!hasSensor2) {
-    section.style.display = 'none';
+    section.hidden = true;
     return;
   }
 
-  section.style.display = 'block';
+  section.hidden = false;
 
   const s2PctWithGaps = insertGapsForTimeSeries(data, d => d.sensor2_percent);
   const s2AdcWithGaps = insertGapsForTimeSeries(data, d => d.sensor2_adc);
@@ -2125,8 +1982,8 @@ function renderLtSensor2Chart(weeks) {
         {
           label: 'Moisture %',
           data: isScatter ? data.filter(d => d.sensor2_percent != null).map(d => ({ x: new Date(d.timestamp * 1000), y: d.sensor2_percent })) : s2PctWithGaps.values,
-          borderColor: '#4caf50',
-          backgroundColor: isScatter ? '#4caf50' : 'rgba(76, 175, 80, 0.1)',
+          borderColor: kc('c-accent'),
+          backgroundColor: isScatter ? kc('c-accent') : kc('c-accent', 0.1),
           fill: !isScatter,
           tension: 0.3,
           pointRadius: isScatter ? 6 : 3,
@@ -2136,7 +1993,7 @@ function renderLtSensor2Chart(weeks) {
         {
           label: 'ADC',
           data: isScatter ? data.filter(d => d.sensor2_adc != null).map(d => ({ x: new Date(d.timestamp * 1000), y: d.sensor2_adc })) : s2AdcWithGaps.values,
-          borderColor: '#e91e63',
+          borderColor: kc('c-stat-temp'),
           borderDash: [5, 5],
           fill: false,
           tension: 0.3,
@@ -2190,13 +2047,13 @@ function renderLtBatteryChart(weeks) {
   const data = ts.battery.filter(d => d.percent != null);
 
   if (data.length === 0) {
-    canvas.style.display = 'none';
-    nodata.style.display = 'block';
+    canvas.parentElement.hidden = true;
+    nodata.hidden = false;
     return;
   }
 
-  canvas.style.display = 'block';
-  nodata.style.display = 'none';
+  canvas.parentElement.hidden = false;
+  nodata.hidden = true;
 
   // Li-Po discharge curve (same as short-term)
   function voltageToPercent(voltage) {
@@ -2246,8 +2103,8 @@ function renderLtBatteryChart(weeks) {
         {
           label: 'Battery %',
           data: isScatter ? data.map(d => ({ x: new Date(d.timestamp * 1000), y: d.percent })) : batteryWithGaps.values,
-          borderColor: '#4caf50',
-          backgroundColor: isScatter ? '#4caf50' : 'rgba(76, 175, 80, 0.1)',
+          borderColor: kc('c-accent'),
+          backgroundColor: isScatter ? kc('c-accent') : kc('c-accent', 0.1),
           fill: !isScatter,
           tension: 0.3,
           pointRadius: isScatter ? 6 : 3,
@@ -2257,7 +2114,7 @@ function renderLtBatteryChart(weeks) {
         {
           label: 'Voltage V',
           data: isScatter ? data.map(d => ({ x: new Date(d.timestamp * 1000), y: voltageToPercent(d.voltage) })) : voltageWithGaps.values,
-          borderColor: '#ff9800',
+          borderColor: kc('c-gold'),
           borderDash: [5, 5],
           fill: false,
           tension: 0.3,
@@ -2334,13 +2191,13 @@ function renderLtWateringChart(weeks) {
   const data = ts.pump;
 
   if (data.length === 0) {
-    canvas.style.display = 'none';
-    nodata.style.display = 'block';
+    canvas.parentElement.hidden = true;
+    nodata.hidden = false;
     return;
   }
 
-  canvas.style.display = 'block';
-  nodata.style.display = 'none';
+  canvas.parentElement.hidden = false;
+  nodata.hidden = true;
 
   const typeLabels = {
     microprime: 'Maintenance flush',
@@ -2365,8 +2222,8 @@ function renderLtWateringChart(weeks) {
       datasets: [{
         label: 'Pump activity',
         data: points,
-        backgroundColor: '#4caf50',
-        borderColor: '#4caf50',
+        backgroundColor: kc('c-accent'),
+        borderColor: kc('c-accent'),
         pointRadius: 5,
         pointHoverRadius: 7,
         showLine: false
@@ -2398,7 +2255,7 @@ function renderLtWateringChart(weeks) {
           ticks: { autoSkip: true, maxTicksLimit: 12 },
           grid: { display: false }
         },
-        y: { type: 'linear', position: 'left', min: 0, title: { display: true, text: 'ml' }, grid: { color: 'rgba(0,0,0,0.05)' } }
+        y: { type: 'linear', position: 'left', min: 0, title: { display: true, text: 'ml' }, grid: { color: kc('c-divider') } }
       }
     }
   });
@@ -2417,10 +2274,8 @@ function buildLtPump2Series(weeks) {
   const fromActivity = activityData
     .filter(a => a.type === 'PUMP2' && a.message && a.message.toLowerCase().includes('start'))
     .map(e => {
-      let vol = e.volume_ml, sec = e.duration_sec;
-      if (vol == null) { const m = (e.message || '').match(/(\d+)\s*ml/i); vol = m ? parseInt(m[1]) : 0; }
-      if (sec == null) { const m = (e.message || '').match(/(\d+)\s*s[,)]/i); sec = m ? parseInt(m[1]) : 0; }
-      return { timestamp: e.timestamp, volume: vol || 0, duration: sec || 0, deviceType: j5DisplayName(e.device_type || J5T) };
+      const n = pumpNums(e);
+      return { timestamp: e.timestamp, volume: n.ml || 0, duration: n.sec || 0, deviceType: j5DisplayName(e.device_type || J5T) };
     });
   pump2.push(...fromActivity);
   const seen = new Set();
@@ -2434,13 +2289,13 @@ function renderLtPump2Chart(weeks) {
   const nodata = document.getElementById('lt-pump2-nodata');
   if (ltPump2Chart) { ltPump2Chart.destroy(); ltPump2Chart = null; }
   const data = buildLtPump2Series(weeks);
-  if (data.length === 0) { canvas.style.display = 'none'; nodata.style.display = 'block'; return; }
-  canvas.style.display = 'block'; nodata.style.display = 'none';
+  if (data.length === 0) { canvas.parentElement.hidden = true; nodata.hidden = false; return; }
+  canvas.parentElement.hidden = false; nodata.hidden = true;
   const points = data.map(d => ({ x: d.timestamp * 1000, y: d.volume || 0, duration: d.duration || 0, typeLabel: d.deviceType }));
   const weekAnnotations = buildWeekAnnotations(weeks);
   ltPump2Chart = new Chart(canvas.getContext('2d'), {
     type: 'scatter',
-    data: { datasets: [{ label: j5DisplayName(J5T) + ' activity', data: points, backgroundColor: '#f57c00', borderColor: '#f57c00', pointRadius: 5, pointHoverRadius: 7, showLine: false }] },
+    data: { datasets: [{ label: j5DisplayName(J5T) + ' activity', data: points, backgroundColor: kc('c-gold-dark'), borderColor: kc('c-gold-dark'), pointRadius: 5, pointHoverRadius: 7, showLine: false }] },
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: {
@@ -2453,7 +2308,7 @@ function renderLtPump2Chart(weeks) {
       },
       scales: {
         x: { type: 'time', time: { unit: longTermPeriod <= 4 ? 'day' : 'week', displayFormats: { day: 'MMM d', week: 'MMM d' } }, ticks: { autoSkip: true, maxTicksLimit: 12 }, grid: { display: false } },
-        y: { type: 'linear', position: 'left', min: 0, title: { display: true, text: 'ml' }, grid: { color: 'rgba(0,0,0,0.05)' } }
+        y: { type: 'linear', position: 'left', min: 0, title: { display: true, text: 'ml' }, grid: { color: kc('c-divider') } }
       }
     }
   });
@@ -2466,7 +2321,7 @@ let ltFilteredData = [];
 function renderAllLtCharts(data) {
   ltFilteredData = data;
   // Only render the currently visible tab
-  const visibleTab = document.querySelector('.lt-tab-content[style*="display: block"], .lt-tab-content[style*="display:block"]');
+  const visibleTab = document.querySelector('.lt-pane:not([hidden])');
   const visibleId = visibleTab ? visibleTab.id : 'lt-tab-moisture';
   renderLtTabChart(visibleId.replace('lt-tab-', ''));
 }
@@ -2476,7 +2331,7 @@ function renderHistoryList(data) {
   const container = document.getElementById('history-list');
 
   if (data.length === 0) {
-    container.innerHTML = '<div class="muted">No historical data available yet</div>';
+    container.innerHTML = '<div class="nodata">No weekly history yet — the first week appears after its Sunday</div>';
     return;
   }
 
@@ -2491,33 +2346,16 @@ function renderHistoryList(data) {
     const volume = w.watering?.total_ml ?? 0;
     const online = w.system?.online_hours != null ? Math.round(w.system.online_hours) + 'h' : '—';
 
-    // Health diagnostics line (only if data exists)
-    let healthLine = '';
+    // Health diagnostics (only if data exists)
+    const facts = [`💧 Moisture ${moisture}`, `🔋 Battery ${battery}`, `🚿 ${waterings} watering${waterings === 1 ? '' : 's'} · ${volume} ml`, `📡 Online ${online}`];
     if (w.health) {
-      const parts = [];
-      if (w.health.avg_rssi != null) parts.push(`📶 RSSI: ${w.health.avg_rssi}dBm`);
-      if (w.health.wifi_disconnects) parts.push(`📡 WiFi disc: ${w.health.wifi_disconnects}`);
-      if (w.health.unexpected_restarts) parts.push(`⚡ Restarts: ${w.health.unexpected_restarts}`);
-      if (w.health.brownouts) parts.push(`🔴 Brownouts: ${w.health.brownouts}`);
-      if (w.health.crashes) parts.push(`💥 Crashes: ${w.health.crashes}`);
-      if (parts.length > 0) {
-        healthLine = `<div style="display:flex;gap:16px;margin-top:4px;font-size:13px;color:#888">${parts.map(p => `<span>${escapeHtml(p)}</span>`).join('')}</div>`;
-      }
+      if (w.health.avg_rssi != null) facts.push(`📶 Signal ${w.health.avg_rssi} dBm`);
+      if (w.health.wifi_disconnects) facts.push(`WiFi disconnects ${w.health.wifi_disconnects}`);
+      if (w.health.unexpected_restarts) facts.push(`Restarts ${w.health.unexpected_restarts}`);
+      if (w.health.brownouts) facts.push(`Brownouts ${w.health.brownouts}`);
+      if (w.health.crashes) facts.push(`Crashes ${w.health.crashes}`);
     }
-
-    html += `<div class="event-row event-system" style="flex-direction:column;align-items:stretch">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong>Week ${escapeHtml(w.week)}</strong>
-        <span class="muted">${escapeHtml(w.start_date)} — ${escapeHtml(w.end_date)}</span>
-      </div>
-      <div style="display:flex;gap:16px;margin-top:8px;font-size:13px;color:#666">
-        <span>💧 Moisture: ${moisture}</span>
-        <span>🔋 Battery: ${battery}</span>
-        <span>🚿 ${escapeHtml(waterings)} waterings (${escapeHtml(volume)}ml)</span>
-        <span>📡 Online: ${online}</span>
-      </div>
-      ${healthLine}
-    </div>`;
+    html += `<div class="row-item"><div class="what"><div>Week ${escapeHtml(w.week)}<div class="week-facts">${facts.map(f => `<span>${escapeHtml(f)}</span>`).join('')}</div></div></div><div class="when">${escapeHtml(w.start_date)}<span class="sub">${escapeHtml(w.end_date)}</span></div></div>`;
   }
 
   container.innerHTML = html;
@@ -2526,7 +2364,7 @@ function renderHistoryList(data) {
 // Export long-term data as CSV
 function exportLongTermCSV() {
   if (longTermData.length === 0) {
-    alert('No long-term data to export');
+    showToast('No long-term data to export', 'info');
     return;
   }
 
@@ -2568,20 +2406,13 @@ if (IS_CLOUD && DEVICE_ID) {
     document.title = `${plantLabel} — Archive Trends`;
     document.getElementById('device-id-header').textContent = plantLabel;
 
-    // Insert archive banner after header
-    const banner = document.createElement('div');
-    banner.id = 'archive-banner';
-    banner.style.cssText = 'background:#fff3e0;border:1px solid #ff9800;border-radius:8px;padding:10px 14px;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap';
-    banner.innerHTML = `<span style="font-size:14px">📦 <b>${escapeHtml(plantLabel)}</b> · ${startStr} — ${endStr} · 📟 ${escapeHtml(DEVICE_ID.replace('Polivalka-',''))}</span><a href="/identify" style="font-size:13px;color:#e65100;text-decoration:none">← Back to Plants</a>`;
-    const container = document.querySelector('.container');
-    container.insertBefore(banner, container.firstChild);
+    // Archive banner: her panel at the top of the page
+    const slot = document.getElementById('archive-slot');
+    slot.innerHTML = `<div class="panel note">📦 <b>${escapeHtml(plantLabel)}</b> · ${escapeHtml(startStr)} — ${escapeHtml(endStr)} · ${escapeHtml(DEVICE_ID.replace('Polivalka-',''))} · <a href="/identify">Back to Plants</a></div>`;
 
-    // Replace period selector with "Full period" label
+    // One fixed period: said, not switched
     const days = Math.ceil((ARCHIVE_END - ARCHIVE_START) / 86400);
-    const periodSelector = document.querySelector('.period-selector');
-    if (periodSelector) {
-      periodSelector.innerHTML = `<span style="font-size:13px;color:#666">Full period (${days} days)</span>`;
-    }
+    document.getElementById('period-seg').innerHTML = `<span class="full">Full period · ${days} days</span>`;
     document.getElementById('period-label').textContent = `${days} days (archived)`;
 
     // Auto-select longest long-term period to cover archive range
@@ -2590,15 +2421,14 @@ if (IS_CLOUD && DEVICE_ID) {
     else if (weeksNeeded > 52) longTermPeriod = 104;
     else if (weeksNeeded > 26) longTermPeriod = 52;
     else longTermPeriod = 26;
+    document.querySelectorAll('#lt-period-seg button').forEach(b => b.classList.toggle('active', b.id === 'btn-lt-' + longTermPeriod + 'w'));
+    document.getElementById('longterm-period-label').textContent = { 26: '6 months', 52: '1 year', 104: '2 years', 156: '3 years' }[longTermPeriod];
 
     // No-data hint for expired TTL (> 7 days ago)
     const sevenDaysAgo = Date.now() / 1000 - 604800;
     if (ARCHIVE_END < sevenDaysAgo) {
       // All data expired from DynamoDB — show hint
-      const hint = document.createElement('div');
-      hint.style.cssText = 'background:#f5f5f5;border:1px solid #ddd;border-radius:8px;padding:10px 14px;margin:0 0 12px;font-size:13px;color:#666';
-      hint.textContent = 'Short-term data older than 7 days has expired — see weekly summaries below for long-term trends.';
-      container.insertBefore(hint, container.children[1]); // after banner
+      slot.insertAdjacentHTML('beforeend', '<div class="panel note">Readings older than 7 days are kept only as weekly summaries — see Long-term below.</div>');
     }
   }
 
@@ -2623,12 +2453,12 @@ if (IS_CLOUD && DEVICE_ID) {
     window.addEventListener('beforeunload',()=>{_intervals.forEach(clearInterval);});
   }
 } else {
-  // AP mode - show message
+  // No board chosen (the page opened without ?device=): say so and lead to the list of boards
   document.querySelector('.container').innerHTML = `
-    <div class="card">
+    <div class="card rv">
       <h3>📊 Trends</h3>
-      <p class="muted">Historical trends are only available in Cloud mode.</p>
-      <p>Connect your device to WiFi and access via <a href="https://plantapp.pro/trends?device=${location.hostname.includes('polivalka') ? escapeHtml(encodeURIComponent(location.hostname.split('.')[0].replace('polivalka-','').toUpperCase())) : 'YOUR_DEVICE'}">Cloud Dashboard</a></p>
+      <p class="lead">No device selected.</p>
+      <div class="actions"><a href="/fleet"><button class="primary">Open Fleet</button></a></div>
     </div>
   `;
 }

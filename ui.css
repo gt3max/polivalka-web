@@ -185,3 +185,53 @@ button.destructive:hover { background: var(--c-surface-alt); }
   .container { padding: 8px; }
   .card { margin: 8px 0; padding: 12px; }
 }
+
+/* ---- Trends (19.12): first page with charts. Her controls for "which view" and "which period" ---------------------------- */
+/* which view: her pill tabs (plant_card_full.dart:2266 _TabBarDelegate — active filled primary, the rest outlined; 12.5 there,
+   13 here: her caption size, the nearest on her scale). Switching is instant, as hers (setState). */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.tabs button { border-radius: var(--border-radius-full); padding: 8px 12px; font-size: 13px; font-weight: 500; line-height: 1.2;
+  background: var(--c-surface); color: var(--c-text-secondary); border: 1px solid var(--c-border); }
+.tabs button:hover { background: var(--c-surface-alt); }
+.tabs button.active { background: var(--c-primary); color: var(--ob-on-primary); border-color: var(--c-primary); font-weight: 600; }
+/* which period / how drawn: her segmented switch (plants_screen.dart:1734 track #F0F7EC radius 12; _SegmentButton :2143 —
+   active white with her soft shadow, 13 / 700 primary text, the rest 13 / 500 secondary; 200 ms) */
+.seg { display: inline-flex; background: var(--c-surface-alt); border-radius: 12px; padding: 0; max-width: 100%; overflow-x: auto; }
+.seg button { white-space: nowrap; flex-shrink: 0; margin: 4px; padding: 4px 12px; border: 0; border-radius: var(--border-radius-md); background: transparent;
+  font-size: 13px; font-weight: 500; letter-spacing: -.2px; color: var(--c-action-later);
+  transition: background-color .2s, box-shadow .2s, color .2s; }
+.seg button:hover { background: transparent; color: var(--c-text); }
+.seg button.active { background: var(--c-tab-bar-background); color: var(--c-text); font-weight: 700; box-shadow: var(--ob-surface-shadow); }
+.seg .full { margin: 4px; padding: 4px 12px; font-size: 13px; color: var(--c-text-secondary); }   /* archive: one fixed period, said, not switched */
+.toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.toolbar .side { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+/* a chart in a card; "no data" said in her empty-state text, in the chart's place */
+.chart { position: relative; height: 260px; margin: 8px 0 0; }
+.chart.loading { border-radius: var(--border-radius-md); }   /* her shimmer while the first answer is on its way */
+.nodata { text-align: center; padding: 32px 16px; font-size: 14px; color: var(--c-text-secondary); }
+.card h4 { margin: 16px 0 0; font-size: 16px; font-weight: 600; color: var(--c-heading); }   /* a chart's name inside a card (item-title) */
+.card h4:first-child { margin-top: 0; }
+/* a few numbers of a period: her value tiles — hero number over a caption (as her plant card stats) */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; margin: 12px 0 0; }
+.tile { background: var(--c-surface-alt); border-radius: var(--border-radius-md); padding: 12px; text-align: center; }
+.tile b { display: block; font-size: 22px; font-weight: 700; color: var(--c-heading); font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+.tile span { display: block; margin-top: 4px; font-size: 13px; color: var(--c-text-secondary); }
+.tile b.v-bad { color: var(--c-destructive); } .tile b.v-warn { color: var(--c-gold-dark); }
+/* a list of events: her rows (ListTile) split by her divider; time on the right in figures of one width */
+.rows { margin: 8px 0 0; max-height: 400px; overflow-y: auto; }
+.row-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--c-divider); font-size: 14px; color: var(--c-text); }
+.row-item:first-child { border-top: 0; }
+.row-item .what { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.row-item .what > div { min-width: 0; overflow-wrap: anywhere; }
+.row-item .sub { display: block; font-size: 13px; color: var(--c-text-secondary); }
+.row-item .when { flex-shrink: 0; text-align: right; font-size: 13px; color: var(--c-text-secondary); font-variant-numeric: tabular-nums; }
+.row-item.bad, .row-item.bad .sub { color: var(--c-destructive); }
+.row-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--c-faint); }
+.row-item .dot.pump { background: var(--c-stat-water); } .row-item .dot.sensor { background: var(--c-accent); }
+.row-item .dot.battery { background: var(--c-gold); } .row-item .dot.warn { background: var(--c-gold-dark); } .row-item .dot.bad { background: var(--c-destructive); }
+.week-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; font-size: 13px; color: var(--c-text-secondary); }
+/* the board's journal: a code view (dark, as Fleet's logs) */
+.logs-view { font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap; background: var(--c-surface-dark);
+  color: var(--c-text-dark); padding: 16px; border-radius: var(--border-radius-md); overflow-x: auto; max-height: 480px; overflow-y: auto; }
+.tab-pane[hidden], .lt-pane[hidden] { display: none !important; }
+@media (max-width: 600px) { .chart { height: 220px; } .toolbar { align-items: flex-start; } }
