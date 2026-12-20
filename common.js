@@ -43,7 +43,7 @@ async function refreshAdminRole() {
     localStorage.setItem('admin_role', JSON.stringify({ email, is_admin: d.is_admin === true }));
     const стало = isAdmin();
     if (было !== стало) {
-      showAdminNavLink();
+      showAdminOnly();
       // Fleet рисует вид админа при загрузке — один раз перерисовать заново (пометка на сессию от цикла)
       if (/\/fleet(\.html)?$/.test(location.pathname) && !sessionStorage.getItem('admin_role_reload')) {
         sessionStorage.setItem('admin_role_reload', '1');
@@ -54,9 +54,30 @@ async function refreshAdminRole() {
   } catch (e) { return null; }
 }
 
-function showAdminNavLink() {
-  const adminLink = document.getElementById('admin-nav-link');
-  if (adminLink && isAdmin()) adminLink.style.display = '';
+// 20.12.2026 (owner): the admin / user boundary — ONE mark. Everything only the admin may see carries `data-admin`
+// and starts `hidden`; it opens only when the server said this account is the admin, and closes again when it said
+// not. The list of such things is Polivalka documentation/admin_boundary.json, kept by scripts/admin_boundary_check.py.
+// The look only: the server refuses every admin action to anyone else by itself (account_role).
+function showAdminOnly() {
+  const on = isAdmin();
+  document.querySelectorAll('[data-admin]').forEach(el => { el.hidden = !on; });
+}
+// The door of an admin-only page (Polivalka admin_boundary.json "pages"): asks the server fresh, every time.
+// true → open; false → this account is not the admin: leave for the board's home page; null → the server did not
+// answer: the page stays shut (nothing admin opens on a guess).
+async function adminPageGate() {
+  const r = await refreshAdminRole();
+  if (r === false) {
+    const dev = new URLSearchParams(location.search).get('device');
+    location.replace('/home?device=' + encodeURIComponent(dev || ''));   // no board → the adapter sends to /fleet
+  }
+  return r;
+}
+if (typeof document !== 'undefined' && document.head) {
+  // pages without the design kit's [hidden] rule (their own `.nav a { display }` would win over the attribute)
+  const st = document.createElement('style');
+  st.textContent = '[data-admin][hidden]{display:none!important}';
+  document.head.appendChild(st);
 }
 
 // При каждой загрузке страницы — свежий ответ сервера (роль могли снять или дать)
@@ -518,7 +539,7 @@ function updateNavLinksWithDevice(deviceId) {
 
 // Also run on DOMContentLoaded for dynamically added links
 document.addEventListener('DOMContentLoaded', function() {
-  showAdminNavLink();
+  showAdminOnly();
   initDevicePersistence();  // Re-run for any dynamic content
 });
 

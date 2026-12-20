@@ -3,7 +3,7 @@
 <head>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=50f58a6d"></script>
+<script src="common.js?v=acc643bf"></script>
 <script src="logs_view.js?v=ad5f0f4c"></script>
 <script src="icons.js?v=7e1ac461"></script>
 <link rel="stylesheet" href="theme.css?v=4556bc23">
@@ -281,7 +281,7 @@
     </div>
     <div class="header-info">
       <div id="header-time" class="mono" style="font-size:11px">--:--</div>
-      <div style="font-size:11px"><span id="admin-link"></span><span style="cursor:pointer" onclick="logout()">👤 <span id="username">Admin</span> | Logout</span></div>
+      <div style="font-size:11px"><span id="admin-link" data-admin hidden><a href="/admin" style="color:var(--c-primary);text-decoration:none">⚙️ Admin</a> | </span><span style="cursor:pointer" onclick="logout()">👤 <span id="username">Admin</span> | Logout</span></div>
     </div>
   </div>
 
@@ -314,7 +314,7 @@
     </div>
 
     <!-- Admin Controls (only for admin) - compact single line -->
-    <div id="admin-controls" class="admin-controls" style="display:none;align-items:center;flex-wrap:wrap;gap:8px">
+    <div id="admin-controls" class="admin-controls" data-admin hidden style="display:flex;align-items:center;flex-wrap:wrap;gap:8px">
       <h3>🔧 Admin</h3>
       <button onclick="bulkAction('refresh')" style="padding:4px 8px;font-size:12px">🔄 Refresh All</button>
       <button onclick="bulkAction('ota')" style="padding:4px 8px;font-size:12px">📦 Update All Online</button>
@@ -665,14 +665,10 @@ function loginSuccess(email) {
   document.getElementById('fleet-view').style.display = 'block';
   document.getElementById('username').textContent = email;
 
-  // Show Admin link only for admins (UX only - real security is on backend)
-  // Uses isAdmin() from common.js
+  // Admin-only things carry data-admin (common.js showAdminOnly); here only the words of the title
+  showAdminOnly();
   if (isAdmin()) {
-    document.getElementById('admin-link').innerHTML = '<a href="/admin" style="color:var(--c-primary);text-decoration:none">⚙️ Admin</a> | ';
-    document.getElementById('admin-controls').style.display = 'flex';
     document.getElementById('user-info').textContent = 'Admin Dashboard';
-    // Show debug console toggle for admins
-    document.getElementById('consoleToggle').style.display = 'block';
   } else {
     document.getElementById('user-info').textContent = 'My Devices';
   }
@@ -708,12 +704,9 @@ function initUserDisplay() {
 
     // Show admin features for admins
     try {
+      if (typeof showAdminOnly === 'function') showAdminOnly();
       if (typeof isAdmin === 'function' && isAdmin()) {
-        document.getElementById('admin-link').innerHTML = '<a href="/admin" style="color:var(--c-primary);text-decoration:none">⚙️ Admin</a> | ';
-        document.getElementById('admin-controls').style.display = 'flex';
         document.getElementById('user-info').textContent = 'Admin Dashboard';
-        const consoleToggle = document.getElementById('consoleToggle');
-        if (consoleToggle) consoleToggle.style.display = 'block';
       } else {
         document.getElementById('user-info').textContent = 'My Devices';
       }
@@ -1145,7 +1138,7 @@ function createExpandableRow(device, isOnline, hasWarnings, isCritical) {
         <button onclick="event.stopPropagation(); stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
         <button onclick="event.stopPropagation(); viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
         <button onclick="event.stopPropagation(); viewTrends(${jsArg(device.device_id)})">📊 Trends</button>
-        <button onclick="event.stopPropagation(); deviceUpdate(${jsArg(device.device_id)})">📦 OTA Update</button>
+        ${isAdmin() ? `<button data-admin onclick="event.stopPropagation(); deviceUpdate(${jsArg(device.device_id)})">📦 Update</button>` : ''}
         <button onclick="event.stopPropagation(); viewLogs(${jsArg(device.device_id)})">📝 Logs</button>
       </div>
     </div>
@@ -1302,7 +1295,7 @@ function createDeviceCard(device) {
       <button onclick="stopPump(${jsArg(device.device_id)}, event)" class="btn-danger">⛔ Stop</button>
       <button onclick="viewDevice(${jsArg(device.device_id)})">🏠 Device</button>
       <button onclick="viewTrends(${jsArg(device.device_id)})">📊 Trends</button>
-      <button onclick="deviceUpdate(${jsArg(device.device_id)})">📦 OTA Update</button>
+      ${isAdmin() ? `<button data-admin onclick="deviceUpdate(${jsArg(device.device_id)})">📦 Update</button>` : ''}
       <button onclick="viewLogs(${jsArg(device.device_id)})">📝 Logs</button>
     </div>
   `;
@@ -2539,7 +2532,7 @@ window.addEventListener('beforeunload',()=>{Object.values(pumpTimers).forEach(cl
 </div>
 
 <!-- Debug Console (admin only) -->
-<button id="consoleToggle" class="console-toggle" onclick="toggleConsole()" style="display:none">▲ Show Console</button>
+<button id="consoleToggle" class="console-toggle" onclick="toggleConsole()" data-admin hidden>▲ Show Console</button>
 
 <div id="debugConsole" class="debug-console" data-no-icons style="display:none">
   <div class="console-header">

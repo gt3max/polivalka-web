@@ -21,10 +21,11 @@
 <script src="motion.js?v=136bd030"></script>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=50f58a6d"></script>
-</head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota" class="active">Update</a><a href="/admin" id="admin-nav-link" style="display:none">Admin</a></div></div>
+<script src="common.js?v=acc643bf"></script>
+</head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota" class="active" data-admin hidden>Update</a><a href="/admin" id="admin-nav-link" data-admin hidden>Admin</a></div></div>
 <div class="container" data-kgroup="ota">
-<div class="card rv" id="ota-card"><h3>🔄 Firmware Update</h3>
+<div id="gate-msg" class="panel warn note" hidden><b>⚠️ Cannot check access</b><br>No answer from the server — try again.</div>
+<div class="card rv" id="ota-card" hidden><h3>🔄 Firmware Update</h3>
 <div class="panel warn note"><b>⚠️ Warning:</b> Do NOT power off device during update! Update takes ~2-3 minutes. Device will restart automatically.</div>
 <div id="load-error" class="panel warn note" hidden><b>⚠️ Error loading device status</b><br>Device may be offline or not yet registered.</div>
 <div class="field"><span class="field-label">Current Firmware</span><span class="value mono loading" id="current-version" data-k="firmware">—</span></div>
@@ -268,10 +269,18 @@ async function uploadToS3(file){
   return download_url;
 }
 
-refresh();
-resume();
-var _intervals = [setInterval(() => { if (!document.hidden && !_running) refresh(); }, 30000)];
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !_running) refresh(); });
+// Admin only (owner 20.12): the card opens after the server says this account is the admin; the server refuses the
+// update to anyone else by itself (account_role).
+var _intervals = [];
+adminPageGate().then(r => {
+  if (r === null) document.getElementById('gate-msg').hidden = false;
+  if (r !== true) return;
+  document.getElementById('ota-card').hidden = false;
+  refresh();
+  resume();
+  _intervals.push(setInterval(() => { if (!document.hidden && !_running) refresh(); }, 30000));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !_running) refresh(); });
+});
 window.addEventListener('beforeunload', () => { _intervals.forEach(clearInterval); });
 </script>
 </body></html>
