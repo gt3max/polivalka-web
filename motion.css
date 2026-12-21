@@ -158,3 +158,22 @@ button .spinner { margin-right: 8px; vertical-align: -2px; }   /* the spin befor
 .msel.chip-select .msel-btn:hover { border-color: var(--c-primary); }
 .msel.chip-select .msel-btn .expand-icon { color: var(--c-primary); }
 .msel.chip-select .msel-menu { min-width: 100%; letter-spacing: 0; }
+
+/* 21.12: her window lives with its code (motion.js uiConfirm), so every page linking the motion layer gets the same
+   window — Fleet's Update All Online included (it does not link ui.css yet). Moved here from ui.css, unchanged. */
+/* her one window for every question (_warmDialog, plantapp settings_screen.dart:692; kit/design_rules.md "window"; motion.js
+   uiConfirm): her dim behind it (landing .wl-backdrop, approved on Timer 15.12), surface, radius 24, title 19 / 700 heading-alt,
+   text 15 / 1.45, a quiet Cancel (text secondary, 15 / 600) left of her filled main button (15 / 700; destructive: her brick) */
+.uiw { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: rgba(15, 30, 12, 0.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.uiw-box { background: var(--c-surface); border-radius: 24px; width: 100%; min-width: 280px; max-width: 560px; box-sizing: border-box;
+  box-shadow: var(--ob-surface-shadow); }
+.uiw-title { padding: 24px 24px 12px; font-size: 19px; font-weight: 700; line-height: 1.25; color: var(--c-heading-alt); }
+.uiw-text { padding: 0 24px 20px; font-size: 15px; line-height: 1.45; color: var(--c-text); white-space: pre-line; }
+.uiw-actions { padding: 0 16px 16px; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.uiw-actions button { font-size: 15px; border-radius: var(--border-radius-lg); border: 0; }
+.uiw-cancel { background: transparent; color: var(--c-text-secondary); font-weight: 600; padding: 12px 16px; }
+.uiw-cancel:hover { background: var(--c-surface-alt); }
+.uiw-main { background: var(--c-primary); color: var(--ob-on-primary); font-weight: 700; padding: 12px 20px; box-shadow: none; }
+.uiw-main:hover { background: var(--c-primary); }
+.uiw-main.destructive, .uiw-main.destructive:hover { background: var(--c-destructive); color: var(--ob-on-primary); border-color: transparent; }

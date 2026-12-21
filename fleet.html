@@ -134,9 +134,26 @@
   .auth-section{display:none}
   .auth-section.active{display:block}
 
-  /* Admin controls - compact */
-  .admin-controls{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--border-radius-lg);padding:8px 12px;margin-bottom:12px}
-  .admin-controls h3{margin:0;color:var(--c-heading);font-size:14px;display:inline-block;margin-right:12px}
+  /* 21.12 (owner): one row of actions — the admin's group on the left, everyone's buttons on the right (was two bands).
+     Her app has no admin and no such row: built from her buttons — the main ones solid (ObPrimaryButton), the admin's
+     outlined (ObOutlineButton, plantapp/lib/widgets/onboarding/ob_auth_buttons.dart:177: clear fill, stadium, primary at
+     26 % for the border, primary text). Sizes only from her scales. */
+  .actions-row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--spacing-sm);margin-bottom:var(--spacing-md)}
+  .admin-controls{display:flex;align-items:center;flex-wrap:wrap;gap:var(--spacing-sm)}
+  .admin-controls[hidden]{display:none}
+  .user-actions{display:flex;gap:var(--spacing-sm);margin-left:auto}
+  .user-actions button.primary{padding:var(--spacing-sm) var(--spacing-lg);font-size:var(--font-size-xs)}
+  .btn-outline{display:inline-flex;align-items:center;gap:var(--spacing-xs);background:transparent;color:var(--c-primary);
+    border:1px solid color-mix(in srgb, var(--c-primary) 26%, transparent);border-radius:var(--border-radius-full);
+    padding:var(--spacing-xs) var(--spacing-md);font-size:var(--font-size-xs);font-weight:600;text-decoration:none;cursor:pointer;
+    transition:transform var(--ob-motion-d-rule) var(--ob-motion-enter), background-color var(--ob-motion-d-rule) var(--ob-motion-enter)}
+  .btn-outline:hover{background:color-mix(in srgb, var(--c-primary) 8%, transparent);opacity:1}
+  a.btn-outline:active{transform:scale(0.97)}
+  .last-refresh{font-size:var(--font-size-xs);color:var(--c-text-secondary)}
+  @media (max-width:600px){
+    .user-actions{order:-1;width:100%;margin-left:0}
+    .user-actions > *{flex:1}
+  }
 
   /* OTA status badge */
   .ota-badge{display:none;font-size:11px;padding:2px 6px;border-radius:var(--border-radius-full);font-weight:600;animation:pulse 1.5s infinite}
@@ -195,7 +212,7 @@
   .instructions-body p{margin:4px 0;font-size:14px;line-height:1.6;color:var(--c-text)}
 </style>
 <!-- her dynamic layer after the page's own style: it must win equal rules (Fable 15.12 #2) -->
-<link rel="stylesheet" href="motion.css?v=e65c2040">
+<link rel="stylesheet" href="motion.css?v=34195a06">
 <script src="motion.js?v=136bd030"></script>
 </head>
 <body>
@@ -281,7 +298,7 @@
     </div>
     <div class="header-info">
       <div id="header-time" class="mono" style="font-size:11px">--:--</div>
-      <div style="font-size:11px"><span id="admin-link" data-admin hidden><a href="/admin" style="color:var(--c-primary);text-decoration:none">⚙️ Admin</a> | </span><span style="cursor:pointer" onclick="logout()">👤 <span id="username">Admin</span> | Logout</span></div>
+      <div style="font-size:11px"><span style="cursor:pointer" onclick="logout()">👤 <span id="username">Admin</span> | Logout</span></div>
     </div>
   </div>
 
@@ -307,19 +324,19 @@
       </div>
     </div>
 
-    <!-- Action Buttons -->
-    <div style="margin-bottom:12px;display:flex;justify-content:flex-end;gap:8px">
-      <button class="primary" onclick="showClaimModal()" style="padding:8px 16px;font-size:14px">➕ Add Device</button>
-      <a href="/identify" style="text-decoration:none"><button class="primary" style="padding:8px 16px;font-size:14px">🌿 Identify Plant</button></a>
-    </div>
-
-    <!-- Admin Controls (only for admin) - compact single line -->
-    <div id="admin-controls" class="admin-controls" data-admin hidden style="display:flex;align-items:center;flex-wrap:wrap;gap:8px">
-      <h3>🔧 Admin</h3>
-      <button onclick="bulkAction('refresh')" style="padding:4px 8px;font-size:12px">🔄 Refresh All</button>
-      <button onclick="bulkAction('ota')" style="padding:4px 8px;font-size:12px">📦 Update All Online</button>
-      <button onclick="exportData()" style="padding:4px 8px;font-size:12px">📥 Export</button>
-      <span id="last-refresh-time" class="muted" style="margin-left:auto;font-size:11px"></span>
+    <!-- Actions: one row (owner 21.12) — the admin's group (data-admin: Polivalka admin_boundary.json) + everyone's -->
+    <div class="actions-row">
+      <div id="admin-controls" class="admin-controls" data-admin hidden>
+        <a href="/admin" class="btn-outline">⚙ Admin</a>
+        <button class="btn-outline" onclick="bulkAction('refresh')">🔄 Refresh All</button>
+        <button class="btn-outline" onclick="bulkAction('ota')">📦 Update All Online</button>
+        <button class="btn-outline" onclick="exportData()" title="All boards as a table (opens in Excel / Numbers)">📥 Download CSV</button>
+        <span id="last-refresh-time" class="last-refresh"></span>
+      </div>
+      <div class="user-actions">
+        <button class="primary" onclick="showClaimModal()">➕ Add Device</button>
+        <button class="primary" onclick="location.href='/identify'">🌿 Identify Plant</button>
+      </div>
     </div>
 
     <!-- Filters -->
@@ -1959,9 +1976,12 @@ async function massOTAUpdate() {
       alert(online.length ? `✅ All ${online.length} online devices are already on ${target}.` : '❌ No online devices to update!');
       return;
     }
-    if (!confirm(`📦 Update All Online → ${target}${t.fromName ? ' (version from the file name: the image carries none)' : ''}\n\nFile: ${file.name} (${(file.size/1024/1024).toFixed(2)} MB)\n` +
-                 `Devices to update: ${boards.length}` + (already.length ? `\nAlready on ${target} (skipped): ${already.length}` : '') +
-                 `\n\n⚠️ Offline devices will NOT be updated.\nYou'll need to update them individually when they come online.\n\nContinue?`)) {
+    // 21.12: her window (uiConfirm, motion.js) instead of the browser's own; the words are the same
+    if (!await uiConfirm({title: `Update All Online → ${target}`, action: 'Update',
+        body: (t.fromName ? 'Version from the file name: the image carries none.\n\n' : '') +
+              `File: ${file.name} (${(file.size/1024/1024).toFixed(2)} MB)\nDevices to update: ${boards.length}` +
+              (already.length ? `\nAlready on ${target} (skipped): ${already.length}` : '') +
+              `\n\nOffline devices will NOT be updated.\nYou'll need to update them individually when they come online.`})) {
       return;
     }
     already.forEach(d => setDeviceOTABadge(d.device_id, 'updated', target));
@@ -2044,40 +2064,34 @@ async function massOTAUpdate() {
   input.click();
 }
 
+// One CSV cell (21.12): RFC 4180 quoting — a quote, comma or line break inside a value no longer breaks the row (before:
+// commas turned into ';' and quotes broke it) — and a value starting with = + - @ gets a leading apostrophe, so Excel /
+// Numbers show it as text and never run it as a formula (board names are typed by users; the file is opened by the admin).
+function csvCell(v) {
+  if (v === null || v === undefined) return '';
+  let t = String(v);
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t)) t = "'" + t;   // numbers stay numbers
+  return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+
 function exportData() {
   if (allDevices.length === 0) {
-    alert('No devices to export');
+    showToast('No devices to download', 'info');
     return;
   }
-
-  // CSV header
-  let csv = 'device_id,name,location,room,mode,controller_enabled,state,moisture_pct,battery_pct,battery_charging,firmware_version,online,last_update,last_watering,clean_restarts,unexpected_restarts,pump2_type,pump2_running,total_water2_ml,pump2_runtime_sec,last_watering2\n';
-
-  for (const d of allDevices) {
-    const name = (d.name || '').replace(/,/g, ';');
-    const location = (d.location || '').replace(/,/g, ';');
-    const room = (d.room || '').replace(/,/g, ';');
-    const mode = d.mode || '';
-    const controllerEnabled = d.controller_enabled === true ? 'yes' : 'no';
-    const state = d.state || '';
-    const moisture = d.moisture_pct !== null && d.moisture_pct !== undefined ? Math.round(d.moisture_pct) : '';
-    const battery = d.battery_pct !== null && d.battery_pct !== undefined ? Math.round(d.battery_pct) : '';
-    const charging = d.battery_charging ? 'yes' : 'no';
-    const firmware = d.firmware_version || '';
-    const online = d.online ? 'yes' : 'no';
-    const lastUpdate = d.last_update ? new Date(d.last_update < 10000000000 ? d.last_update * 1000 : d.last_update).toISOString() : '';
-    const lastWatering = d.last_watering ? new Date(d.last_watering < 10000000000 ? d.last_watering * 1000 : d.last_watering).toISOString() : '';
-    const cleanRestarts = d.clean_restarts !== null && d.clean_restarts !== undefined ? d.clean_restarts : '';
-    const unexpectedRestarts = d.unexpected_restarts !== null && d.unexpected_restarts !== undefined ? d.unexpected_restarts : '';
+  const iso = ts => ts ? new Date(ts < 10000000000 ? ts * 1000 : ts).toISOString() : '';
+  const num = v => (v === null || v === undefined) ? '' : v;
+  const cols = ['device_id', 'name', 'location', 'room', 'mode', 'controller_enabled', 'state', 'moisture_pct', 'battery_pct',
+    'battery_charging', 'firmware_version', 'online', 'last_update', 'last_watering', 'clean_restarts', 'unexpected_restarts',
+    'pump2_type', 'pump2_running', 'total_water2_ml', 'pump2_runtime_sec', 'last_watering2'];
+  const rows = allDevices.map(d => [
+    d.device_id, d.name || '', d.location || '', d.room || '', d.mode || '', d.controller_enabled === true ? 'yes' : 'no',
+    d.state || '', num(d.moisture_pct) === '' ? '' : Math.round(d.moisture_pct), num(d.battery_pct) === '' ? '' : Math.round(d.battery_pct),
+    d.battery_charging ? 'yes' : 'no', d.firmware_version || '', d.online ? 'yes' : 'no', iso(d.last_update), iso(d.last_watering),
+    num(d.clean_restarts), num(d.unexpected_restarts),
     // Pump 2 (second actuator) — independent columns
-    const pump2Type = (d.pump2_type || '').replace(/,/g, ';');
-    const pump2Running = d.pump2_running ? 'yes' : 'no';
-    const totalWater2 = d.total_water2_ml !== null && d.total_water2_ml !== undefined ? d.total_water2_ml : '';
-    const pump2Runtime = d.pump2_runtime_sec !== null && d.pump2_runtime_sec !== undefined ? d.pump2_runtime_sec : '';
-    const lastWatering2 = d.last_watering2 ? new Date(d.last_watering2 < 10000000000 ? d.last_watering2 * 1000 : d.last_watering2).toISOString() : '';
-
-    csv += `${d.device_id},"${name}","${location}","${room}",${mode},${controllerEnabled},${state},${moisture},${battery},${charging},${firmware},${online},${lastUpdate},${lastWatering},${cleanRestarts},${unexpectedRestarts},"${pump2Type}",${pump2Running},${totalWater2},${pump2Runtime},${lastWatering2}\n`;
-  }
+    d.pump2_type || '', d.pump2_running ? 'yes' : 'no', num(d.total_water2_ml), num(d.pump2_runtime_sec), iso(d.last_watering2)]);
+  const csv = [cols, ...rows].map(r => r.map(csvCell).join(',')).join('\n') + '\n';
 
   // Download with standardized filename
   const blob = new Blob([csv], { type: 'text/csv' });
