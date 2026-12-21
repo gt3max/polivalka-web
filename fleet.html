@@ -2479,6 +2479,11 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
     console.log('[Fleet] Page restored from bfcache - refreshing data');
+    // 21.12 (owner): coming back to Fleet, every row starts closed and the debug console is shut — the person opens
+    // what they want (the browser restored the page exactly as it was left)
+    expandedDevices.clear();
+    document.querySelectorAll('.device-row.expanded, .device-details.expanded').forEach(e => e.classList.remove('expanded'));
+    if (document.getElementById('debugConsole').style.display !== 'none') toggleConsole();
     loadDevices();
     lastFleetRefresh = Date.now();
   }
