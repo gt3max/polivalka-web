@@ -139,7 +139,7 @@ console.log('ЗНАЧОК ⓘ В АДМИНКЕ (браузер не нужен)
 {
   const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
   const из_панели = [];
-  const рег = /<div class="card"([^>]*)>/g;
+  const рег = /<div class="card(?: [^"]*)?"([^>]*)>/g;   //: 23.12: её вид — у карточки и другие классы (rv, u-…)
   let m;
   while ((m = рег.exec(html))) {
     const хвост = html.slice(m.index, m.index + 900);
@@ -148,7 +148,7 @@ console.log('ЗНАЧОК ⓘ В АДМИНКЕ (браузер не нужен)
     из_панели.push(ид ? ид[1] : (заг ? заг[1].replace(/<[^>]+>/g, '').trim() : '(?)'));
   }
   //: 09.12.2026: разделы внутри блока Devices — у каждого своя ⓘ
-  for (const м of html.matchAll(/<div class="turso-row dev-sec" id="([^"]+)"/g)) из_панели.push(м[1]);
+  for (const м of html.matchAll(/<div class="turso-row dev-sec(?: [^"]*)?" id="([^"]+)"/g)) из_панели.push(м[1]);
   const без = из_панели.filter(к => !ТЕКСТЫ[к]);
   проверить('у каждой карточки панели есть пояснение', без.length === 0,
     'без текста: ' + JSON.stringify(без));

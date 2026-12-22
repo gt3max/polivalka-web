@@ -29,7 +29,9 @@ check('ответы голосов по фото', все.includes('iNat genus')
 check('сколько дней ждёт', все.includes('2 days'));
 render({ has_data: true, items: [] });
 check('пусто — 0 серым', els['catalog-growth-summary'].innerHTML.includes('0 to review') && els['catalog-growth-summary'].innerHTML.includes('muted'));
-check('блок свёрнут в одну строку', /<div class="turso-row" id="catalog-growth-row"/.test(html));
+//: 23.12 (её вид): у строки и другие классы (u-…); свёрнута = есть строка с таким id и в её классах нет open
+const свёрнута = id => { const m = html.match(new RegExp('<div class="turso-row((?: [^"]*)?)" id="' + id + '"')); return !!m && !/(^| )open( |$)/.test(m[1]); };
+check('блок свёрнут в одну строку', свёрнута('catalog-growth-row'));
 check('открытие — без refresh, Reload — с ним', html.includes("/admin/catalog-growth`+(fresh===true?'?refresh=1':'')")
   && html.includes('loadCatalogGrowth(true)') && html.includes('  loadCatalogGrowth();'));
 check('блока IoT Messages Estimate нет', !html.includes('id="est-messages"') && !html.includes('updateCostEstimate'));

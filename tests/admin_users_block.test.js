@@ -35,11 +35,12 @@ check('id строк без склеек', !/replace\(\/\[@\.\]\/g, '_'\)/.test(
 check('бан того, кого нет в белом списке — добавлением', /whitelistData\.users\?\.\[email\]\s*\? await updateUserInWhitelist\(email, \{ status: 'banned'/.test(html)
   && /: await addUserToWhitelist\(email, \{ status: 'banned'/.test(html));
 
+//: 23.12 (её вид): цвета и размеры — классами её шкалы (u-c-*, u-fs-13), смысл тот же
 // 10.12.2026: столбик Spent — крайний справа, итог за всё время у каждой строки (и нули), плашки 💰 в Account нет
 const шапка = (html.slice(html.indexOf('function renderUsersList()')).match(/<thead><tr[^>]*>([\s\S]*?)<\/tr><\/thead>/) || [])[1] || '';
 const столбцы = [...шапка.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map(м => м[1].trim());
 check('столбики: Email · Source · Plan · Device · Spent', JSON.stringify(столбцы) === JSON.stringify(['Email', 'Source', 'Plan', 'Device', 'Spent']), JSON.stringify(столбцы));
-check('Spent у каждой строки, и нули; нет статистики — «—»', /const spentCell = spentVal === null \? '<span style="color:#666">—<\/span>'/.test(html) && html.includes('$${spentVal.toFixed(4)}'));
+check('Spent у каждой строки, и нули; нет статистики — «—»', /const spentCell = spentVal === null \? '<span class="u-c-text-secondary">—<\/span>'/.test(html) && html.includes('$${spentVal.toFixed(4)}'));
 check('плашки 💰 в столбике Account нет', !/spentBadge/.test(html));
 const раскрытие = (html.match(/<tr id="row-\$\{rid\}"[\s\S]*?<td colspan="(\d+)"/) || [])[1];
 check('раскрытая строка на всю ширину', +раскрытие === столбцы.length, раскрытие + ' vs ' + столбцы.length);
@@ -72,10 +73,10 @@ check('Needs a look: не protected, подтверждена, и (не вход
   && html.includes('const SAME_NETWORK_MARK = 3;'));
 const новые = html.slice(html.indexOf('function summary0('), html.indexOf('function summary0(') + 900);
 check('новые регистрации — без админов, владельца и служебных', /if \(u\.protected\) return;/.test(новые));
-check('отметки у почты — утверждённые тексты, не у protected', блок.includes("!role.protected && u.disposable_email === true ? ' <span style=\"color:#f0b860;font-size:12px;white-space:nowrap\">⚠ disposable email</span>'")
+check('отметки у почты — утверждённые тексты, не у protected', блок.includes("!role.protected && u.disposable_email === true ? ' <span class=\"u-c-gold-dark u-fs-13 u-ws-nowrap\">⚠ disposable email</span>'")
   && блок.includes('⚠ sign-up #${Number(u.signup_same_network)} from one network'));
 check('счёт: «N · limit M/day», без второго «this month»', блок.includes('`${n} · limit ${день}/day`') && !блок.includes('(limit ${день}/day)') && !блок.includes('this month · limit'));
 check('«never signed in» — то же правило protected, что у фильтра', блок.includes('const neverSigned = !!u.verified && !u.last_login && !role.protected;'));
-check('развёрнутая строка переносится в видимой ширине', блок.includes('<div style="max-width:calc(100vw - 120px)">'));
+check('развёрнутая строка переносится в видимой ширине', блок.includes('<div class="u-fit-row">') && /\.u-fit-row\.u-fit-row\.u-fit-row\{max-width:calc\(100vw - 120px\)\}/.test(html));
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);

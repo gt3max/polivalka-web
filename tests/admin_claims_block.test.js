@@ -14,7 +14,8 @@ check('сбой — «unavailable» и «?», не «No pending claims»', /if \
 check('кнопки — по claim_id через jsArg', html.includes('approveClaim(${jsArg(c.claim_id)})') && html.includes('rejectClaim(${jsArg(c.claim_id)})') && !/approveClaim\(\$\{origIdx\}\)/.test(html));
 check('действия ищут заявку по claim_id', /async function approveClaim\(claimIdArg\) \{\s*const claim = _claimById\(claimIdArg\);/.test(html)
   && /async function rejectClaim\(claimIdArg\) \{\s*const claim = _claimById\(claimIdArg\);/.test(html));
-check('Reject — только после подтверждения', /async function rejectClaim\(claimIdArg\) \{[\s\S]{0,200}if \(!confirm\(`Reject claim\?/.test(html));
+//: 23.12: спрашивает её окно (uiConfirm), не окно браузера; кнопка — кирпичная (destructive)
+check('Reject — только после подтверждения', /async function rejectClaim\(claimIdArg\) \{[\s\S]{0,200}if \(!await uiConfirm\(\{ title: 'Reject claim\?'[^\n]*destructive: true \}\)\) return;/.test(html));
 check('дата заявки DD.MM.YYYY HH:MM', /const dateStr = isNaN\(date\) \? '—' : _ddmmyyyy\(date\)/.test(html));
 console.log('\n' + (bad ? '❌ ' + bad + ' не прошло, ' : '') + ok + ' прошло');
 process.exit(bad ? 1 : 0);

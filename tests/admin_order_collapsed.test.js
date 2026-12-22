@@ -18,19 +18,19 @@ const ПОРЯДОК = ['GENERAL', 'jobs-state-card', 'pushes-card', 'wallets-ca
   'APP', 'turso-card', 'cloudinary-card', 'imagekit-card', 'catalog-growth-card',
   'USERS', 'users-card',
   'DEVICES', 'devices-card', 'pending-claims-card', 'waitlist-card', 'archived-card', 'deleted-card', 'danger-card'];
-const где = к => /^[A-Z]+$/.test(к) ? тело.indexOf(`<div class="admin-group">${к}</div>`) : тело.indexOf(`<div class="card" id="${к}"`);
+const где = к => /^[A-Z]+$/.test(к) ? тело.indexOf(`<div class="admin-group">${к}</div>`) : тело.search(new RegExp(`<div class="card(?: [^"]*)?" id="${к}"`))   //: 23.12: её вид — у карточки и другие классы;
 const места = ПОРЯДОК.map(где);
 check('все группы и блоки на месте', места.every(x => x >= 0), ПОРЯДОК.filter((к, i) => места[i] < 0).join(', '));
 check('порядок групп и блоков — как в макете', места.every((x, i) => i === 0 || x > места[i - 1]),
   ПОРЯДОК.filter((к, i) => i > 0 && места[i] < места[i - 1]).join(', '));
-const карточек = [...тело.matchAll(/<div class="card"/g)].length;
+const карточек = [...тело.matchAll(/<div class="card(?: [^"]*)?"/g)].length;
 check('карточек ровно столько, сколько блоков', карточек === ПОРЯДОК.filter(к => !/^[A-Z]+$/.test(к)).length, 'нашли ' + карточек);
 
 // свёрнутость: ни одна строка не раскрыта в разметке
 check('ни одна строка не раскрыта по умолчанию', !/class="turso-row[^"]*\bopen\b/.test(тело));
 const РАЗДЕЛЫ = ['device-stats-card', 'dev-periodic', 'dev-event', 'dev-presets', 'dev-wifi', 'dev-lpm', 'dev-microprime',
   'device-history-card'];
-const разд = [...тело.matchAll(/<div class="turso-row dev-sec" id="([^"]+)"/g)].map(м => м[1]);
+const разд = [...тело.matchAll(/<div class="turso-row dev-sec(?: [^"]*)?" id="([^"]+)"/g)].map(м => м[1]);
 check('восемь разделов устройства, по порядку', JSON.stringify(разд) === JSON.stringify(РАЗДЕЛЫ), JSON.stringify(разд));
 const devices = тело.slice(тело.indexOf('id="devices-card"'), тело.indexOf('id="pending-claims-card"'));
 check('разделы внутри блока Devices, за выбором устройства',

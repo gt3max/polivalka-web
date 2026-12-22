@@ -53,13 +53,14 @@ render({ updated_at: '2026-11-29T12:00:00Z', wallets: [
     price: { amount: 99, currency: 'USD' }, state: 'unknown', reason: 'renewal date unknown' },
 ]});
 const всё = els['wallets-rows'].innerHTML;
-const строки = всё.split('class="turso-row"').slice(1);
+//: 23.12 (её вид): у строки и другие классы (open, u-…), цвета — её переменные
+const строки = всё.split(/class="turso-row[ "]/).slice(1);
 const голова = т => т.slice(0, т.indexOf('wl-more'));
 const раскрытие = т => т.slice(т.indexOf('wl-more'));
 const стр = id => строки.find(т => т.includes(id));
 
 check('AWS не дублируется в списке кошельков', строки.length === 6, 'строк: ' + строки.length);
-check('цвет — с сервера (оранжевый у warn)', всё.includes('#ff9800'));
+check('цвет — с сервера (оранжевый у warn)', голова(стр('OpenRouter')).includes('<span style="color:var(--c-gold-dark)">●</span>'));
 const правая = т => (т.match(/class="wl-amt"[^>]*>([\s\S]*?)<\/b>/) || [, ''])[1];
 check('сумма — в правом столбике строки, как у AWS', правая(голова(стр('OpenRouter'))).includes('$16.58')
   && !голова(стр('OpenRouter')).split('wl-amt')[0].includes('$16.58'));
@@ -70,7 +71,7 @@ check('открытие — без refresh, Reload — с ним', загруз�
 check('Plant.id — деньги в заголовке, кредиты только в раскрытии',
   голова(стр('Plant.id')).includes('€53.72') && !голова(стр('Plant.id')).includes('credits') && раскрытие(стр('Plant.id')).includes('888 credits'));
 check('кто платит — только в раскрытии', !голова(стр('Apple')).includes('pays') && раскрытие(стр('Apple')).includes('Paid by') && раскрытие(стр('Apple')).includes('Maria'));
-check('непрочитанное — «not readable», серым', голова(стр('SerpAPI')).includes('not readable') && всё.includes('#888'));
+check('непрочитанное — «not readable», серым', голова(стр('SerpAPI')).includes('not readable') && голова(стр('SerpAPI')).includes('<span style="color:var(--c-text-secondary)">●</span>'));
 // 04.12.2026 (владелец: «кошелёк не из условностей — это бабло»): в строке — деньги на счёте и сколько Доктор может
 // потратить по пределу ключа; потолки Доктора — в раскрытии сверху.
 check('OpenRouter: в строке — только деньги на счёте (владелец 04.12)', правая(голова(стр('OpenRouter'))).includes('$16.58')
@@ -78,9 +79,9 @@ check('OpenRouter: в строке — только деньги на счёте
 const ор = раскрытие(стр('OpenRouter'));
 const сводка = els['wallets-summary'].innerHTML;
 check('заголовок свёрнутой карточки: точки и худший кошелёк словами', (сводка.match(/●/g) || []).length === 6 && сводка.includes('OpenRouter: enough for 1.5 months'));
-const карточка = html.slice(html.indexOf('<div class="card" id="wallets-card">'), html.indexOf('<!-- Modules'));
+const карточка = html.slice(html.search(/<div class="card(?: [^"]*)?" id="wallets-card">/), html.indexOf('<!-- Modules'));
 check('карточка свёрнута по умолчанию: одна строка-заголовок, всё внутри неё',
-  /<div class="turso-row" id="wallets-row"/.test(карточка) && !/id="wallets-row"[^>]*class="[^"]*open/.test(карточка) && карточка.indexOf('id="aws-spend-row"') > карточка.indexOf('class="more"'));
+  /<div class="turso-row(?: (?!open\b)[\w-]+)*" id="wallets-row"/.test(карточка) && !/id="wallets-row"[^>]*class="[^"]*open/.test(карточка) && карточка.indexOf('id="aws-spend-row"') > карточка.search(/class="more[ "]/));
 check('страница зовёт /admin/wallets', html.includes('/admin/wallets'));
 check('старого кошелька в строке учётки нет — указатель на блок', !html.includes('/admin/finance/balances') && html.includes('see <b>💳 Wallets</b>'));
 
@@ -92,9 +93,9 @@ render({ updated_at: '2026-12-04T12:00:00Z', wallets: [
     details: { on_account: null } },
 ]});
 const всё2 = els['wallets-rows'].innerHTML;
-const голова2 = голова(всё2.split('class="turso-row"')[1]);
+const голова2 = голова(всё2.split(/class="turso-row[ "]/)[1]);
 check('предел ключа не ограничивает — одна сумма на счёте', голова2.includes('$15.98') && !голова2.includes('Doctor can spend'));
-check('счёт не прочитан — «not readable»', всё2.split('class="turso-row"')[2].includes('not readable'));
+check('счёт не прочитан — «not readable»', всё2.split(/class="turso-row[ "]/)[2].includes('not readable'));
 
 // снимка нет и старый снимок — отдельные отрисовки в конце (они перезаписывают заголовок карточки)
 render({ has_data: false, wallets: [], updated_at: null });

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Sensor Mode</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script src="icons.js?v=7e1ac461"></script>
+<script src="icons.js?v=b0249521"></script>
 <link rel="stylesheet" href="theme.css?v=4556bc23">
 <!-- Maria's look from the design toolkit (16.12, Sensor first): ui.css = her static layer for the device pages, motion =
      her dynamic layer; only the board-shared value colours below are the page's own (they change with the board batch) -->
@@ -13,11 +13,11 @@
     .status-off{background:#fce4ec;color:#c2185b}
     .status-manual{background:#e0e0e0;color:#616161}
 </style>
-<link rel="stylesheet" href="motion.css?v=34195a06">
-<script src="motion.js?v=2484e77b"></script>
+<link rel="stylesheet" href="motion.css?v=45f3fed8">
+<script src="motion.js?v=415cc41f"></script>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=1ae29c18"></script>
+<script src="common.js?v=b476a77d"></script>
 </head><body><div class="top"><div class="header"><div><h1 id="device-id-header">🌱 Polivalka</h1><div class="where">📍 <span id="location-text" data-k="location">—</span> / <span id="room-text" data-k="room">—</span> / <span id="custom-name-suffix" data-k="name">Device</span></div><div class="meta"><span id="battery-status">🔋 —</span> · <span id="header-state">—</span></div></div><div class="header-info"><div id="header-time" class="mono">--:--</div><div id="header-mode"><span id="mode-badge" data-k="mode" class="status-badge">—</span></div><div id="header-conn" class="conn">📡 <span class="live-dot"></span><span id="conn-text" data-k="conn">—</span></div></div></div><div class="nav"><a href="/fleet">Fleet</a><a href="/home">Device</a><a href="/identify" class="nav-plant">🌱 Plant</a><a href="/timer">Timer</a><a href="/sensor" class="active">Sensor</a><a href="/settings">Settings</a><a href="/calibration">Calibration</a><a href="/online">Online</a><a href="/trends">Trends</a><a href="/ota" data-admin hidden>Update</a><a href="/admin" id="admin-nav-link" data-admin hidden>Admin</a></div></div>
 <div class="container"><div class="card rv" id="sensor-card"><h3 class="with-chip">Sensor Mode Settings <select id="pair-select" class="chip-select" aria-label="Moisture sensor" onchange="pickPair(parseInt(this.value))"><option value="1">Capacitive Sensor 1 (J7)</option><option value="2">Capacitive Sensor 2 (J6)</option></select><span id="autosave-indicator" class="autosave"></span></h3><p class="lead">Automatic watering based on soil moisture level with pulsed delivery. See current moisture on <a href="/home">Device</a> page or <a href="/calibration">Calibration</a> page (Measure button)</p><div id="pair-wrap"><div id="pair-body">
 <div class="field wide"><label class="field-label" for="plant-preset">Plant Type (preset)</label><select id="plant-preset" class="loading" onchange="applyPreset()"><option value="Succulents">Succulents/Cacti (15→25%)</option><option value="Standard">Standard houseplants (35→55%)</option><option value="Tropical">Tropical/Moisture-loving (55→75%)</option><option value="Herbs">Herbs/Seedlings (30→45%)</option><option value="Custom">— Custom (manually adjusted) —</option></select></div>

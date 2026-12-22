@@ -1,5 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"><title>PlantApp — Admin</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- Maria's look (22.12, owner: light like the whole site, marked Admin): her icons, palette, static layer; her motion
+     after the page's own style below -->
+<script src="icons.js?v=b0249521"></script>
+<link rel="stylesheet" href="theme.css?v=4556bc23">
+<link rel="stylesheet" href="ui.css?v=e4ee2b03">
 <script src="api-adapter.js?v=eb558260"></script>
 <!-- 🔴 Одна дверь для всех запросов панели: обновляет токен до запроса и
      один раз повторяет при 401. Без неё панель умирала через час — сорок
@@ -7,45 +12,51 @@
      Подключать ДО common.js и до любых загрузчиков. -->
 <script src="admin-auth-gate.js"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=1ae29c18"></script>
+<script src="common.js?v=b476a77d"></script>
 <!-- Значок ⓘ на каждой карточке: что показывает, откуда берётся и когда
      тревожно. Тексты лежат в одном месте, разметка карточек не тронута. -->
 <script src="admin-info.js"></script>
 <style>
-    body{font-family:system-ui,Arial;margin:0;padding:0;max-width:100%;background:#1a1a2e;color:#e8e8f0}
-    .header{position:sticky;top:0;z-index:1000;background:#b00;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .header h1{margin:0;font-size:18px}
-    .header-info{font-size:12px;text-align:right;line-height:1.3}
-    .container{padding:18px;max-width:760px;margin:0 auto}
-    .card{border:1px solid #333;padding:16px;border-radius:12px;margin:12px 0;background:#252540}
-    .card h3{color:#fff;margin-top:0}
+    /* 22.12 (owner): Admin in her look — ui.css gives the page, cards, fields and buttons; here only what is Admin's own.
+       The brick strip and the chip mark it as the admin's page (nothing like it in her app — built from her destructive
+       tone and her chip). */
+    :root{--conn-online:var(--c-accent);--conn-offline:var(--c-muted)}   /* common.js header status colours, as Fleet */
+    body{background:var(--c-background);color:var(--c-text)}
+    .warning-banner{background:var(--c-destructive);color:var(--ob-on-primary);padding:4px 16px;text-align:center;font-size:13px;font-weight:700;letter-spacing:.18em}
+    .header{-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);background:color-mix(in srgb, var(--c-background) 82%, transparent)}
+    .header .back{color:var(--c-primary);text-decoration:none;font-size:14px;font-weight:600}
+    .header .title-row{display:flex;align-items:center;gap:8px}
+    .admin-chip{display:inline-flex;align-items:center;border-radius:var(--border-radius-full);padding:4px 12px;font-size:13px;font-weight:700;
+      background:var(--c-tox-bg);color:var(--c-destructive);border:1px solid color-mix(in srgb, var(--c-destructive) 30%, transparent)}
+    .header .where{font-size:13px;color:var(--c-text-secondary)}
+    .container{max-width:760px;margin:0 auto}
     .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .mono{font-family:ui-monospace,monospace}
-    button{padding:8px 12px;border-radius:8px;border:1px solid #888;background:#fafafa;color:#111;cursor:pointer}
-    button.primary{background:#2c5f2d;color:#fff;border-color:#2c5f2d}
-    button.danger{background:#b00;color:#fff;border-color:#900}
-    input[type="number"]{padding:8px 10px;border:1px solid #555;border-radius:8px;background:#1a1a2e;color:#fff;width:80px;font-size:16px}
-    .muted{color:#999;font-size:14px}
-    .danger{color:#f44}
-    .ok{color:#4f4}
+    button.danger{color:var(--c-destructive);border-color:var(--c-destructive);background:var(--c-surface);font-weight:600}
+    button.danger:hover{background:var(--c-surface-alt)}
+    .muted{color:var(--c-text-secondary);font-size:14px}
+    .danger{color:var(--c-destructive)}
+    .ok{color:var(--c-accent)}
     /* 27.11.2026: таблица с ролями колонок. Раскладка — от роли, не от колонки: name · meta · main · status.
        Широко — таблица; узкая КАРТОЧКА (телефон) — строка становится мини-карточкой в две линии. Нажатие на строку
        раздвигает её на месте. Новая колонка = выбрать роль, больше ничего. */
     .aws-sum{display:flex;justify-content:space-between;cursor:pointer;list-style:none}
-.aws-sum::-webkit-details-marker{display:none}
-.aws-sum::before{content:'▸';width:14px;flex:none}
-details[open]>.aws-sum::before{content:'▾'}
+.aws-sum::before{content:'▸';width:14px;flex:none;transition:transform .6s cubic-bezier(0.22,1,0.36,1)}
+.turso-row.open>.aws-sum::before{transform:rotate(90deg)}   /* 22.12: was <details>; now her unfold row, the arrow turns */
+.turso-row.open .turso-row:not(.open)>.more{display:none}   /* a closed row inside an open one stays closed */
+.turso-row.open .turso-row:not(.open)>.head .chev{transform:none}
+.turso-row > .head button{white-space:nowrap;flex-shrink:0}   /* Reload stays one line on a phone */
+.card-head{font-weight:600;letter-spacing:-.1px}   /* a card's title line in her font (numbers inside stay hers, tabular) */
 .aws-sum>span:first-of-type{flex:1}
 .rt{container-type:inline-size}
-    .rt-grid{display:grid;grid-template-columns:max-content max-content minmax(0,1fr) max-content;column-gap:14px;font-size:12px}
-    .rt-row{grid-column:1/-1;display:grid;grid-template-columns:subgrid;padding:4px 0;border-bottom:1px solid #333;cursor:pointer}
-    .rt-row.rt-head{cursor:default;color:#999}
+    .rt-grid{display:grid;grid-template-columns:max-content max-content minmax(0,1fr) max-content;column-gap:16px;font-size:13px}
+    .rt-row{grid-column:1/-1;display:grid;grid-template-columns:subgrid;padding:4px 0;border-bottom:1px solid var(--c-border);cursor:pointer}
+    .rt-row.rt-head{cursor:default;color:var(--c-text-secondary)}
     .rt-row.mod-row{cursor:default}
     .rt-row>*{grid-row:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .rt .muted{font-size:inherit}
-    .rt-name{grid-column:1;color:#e8e8f0}
-    .rt-meta{grid-column:2;color:#999}
-    .rt-main{grid-column:3;color:#aab}
+    .rt-name{grid-column:1;color:var(--c-text)}
+    .rt-meta{grid-column:2;color:var(--c-text-secondary)}
+    .rt-main{grid-column:3;color:var(--c-text-secondary)}
     .rt-status{grid-column:4;text-align:right}
     .rt .job-more{display:none}
     .rt-row.open>*{white-space:normal;overflow-wrap:anywhere}
@@ -58,87 +69,215 @@ details[open]>.aws-sum::before{content:'▾'}
       .rt-meta{grid-row:2;grid-column:1}
       .rt-main{grid-row:2;grid-column:2/4}
     }
-    .warning-banner{background:#ff9800;color:#000;padding:12px;text-align:center;font-weight:600}
 
     /* Toggle switch */
-    .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #333}
+    .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--c-border)}
     .toggle-row:last-child{border-bottom:none}
-    .toggle-label{color:#fff}
-    .toggle-desc{color:#999;font-size:12px;margin-top:2px}
+    .toggle-label{color:var(--c-text)}
+    .toggle-desc{color:var(--c-text-secondary);font-size:13px;margin-top:4px}
     .toggle-switch{position:relative;display:inline-block;width:51px;height:31px;flex-shrink:0}
     .toggle-switch input{opacity:0;width:0;height:0}
-    .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#555;border-radius:31px;transition:0.3s}
-    .toggle-slider:before{position:absolute;content:"";height:27px;width:27px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:0.3s}
-    input:checked+.toggle-slider{background:#4caf50}
+    .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--c-muted);border-radius:9999px}
+    .toggle-slider:before{position:absolute;content:"";height:27px;width:27px;left:2px;bottom:2px;background:var(--c-surface);border-radius:50%}
+    input:checked+.toggle-slider{background:var(--c-accent-light)}
     input:checked+.toggle-slider:before{transform:translateX(20px)}
 
     /* Section headers */
-    .section-header{color:#ff9800;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #333}
+    .section-header{color:var(--c-text-secondary);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.18em;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--c-border)}
 
     /* Status indicator */
-    .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-    .status-dot.online{background:#4caf50}
-    .status-dot.offline{background:#f44}
+    .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+    .status-dot.online{background:var(--c-accent)}
+    .status-dot.offline{background:var(--c-destructive)}
 
-    /* Device selector */
-    select{padding:8px 12px;border:1px solid #555;border-radius:8px;background:#1a1a2e;color:#fff;font-size:14px;width:100%;max-width:300px}
 
     /* Info list (read-only) */
     .info-list{margin-top:12px}
-    .info-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #333}
+    .info-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--c-border)}
     .info-row:last-child{border-bottom:none}
-    .info-label{color:#ccc}
-    .info-value{color:#4caf50;font-family:ui-monospace,monospace}
+    .info-label{color:var(--c-text)}
+    .info-value{color:var(--c-accent);font-family:ui-monospace,monospace}
 
 /* Раскрытие счётчиков базы: управляет ЗАГОЛОВОК строки, треугольник справа от
    пикового процента. Отдельная строка-переключатель посреди карточки читалась
    как сломанная подпись, а не как кнопка. */
-.turso-row .chev { transition: transform .15s ease; display: inline-block;
-                   color: #7f879c; font-size:12px; margin-left: 6px; }
+.turso-row .chev { transition: transform .6s cubic-bezier(0.22,1,0.36,1); display: inline-block;
+                   color:var(--c-text-secondary); font-size:13px; margin-left:8px; }
 .turso-row.open .chev { transform: rotate(180deg); }
 .turso-row .more { display: none; }
 .turso-row.open .more { display: block; }
 .turso-row .head { cursor: pointer; }
 /* 09.12.2026: группы страницы и разделы внутри Devices (вложенные строки раскрываются сами по себе) */
-.admin-group { font-size:12px; letter-spacing: .08em; color: #8a8aa0; margin: 22px 4px 6px; }
+.admin-group { font-size:13px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--c-text-secondary); margin:24px 4px 8px; }
 #devices-card .turso-row:not(.open) .more { display: none; }
 #devices-card .turso-row:not(.open) .chev { transform: none; }
 /* 💳 Wallets: строки внутри свёрнутой карточки раскрываются каждая сама (29.11.2026) */
 #wallets-row .turso-row:not(.open) .more, #turso-row .turso-row:not(.open) .more, #catalog-growth-row .turso-row:not(.open) .more { display: none; }
 #wallets-row .turso-row:not(.open) .chev, #turso-row .turso-row:not(.open) .chev, #catalog-growth-row .turso-row:not(.open) .chev { transform: none; }
 /* 💳 Wallets по макету (04.12.2026, этап 3): свои классы, один размер шрифта, ровные столбики */
-.wl-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.wl-name{font-size:13px;color:#e8e8f0;min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.wl-name{font-size:13px;color:var(--c-text);min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wl-what{font-size:13px}
 .wl-cols{display:flex;align-items:center;flex:0 0 auto;margin-left:auto}
-.wl-type{width:110px;text-align:right;color:#999;font-size:13px;margin-right:14px}
+.wl-type{width:110px;text-align:right;color:var(--c-text-secondary);font-size:13px;margin-right:16px}
 .wl-amt{width:150px;text-align:right;font-size:13px}
-.wl-line{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-family:ui-monospace,monospace;padding:2px 0 2px 14px}
+.wl-line{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-family:ui-monospace,monospace;padding:4px 0 4px 16px}
 .wl-line .wl-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .wl-line .wl-v{white-space:nowrap;text-align:right}
-.wl-sub{padding-left:30px;color:#bbb}
-.wl-sub2{padding-left:46px;color:#888}
-.wl-grey{color:#888}
-.wl-red{color:#f05454}
-.wl-green{color:#4caf50}
-.wl-sh{color:#ccc}
+.wl-sub{padding-left:32px;color:var(--c-text)}
+.wl-sub2{padding-left:32px;color:var(--c-text-secondary)}
+.wl-grey{color:var(--c-text-secondary)}
+.wl-red{color:var(--c-destructive)}
+.wl-green{color:var(--c-accent)}
+.wl-sh{color:var(--c-text)}
 .wl-grp .wl-body{display:none}
 .wl-grp.wl-open .wl-body{display:block}
-.wl-grp .wl-gh{cursor:pointer;color:#ccc}
+.wl-grp .wl-gh{cursor:pointer;color:var(--c-text)}
 .wl-grp.wl-open .wl-chev{display:inline-block;transform:rotate(90deg)}
-.wl-capval{display:inline-block;min-width:64px;text-align:right;border:1px solid #556;border-radius:6px;padding:1px 8px;color:#fff;background:#14142a}
-.wl-edit{margin-left:8px;border:1px solid #8ab4ff;color:#8ab4ff;background:transparent;border-radius:6px;padding:1px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.wl-capval{display:inline-block;min-width:64px;text-align:right;border:1px solid var(--c-border);border-radius:6px;padding:0px 8px;color:var(--c-text);background:var(--c-surface-alt)}
+.wl-edit{margin-left:8px;border:1px solid var(--c-stat-water);color:var(--c-stat-water);background:transparent;border-radius:6px;padding:0px 12px;font-size:13px;cursor:pointer;font-family:inherit}
 @media (max-width:560px){.wl-type{width:auto;margin-right:8px}.wl-amt{width:auto}.wl-head{flex-wrap:wrap}}
+/* 22.12: what the code chose by state, as classes (were style strings in the code) */
+.mod-top{font-weight:700;color:var(--c-text);font-size:13px}
+.rt-name.mod-top{font-weight:700}
+.mod-sub{color:var(--c-text-secondary);font-size:13px}
+.rt-name.mod-sub{padding-left:4px}
+.rt-status.mod-bad{color:var(--c-destructive)}
+.turso-row.is-benched{border-color:var(--c-gold-dark);opacity:.72}
+.role-prod{background:color-mix(in srgb, var(--c-accent) 12%, var(--c-surface));color:var(--c-accent)}
+.role-other{background:var(--c-surface-alt);color:var(--c-text-secondary)}
+.role-pill{display:inline-block;min-width:90px;text-align:center}
+tr.is-fake{background:var(--c-surface-alt)}
+/* 22.12 (her look): the markup's own looks as classes, one declaration each (were inline style attributes — page_status inline).
+   Tripled class = the weight the inline style had over the page and ui.css rules; a style the code sets still wins. */
+.u-m-4-0.u-m-4-0.u-m-4-0{margin:4px 0}
+.u-m-4-0-4.u-m-4-0-4.u-m-4-0-4{margin:4px 0 4px}
+.u-m-4-0-8.u-m-4-0-8.u-m-4-0-8{margin:4px 0 8px}
+.u-m-8-0-4.u-m-8-0-4.u-m-8-0-4{margin:8px 0 4px}
+.u-p-0-8.u-p-0-8.u-p-0-8{padding:0px 8px}
+.u-p-12.u-p-12.u-p-12{padding:12px}
+.u-p-12-12.u-p-12-12.u-p-12-12{padding:12px 12px}
+.u-p-12-24.u-p-12-24.u-p-12-24{padding:12px 24px}
+.u-p-4-0.u-p-4-0.u-p-4-0{padding:4px 0}
+.u-p-4-12.u-p-4-12.u-p-4-12{padding:4px 12px}
+.u-p-4-8.u-p-4-8.u-p-4-8{padding:4px 8px}
+.u-p-8.u-p-8.u-p-8{padding:8px}
+.u-p-8-0.u-p-8-0.u-p-8-0{padding:8px 0}
+.u-p-8-12.u-p-8-12.u-p-8-12{padding:8px 12px}
+.u-p-8-16.u-p-8-16.u-p-8-16{padding:8px 16px}
+.u-p-8-8.u-p-8-8.u-p-8-8{padding:8px 8px}
+.u-b-0.u-b-0.u-b-0{border:0}
+.u-b-1-solid-border.u-b-1-solid-border.u-b-1-solid-border{border:1px solid var(--c-border)}
+.u-b-1-solid-destructive.u-b-1-solid-destructive.u-b-1-solid-destructive{border:1px solid var(--c-destructive)}
+.u-b-1-solid-stat-water.u-b-1-solid-stat-water.u-b-1-solid-stat-water{border:1px solid var(--c-stat-water)}
+.u-bg-accent.u-bg-accent.u-bg-accent{background:var(--c-accent)}
+.u-bg-destructive.u-bg-destructive.u-bg-destructive{background:var(--c-destructive)}
+.u-bg-surface-alt.u-bg-surface-alt.u-bg-surface-alt{background:var(--c-surface-alt)}
+.u-bg-tox-bg.u-bg-tox-bg.u-bg-tox-bg{background:var(--c-tox-bg)}
+.u-flex-0-0-auto.u-flex-0-0-auto.u-flex-0-0-auto{flex:0 0 auto}
+.u-flex-1-1-180.u-flex-1-1-180.u-flex-1-1-180{flex:1 1 180px}
+.u-mb-12.u-mb-12.u-mb-12{margin-bottom:12px}
+.u-mb-8.u-mb-8.u-mb-8{margin-bottom:8px}
+.u-ml-8.u-ml-8.u-ml-8{margin-left:8px}
+.u-mt-12.u-mt-12.u-mt-12{margin-top:12px}
+.u-mt-16.u-mt-16.u-mt-16{margin-top:16px}
+.u-mt-20.u-mt-20.u-mt-20{margin-top:20px}
+.u-mt-4.u-mt-4.u-mt-4{margin-top:4px}
+.u-mt-8.u-mt-8.u-mt-8{margin-top:8px}
+.u-pl-16.u-pl-16.u-pl-16{padding-left:16px}
+.u-pr-32.u-pr-32.u-pr-32{padding-right:32px}
+.u-bb-1-solid-border.u-bb-1-solid-border.u-bb-1-solid-border{border-bottom:1px solid var(--c-border)}
+.u-bb-2-solid-border.u-bb-2-solid-border.u-bb-2-solid-border{border-bottom:2px solid var(--c-border)}
+.u-bb-none.u-bb-none.u-bb-none{border-bottom:none}
+.u-border-collapse-collapse.u-border-collapse-collapse.u-border-collapse-collapse{border-collapse:collapse}
+.u-border-color-accent.u-border-color-accent.u-border-color-accent{border-color:var(--c-accent)}
+.u-border-color-border.u-border-color-border.u-border-color-border{border-color:var(--c-border)}
+.u-border-color-destructive.u-border-color-destructive.u-border-color-destructive{border-color:var(--c-destructive)}
+.u-bt-1-solid-divider.u-bt-1-solid-divider.u-bt-1-solid-divider{border-top:1px solid var(--c-divider)}
+.u-r-10.u-r-10.u-r-10{border-radius:10px}
+.u-r-6.u-r-6.u-r-6{border-radius:6px}
+.u-font-family-monospace.u-font-family-monospace.u-font-family-monospace{font-family:monospace}
+.u-fs-13.u-fs-13.u-fs-13{font-size:13px}
+.u-fs-14.u-fs-14.u-fs-14{font-size:14px}
+.u-fs-16.u-fs-16.u-fs-16{font-size:16px}
+.u-fs-18.u-fs-18.u-fs-18{font-size:18px}
+.u-fw-600.u-fw-600.u-fw-600{font-weight:600}
+.u-fw-bold.u-fw-bold.u-fw-bold{font-weight:bold}
+.u-flex-direction-column.u-flex-direction-column.u-flex-direction-column{flex-direction:column}
+.u-wrap-wrap.u-wrap-wrap.u-wrap-wrap{flex-wrap:wrap}
+.u--webkit-overflow-scrolling-touch.u--webkit-overflow-scrolling-touch.u--webkit-overflow-scrolling-touch{-webkit-overflow-scrolling:touch}
+.u-ai-baseline.u-ai-baseline.u-ai-baseline{align-items:baseline}
+.u-ai-center.u-ai-center.u-ai-center{align-items:center}
+.u-c-accent.u-c-accent.u-c-accent{color:var(--c-accent)}
+.u-c-destructive.u-c-destructive.u-c-destructive{color:var(--c-destructive)}
+.u-c-gold-dark.u-c-gold-dark.u-c-gold-dark{color:var(--c-gold-dark)}
+.u-c-ob-on-primary.u-c-ob-on-primary.u-c-ob-on-primary{color:var(--ob-on-primary)}
+.u-c-stat-water.u-c-stat-water.u-c-stat-water{color:var(--c-stat-water)}
+.u-c-text.u-c-text.u-c-text{color:var(--c-text)}
+.u-c-text-secondary.u-c-text-secondary.u-c-text-secondary{color:var(--c-text-secondary)}
+.u-cursor-pointer.u-cursor-pointer.u-cursor-pointer{cursor:pointer}
+.u-d-flex.u-d-flex.u-d-flex{display:flex}
+.u-d-grid.u-d-grid.u-d-grid{display:grid}
+.u-gap-12.u-gap-12.u-gap-12{gap:12px}
+.u-gap-16.u-gap-16.u-gap-16{gap:16px}
+.u-gap-4.u-gap-4.u-gap-4{gap:4px}
+.u-gap-4-0.u-gap-4-0.u-gap-4-0{gap:4px 0}
+.u-gap-4-24.u-gap-4-24.u-gap-4-24{gap:4px 24px}
+.u-gap-4-8.u-gap-4-8.u-gap-4-8{gap:4px 8px}
+.u-gap-8.u-gap-8.u-gap-8{gap:8px}
+.u-grid-column-2.u-grid-column-2.u-grid-column-2{grid-column:2}
+.u-grid-column-3.u-grid-column-3.u-grid-column-3{grid-column:3}
+.u-grid-template-columns-1fr.u-grid-template-columns-1fr.u-grid-template-columns-1fr{grid-template-columns:1fr}
+.u-grid-template-columns-max-content-max-content-minmax-0-1fr.u-grid-template-columns-max-content-max-content-minmax-0-1fr.u-grid-template-columns-max-content-max-content-minmax-0-1fr{grid-template-columns:max-content max-content minmax(0,1fr)}
+.u-grid-template-columns-repeat-auto-fill-minmax-170-1fr.u-grid-template-columns-repeat-auto-fill-minmax-170-1fr.u-grid-template-columns-repeat-auto-fill-minmax-170-1fr{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.u-h-100vh.u-h-100vh.u-h-100vh{height:100vh}
+.u-h-6.u-h-6.u-h-6{height:6px}
+.u-jc-center.u-jc-center.u-jc-center{justify-content:center}
+.u-jc-space-between.u-jc-space-between.u-jc-space-between{justify-content:space-between}
+.u-line-height-1.u-line-height-1.u-line-height-1{line-height:1}
+.u-max-height-400.u-max-height-400.u-max-height-400{max-height:400px}
+.u-max-width-170.u-max-width-170.u-max-width-170{max-width:170px}
+.u-max-width-50pc.u-max-width-50pc.u-max-width-50pc{max-width:50%}
+.u-fit-row.u-fit-row.u-fit-row{max-width:calc(100vw - 120px)}
+.u-min-width-0.u-min-width-0.u-min-width-0{min-width:0}
+.u-min-width-76.u-min-width-76.u-min-width-76{min-width:76px}
+.u-opacity-0_5.u-opacity-0_5.u-opacity-0_5{opacity:0.5}
+.u-overflow-hidden.u-overflow-hidden.u-overflow-hidden{overflow:hidden}
+.u-overflow-wrap-anywhere.u-overflow-wrap-anywhere.u-overflow-wrap-anywhere{overflow-wrap:anywhere}
+.u-overflow-x-auto.u-overflow-x-auto.u-overflow-x-auto{overflow-x:auto}
+.u-overflow-y-auto.u-overflow-y-auto.u-overflow-y-auto{overflow-y:auto}
+.u-position-relative.u-position-relative.u-position-relative{position:relative}
+.u-ta-center.u-ta-center.u-ta-center{text-align:center}
+.u-ta-left.u-ta-left.u-ta-left{text-align:left}
+.u-ta-right.u-ta-right.u-ta-right{text-align:right}
+.u-va-2.u-va-2.u-va-2{vertical-align:-2px}
+.u-va-top.u-va-top.u-va-top{vertical-align:top}
+.u-w-100pc.u-w-100pc.u-w-100pc{width:100%}
+.u-w-80.u-w-80.u-w-80{width:80px}
+.u-ws-nowrap.u-ws-nowrap.u-ws-nowrap{white-space:nowrap}
+.u-bg-text-secondary.u-bg-text-secondary.u-bg-text-secondary{background:var(--c-text-secondary)}
+.u-h-100pc.u-h-100pc.u-h-100pc{height:100%}
+.u-mr-4.u-mr-4.u-mr-4{margin-right:4px}
+.u-position-absolute.u-position-absolute.u-position-absolute{position:absolute}
+.u-top-0.u-top-0.u-top-0{top:0}
+.u-w-1.u-w-1.u-w-1{width:1px}
+.u-w-Math_min-100-pct-_toFixed-0-pc.u-w-Math_min-100-pct-_toFixed-0-pc.u-w-Math_min-100-pct-_toFixed-0-pc{width:'
+        +Math.min(100,pct).toFixed(0)+'%}
+.u-bt-1-solid-border.u-bt-1-solid-border.u-bt-1-solid-border{border-top:1px solid var(--c-border)}
+.u-pt-4.u-pt-4.u-pt-4{padding-top:4px}
 </style>
+<!-- her dynamic layer after the page's own style: it must win equal rules -->
+<link rel="stylesheet" href="motion.css?v=45f3fed8">
+<script src="motion.js?v=415cc41f"></script>
 </head><body>
-<div class="warning-banner">ADMIN PANEL — NOT FOR USERS</div>
-<div class="header">
-<div style="display:flex;align-items:center;gap:12px">
-  <a id="back-link" href="/fleet" style="color:#fff;text-decoration:none;font-size:14px">← Fleet</a>
-  <div><h1 style="margin:0">🔧 Admin Panel</h1><div style="font-size:12px;opacity:0.8">AWS IoT Configuration</div></div>
+<div class="top"><div class="warning-banner">ADMIN PANEL — NOT FOR USERS</div><div class="header">
+<div>
+  <a id="back-link" href="/fleet" class="back">← Fleet</a>
+  <div class="title-row"><h1>🔧 Admin Panel</h1><span class="admin-chip">Admin</span></div>
+  <div class="where">AWS IoT Configuration</div>
 </div>
-<div class="header-info"><div class="mono" style="font-size:12px"><span class="status-dot" id="aws-status-dot"></span><span id="aws-status">Checking...</span></div></div>
-</div>
+<div class="header-info"><div class="mono u-fs-13"><span class="status-dot" id="aws-status-dot"></span><span id="aws-status">Checking...</span></div></div>
+</div></div>
 
 <div class="container">
 
@@ -147,32 +286,32 @@ details[open]>.aws-sum::before{content:'▾'}
      Молчание — главный класс наших бед (дамп падал трижды, синхронизация с диском
      молчала семь недель, сторожа лежали 17 суток), и видеть его надо здесь, а не
      только в issue. Сроки живут в scripts/jobs_heartbeat_check.py и только там. -->
-<div class="card" id="jobs-state-card">
-  <div class="turso-row" id="jobs-state-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="jobs-state-summary" class="mono" style="font-size:13px;color:#e8e8f0">⏱ Automatic tasks <span class="muted">loading…</span></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="jobs-state-refresh-btn" onclick="event.stopPropagation();loadJobsState()" style="font-size:12px;padding:4px 10px">↻ Reload</button>
+<div class="card rv" id="jobs-state-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="jobs-state-row">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div id="jobs-state-summary" class="card-head u-fs-13 u-c-text">⏱ Automatic tasks <span class="muted loading">loading…</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8">
+        <button id="jobs-state-refresh-btn" onclick="event.stopPropagation();loadJobsState()" class="u-fs-13 u-p-4-12">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
-    <div class="more" style="margin-top:8px" id="jobs-state-list"></div>
+    <div class="more u-mt-8" id="jobs-state-list"></div>
   </div>
-  <div id="jobs-state-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
+  <div id="jobs-state-updated" class="u-fs-13 u-c-text-secondary u-mt-8"></div>
 </div>
 
 <!-- 📨 Pushes (15.12.2026) — что ушло владельцу за 30 дней: журнал сервера и ноутбука (`/admin/pushes`), по группам
      как Automatic tasks. ⚪ «к сведению» по одному не шлются — помечены «digest» (ушли в утренней сводке). -->
-<div class="card" id="pushes-card">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="pushes-summary" class="mono" style="font-size:13px;color:#e8e8f0">📨 Pushes <span class="muted">loading…</span></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="pushes-refresh-btn" onclick="event.stopPropagation();loadPushes()" style="font-size:12px;padding:4px 10px">↻ Reload</button>
+<div class="card rv" id="pushes-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div id="pushes-summary" class="card-head u-fs-13 u-c-text">📨 Pushes <span class="muted loading">loading…</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8">
+        <button id="pushes-refresh-btn" onclick="event.stopPropagation();loadPushes()" class="u-fs-13 u-p-4-12">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
-    <div class="more" style="margin-top:8px" id="pushes-list"></div>
+    <div class="more u-mt-8" id="pushes-list"></div>
   </div>
 </div>
 
@@ -182,30 +321,30 @@ details[open]>.aws-sum::before{content:'▾'}
      Свёрнута в две строки; история раскрывается кликом тем же приёмом, что у Turso. -->
 <!-- 💳 Wallets (29.11.2026) — куда уходят деньги: AWS (строка выше — та же), предоплаты, годовые продления.
      Строки — из реестра сервера `plantapp-cloud/shared/wallets.json`, цвет считает сервер (`/admin/wallets`). -->
-<div class="card" id="wallets-card">
-  <div class="turso-row" id="wallets-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="wallets-summary" class="mono" style="font-size:13px;color:#e8e8f0">💳 Wallets <span class="muted">loading…</span></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets(true);loadAwsSpend()" style="font-size:12px;padding:4px 10px">↻ Reload</button>
+<div class="card rv" id="wallets-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="wallets-row">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div id="wallets-summary" class="card-head u-fs-13 u-c-text">💳 Wallets <span class="muted loading">loading…</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8">
+        <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets(true);loadAwsSpend()" class="u-fs-13 u-p-4-12">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
-    <div class="more" style="margin-top:8px">
-      <div class="turso-row" id="aws-spend-row" style="padding:8px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
+    <div class="more u-mt-8">
+      <div class="turso-row u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="aws-spend-row">
         <div class="head wl-head" onclick="this.closest('.turso-row').classList.toggle('open')">
-          <span id="aws-spend-summary" class="wl-name mono">💸 AWS <span class="muted">loading…</span></span>
+          <span id="aws-spend-summary" class="wl-name mono">💸 AWS <span class="muted loading">loading…</span></span>
           <span class="wl-cols mono"><span class="wl-type">monthly bill</span><b id="aws-spend-amount" class="wl-amt"></b><span class="chev">▾</span></span>
         </div>
-        <div class="more" style="margin-top:8px">
+        <div class="more u-mt-8">
           <div id="aws-spend-bar"></div>
           <div id="aws-spend-payer"></div>
-          <div id="aws-spend-history" style="margin-top:8px"></div>
-          <div id="aws-spend-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
+          <div id="aws-spend-history" class="u-mt-8"></div>
+          <div id="aws-spend-updated" class="u-fs-13 u-c-text-secondary u-mt-8"></div>
         </div>
       </div>
-      <div id="wallets-rows" style="margin-top:6px"><div class="muted">Loading…</div></div>
-      <div id="wallets-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
+      <div id="wallets-rows" class="u-mt-8"><div class="muted">Loading…</div></div>
+      <div id="wallets-updated" class="u-fs-13 u-c-text-secondary u-mt-8"></div>
     </div>
   </div>
 </div>
@@ -213,51 +352,51 @@ details[open]>.aws-sum::before{content:'▾'}
 <!-- Modules — номера модулей сервера и выключенные (25.10.2026). Только показ: выключатель —
      `python3 scripts/modules.py switch off|on <модуль>`. Номера модулей приложения едут в сборке
      и видны в его настройках. Источник — /admin/sections/state (modules, modules_off). -->
-<div class="card" id="modules-card">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="modules-summary" class="mono" style="font-size:13px;color:#e8e8f0">🧩 Modules <span class="muted">loading…</span></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="modules-refresh-btn" onclick="event.stopPropagation();loadModules()" style="font-size:12px;padding:4px 10px">↻ Reload</button>
+<div class="card rv" id="modules-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div id="modules-summary" class="card-head u-fs-13 u-c-text">🧩 Modules <span class="muted loading">loading…</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8">
+        <button id="modules-refresh-btn" onclick="event.stopPropagation();loadModules()" class="u-fs-13 u-p-4-12">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
-    <div class="more mono" style="margin-top:8px;font-size:12px" id="modules-list"></div>
+    <div class="more mono u-mt-8 u-fs-13" id="modules-list"></div>
   </div>
 </div>
 
 
 <div class="admin-group">APP</div>
 <!-- Turso DB cascade — usage across the 3 orgs (cached; live on Refresh) -->
-<div class="card" id="turso-card">
-  <div class="turso-row" id="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="turso-summary" class="mono" style="font-size:13px;color:#e8e8f0">🗄️ Turso <span class="muted">loading…</span></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="turso-refresh-btn" onclick="event.stopPropagation();loadTursoUsage(true)" style="font-size:12px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+<div class="card rv" id="turso-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="turso-row">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div id="turso-summary" class="card-head u-fs-13 u-c-text">🗄️ Turso <span class="muted loading">loading…</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8">
+        <button id="turso-refresh-btn" onclick="event.stopPropagation();loadTursoUsage(true)" class="u-fs-13 u-p-4-12 u-ws-nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
       <div id="turso-usage"><div class="muted">Loading…</div></div>
-      <div id="turso-updated" style="font-size:12px;color:#667;margin-top:6px"></div>
+      <div id="turso-updated" class="u-fs-13 u-c-text-secondary u-mt-8"></div>
     </div>
   </div>
 </div>
 
 <!-- Cloudinary photo-storage accounts — live кредиты/трафик по 5 аккаунтам -->
-<div class="card" id="cloudinary-card">
-  <div class="turso-row" id="cloudinary-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="cloudinary-summary" class="mono" style="font-size:13px;color:#e8e8f0">☁️ Cloudinary <span class="muted">loading…</span></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="cloudinary-refresh-btn" onclick="event.stopPropagation();loadCloudinaryUsage(true)" style="font-size:12px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+<div class="card rv" id="cloudinary-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="cloudinary-row">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div id="cloudinary-summary" class="card-head u-fs-13 u-c-text">☁️ Cloudinary <span class="muted loading">loading…</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8">
+        <button id="cloudinary-refresh-btn" onclick="event.stopPropagation();loadCloudinaryUsage(true)" class="u-fs-13 u-p-4-12 u-ws-nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
       <div id="cloudinary-usage"><div class="muted">Loading…</div></div>
-      <div id="cloudinary-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
+      <div id="cloudinary-updated" class="u-fs-13 u-c-text-secondary u-mt-8"></div>
     </div>
   </div>
 </div>
@@ -266,35 +405,35 @@ details[open]>.aws-sum::before{content:'▾'}
      Cloudinary напрямую: адрес оборачивается в прокси-шард (lib/utils/image_url.dart).
      За Cloudinary следили, за соседним звеном — нет. Числа собирает
      scripts/imagekit_usage_to_ddb.py, лямбда только отдаёт готовое. -->
-<div class="card" id="imagekit-card">
-  <div class="turso-row" id="imagekit-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="imagekit-summary" class="mono" style="font-size:13px;color:#e8e8f0">🖼 ImageKit <span class="muted">loading…</span></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="imagekit-refresh-btn" onclick="event.stopPropagation();loadImagekitUsage(true)" style="font-size:12px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+<div class="card rv" id="imagekit-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="imagekit-row">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div id="imagekit-summary" class="card-head u-fs-13 u-c-text">🖼 ImageKit <span class="muted loading">loading…</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8">
+        <button id="imagekit-refresh-btn" onclick="event.stopPropagation();loadImagekitUsage(true)" class="u-fs-13 u-p-4-12 u-ws-nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
       <div id="imagekit-usage"><div class="muted">Loading…</div></div>
-      <div id="imagekit-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
+      <div id="imagekit-updated" class="u-fs-13 u-c-text-secondary u-mt-8"></div>
     </div>
   </div>
 </div>
 
 <!-- Library growth — что просят и нет (missing_species) + черновые provisional-карточки -->
-<div class="card" id="catalog-growth-card">
-  <div class="turso-row" id="catalog-growth-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div id="catalog-growth-summary" class="mono" style="font-size:13px;color:#e8e8f0">📚 Library growth <span class="muted">loading…</span></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <button id="catalog-growth-refresh-btn" onclick="event.stopPropagation();loadCatalogGrowth(true)" style="font-size:12px;padding:4px 10px;white-space:nowrap">↻ Reload</button>
+<div class="card rv" id="catalog-growth-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="catalog-growth-row">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div id="catalog-growth-summary" class="card-head u-fs-13 u-c-text">📚 Library growth <span class="muted loading">loading…</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8">
+        <button id="catalog-growth-refresh-btn" onclick="event.stopPropagation();loadCatalogGrowth(true)" class="u-fs-13 u-p-4-12 u-ws-nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
       <div id="catalog-growth"><div class="muted">Loading…</div></div>
-      <div id="catalog-growth-updated" style="font-size:12px;color:#999;margin-top:6px"></div>
+      <div id="catalog-growth-updated" class="u-fs-13 u-c-text-secondary u-mt-8"></div>
     </div>
   </div>
 </div>
@@ -307,16 +446,16 @@ details[open]>.aws-sum::before{content:'▾'}
 
 <div class="admin-group">USERS</div>
 <!-- Registered Users -->
-<div class="card" id="users-card">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div class="mono" style="font-size:13px;color:#e8e8f0">👥 Registered Users <span class="muted" id="users-count"></span></div>
-      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+<div class="card rv" id="users-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div class="card-head u-fs-13 u-c-text">👥 Registered Users <span class="muted" id="users-count"></span></div>
+      <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
 <p class="muted">All users with accounts on the platform</p>
-<div id="users-list" style="margin-top:12px">
-<div class="muted">Loading...</div>
+<div id="users-list" class="u-mt-12">
+<div class="muted loading">Loading...</div>
 </div>
     </div>
   </div>
@@ -324,90 +463,90 @@ details[open]>.aws-sum::before{content:'▾'}
 
 <div class="admin-group">DEVICES</div>
 <!-- Devices (09.12.2026): выбор устройства и его разделы в одном блоке; разделы — только после выбора -->
-<div class="card" id="devices-card">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div class="mono" style="font-size:13px;color:#e8e8f0">📱 Devices <span class="muted" id="devices-head"></span></div>
-      <div style="display:flex;align-items:center;gap:8px"><button id="devices-refresh-btn" onclick="event.stopPropagation();reloadDevices()" style="font-size:12px;padding:4px 10px">↻ Reload</button><span class="chev">▾</span></div>
+<div class="card rv" id="devices-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div class="card-head u-fs-13 u-c-text">📱 Devices <span class="muted" id="devices-head"></span></div>
+      <div class="u-d-flex u-ai-center u-gap-8"><button id="devices-refresh-btn" onclick="event.stopPropagation();reloadDevices()" class="u-fs-13 u-p-4-12">↻ Reload</button><span class="chev">▾</span></div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
 <select id="device-select" onchange="loadDeviceConfig()">
 <option value="">Loading devices...</option>
 </select>
-<div id="device-info" style="margin-top:12px;display:none">
+<div id="device-info" class="u-mt-12" style="display:none">
 <div class="muted">Device ID: <span id="selected-device-id" class="mono">—</span></div>
 <div class="muted">Last seen: <span id="selected-device-lastseen" class="mono">—</span></div>
 </div>
 <div id="device-sections" style="display:none">
-<div class="turso-row dev-sec" id="device-stats-card" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
-  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#d8d8e4">📊 Stats</div><span class="chev">▾</span>
+<div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="device-stats-card">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="card-head u-fs-14 u-c-text">📊 Stats</div><span class="chev">▾</span>
   </div>
-  <div class="more" style="margin-top:8px">
+  <div class="more u-mt-8">
 <div class="info-list">
 <div class="info-row"><span class="info-label">Firmware</span><span class="info-value" id="stat-firmware">—</span></div>
-<div class="info-row"><span class="info-label">Plant</span><span class="info-value" id="stat-plant" style="color:#81c784">—</span></div>
-<div class="info-row" id="stat-plant-details" style="display:none;padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:12px" id="stat-plant-extra"></span>
+<div class="info-row"><span class="info-label">Plant</span><span class="info-value u-c-accent" id="stat-plant">—</span></div>
+<div class="info-row u-pl-16 u-bb-none" id="stat-plant-details" style="display:none">
+  <span class="muted u-fs-13" id="stat-plant-extra"></span>
 </div>
 </div>
 
-<div class="section-header" style="margin-top:16px">Restarts</div>
+<div class="section-header u-mt-16">Restarts</div>
 <div class="info-list">
 <div class="info-row">
   <span class="info-label">Total (all time)</span>
-  <span class="info-value" id="stat-reboot-count" style="font-weight:600">—</span>
+  <span class="info-value u-fw-600" id="stat-reboot-count">—</span>
 </div>
-<div class="info-row" style="padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:12px">Historical total since device first boot</span>
+<div class="info-row u-pl-16 u-bb-none">
+  <span class="muted u-fs-13">Historical total since device first boot</span>
 </div>
 <div class="info-row">
   <span class="info-label">Planned restarts</span>
   <span class="info-value" id="stat-clean-restarts">—</span>
 </div>
-<div class="info-row" style="padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:12px">OTA updates, reboot commands</span>
+<div class="info-row u-pl-16 u-bb-none">
+  <span class="muted u-fs-13">OTA updates, reboot commands</span>
 </div>
 <div class="info-row">
   <span class="info-label">Unplanned restarts</span>
-  <span class="info-value" id="stat-unexpected-restarts" style="color:#ff9800">—</span>
+  <span class="info-value u-c-gold-dark" id="stat-unexpected-restarts">—</span>
 </div>
-<div class="info-row" style="padding-left:16px;border-bottom:none">
-  <span class="muted" style="font-size:12px">USB flash, power loss, crash, watchdog</span>
+<div class="info-row u-pl-16 u-bb-none">
+  <span class="muted u-fs-13">USB flash, power loss, crash, watchdog</span>
 </div>
 </div>
-<div class="row" style="margin-top:8px">
+<div class="row u-mt-8">
 <button onclick="resetStats('restarts')">Reset Counters</button>
 </div>
 
-<div class="section-header" style="margin-top:16px">Pump 1 (J4) & Water</div>
+<div class="section-header u-mt-16">Pump 1 (J4) & Water</div>
 <div class="info-list">
 <div class="info-row"><span class="info-label">Total Water</span><span class="info-value" id="stat-total-water">— ml</span></div>
 <div class="info-row"><span class="info-label">Pump Runtime</span><span class="info-value" id="stat-pump-runtime">— sec</span></div>
 </div>
-<div class="row" style="margin-top:8px">
+<div class="row u-mt-8">
 <button onclick="resetStats('pump')">Reset Pump 1 (J4) Stats</button>
 </div>
-<div class="section-header" style="margin-top:16px"><span class="p2-name">Pump 2</span> (J5)</div>
+<div class="section-header u-mt-16"><span class="p2-name">Pump 2</span> (J5)</div>
 <div class="info-list">
 <div class="info-row"><span class="info-label">Type</span><span class="info-value" id="stat-pump2-type">—</span></div>
 <div class="info-row"><span class="info-label">Total Water</span><span class="info-value" id="stat-total-water2">— ml</span></div>
 <div class="info-row"><span class="info-label">Runtime</span><span class="info-value" id="stat-pump2-runtime">— sec</span></div>
 </div>
-<div class="row" style="margin-top:8px">
+<div class="row u-mt-8">
 <button onclick="resetStats('pump2')">Reset <span class="p2-name">Pump 2</span> (J5) Stats</button>
 </div>
-<div class="section-header" style="margin-top:16px">Level Switch (J8)</div>
+<div class="section-header u-mt-16">Level Switch (J8)</div>
 <div class="info-list">
 <div class="info-row"><span class="info-label">State</span><span class="info-value" id="stat-tank">—</span></div>
 </div>
   </div>
 </div>
-<div class="turso-row dev-sec" id="dev-periodic" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
-  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#d8d8e4">📊 Periodic Telemetry</div><span class="chev">▾</span>
+<div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-periodic">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="card-head u-fs-14 u-c-text">📊 Periodic Telemetry</div><span class="chev">▾</span>
   </div>
-  <div class="more" style="margin-top:8px">
+  <div class="more u-mt-8">
 <p class="muted">Intervals are hardcoded in firmware (app_main.c). To change, reflash device.</p>
 <div class="info-list">
 <div class="info-row"><span class="info-label">Sensor Telemetry</span><span class="info-value">60 min · on change</span></div>
@@ -416,11 +555,11 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
   </div>
 </div>
-<div class="turso-row dev-sec" id="dev-event" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
-  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#d8d8e4">⚡ Event Telemetry</div><span class="chev">▾</span>
+<div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-event">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="card-head u-fs-14 u-c-text">⚡ Event Telemetry</div><span class="chev">▾</span>
   </div>
-  <div class="more" style="margin-top:8px">
+  <div class="more u-mt-8">
 <p class="muted">Events published to AWS IoT when triggered (not configurable).</p>
 <div class="info-list">
 <div class="info-row"><span class="info-label">Pump Events</span><span class="info-value">On start/stop</span></div>
@@ -434,126 +573,126 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
   </div>
 </div>
-<div class="turso-row dev-sec" id="dev-presets" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
-  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#d8d8e4">📋 Factory Presets</div><span class="chev">▾</span>
+<div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-presets">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="card-head u-fs-14 u-c-text">📋 Factory Presets</div><span class="chev">▾</span>
   </div>
-  <div class="more" style="margin-top:8px">
+  <div class="more u-mt-8">
 <p class="muted">Default values for uncalibrated devices. User's physical calibration (Calibration page) takes priority.</p>
 
 <div class="section-header">Pump 1 (J4) Preset</div>
 <div class="toggle-row">
 <div><div class="toggle-label">Default Flow Rate</div><div class="toggle-desc">Used if pump not calibrated <span class="mono">(ml_per_sec)</span></div></div>
-<div class="row"><input type="number" id="calib-pump-mlsec" step="0.01" value="" style="width:80px"><span class="muted">ml/sec</span></div>
+<div class="row"><input type="number" id="calib-pump-mlsec" step="0.01" value="" class="u-w-80"><span class="muted">ml/sec</span></div>
 </div>
-<div class="row" style="margin-top:8px">
+<div class="row u-mt-8">
 <button onclick="savePumpPreset()">Set Pump 1 (J4) Preset</button>
 </div>
 
-<div class="section-header" style="margin-top:20px">Capacitive Sensor 1 (J7) Preset (3-point)</div>
-<div class="toggle-desc" style="margin:4px 0 8px">Defaults are for sensor <b>v2.0</b>. Sensor <b>v1.2</b>: Water 900 · Dry Soil 2060 · Air 2060 — type them before Set.</div>
+<div class="section-header u-mt-20">Capacitive Sensor 1 (J7) Preset (3-point)</div>
+<div class="toggle-desc u-m-4-0-8">Defaults are for sensor <b>v2.0</b>. Sensor <b>v1.2</b>: Water 900 · Dry Soil 2060 · Air 2060 — type them before Set.</div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Water</div><div class="toggle-desc">Default 100% moisture <span class="mono">(adc_water)</span></div></div>
-<div class="row"><input type="number" id="calib-adc-water" min="0" max="4095" value="1200" style="width:80px"></div>
+<div class="row"><input type="number" id="calib-adc-water" min="0" max="4095" value="1200" class="u-w-80"></div>
 </div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Dry Soil</div><div class="toggle-desc">Default 0% moisture <span class="mono">(adc_dry_soil)</span></div></div>
-<div class="row"><input type="number" id="calib-adc-dry" min="0" max="4095" value="2400" style="width:80px"></div>
+<div class="row"><input type="number" id="calib-adc-dry" min="0" max="4095" value="2400" class="u-w-80"></div>
 </div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Air</div><div class="toggle-desc">Default air reference <span class="mono">(adc_air)</span></div></div>
-<div class="row"><input type="number" id="calib-adc-air" min="0" max="4095" value="2800" style="width:80px"></div>
+<div class="row"><input type="number" id="calib-adc-air" min="0" max="4095" value="2800" class="u-w-80"></div>
 </div>
-<div class="row" style="margin-top:8px">
+<div class="row u-mt-8">
 <button onclick="saveSensorPreset()">Set Capacitive Sensor 1 (J7) Preset</button>
 </div>
 
-<div class="section-header" style="margin-top:20px">Capacitive Sensor 2 (J6) Preset (3-point)</div>
-<div class="toggle-desc" style="margin:4px 0 8px">Defaults are for sensor <b>v2.0</b>. Sensor <b>v1.2</b>: Water 900 · Dry Soil 2060 · Air 2060 — type them before Set.</div>
+<div class="section-header u-mt-20">Capacitive Sensor 2 (J6) Preset (3-point)</div>
+<div class="toggle-desc u-m-4-0-8">Defaults are for sensor <b>v2.0</b>. Sensor <b>v1.2</b>: Water 900 · Dry Soil 2060 · Air 2060 — type them before Set.</div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Water</div><div class="toggle-desc">Default 100% moisture <span class="mono">(adc_s2_water)</span></div></div>
-<div class="row"><input type="number" id="calib-s2-water" min="0" max="4095" value="1200" style="width:80px"></div>
+<div class="row"><input type="number" id="calib-s2-water" min="0" max="4095" value="1200" class="u-w-80"></div>
 </div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Dry Soil</div><div class="toggle-desc">Default 0% moisture <span class="mono">(adc_s2_dry_soil)</span></div></div>
-<div class="row"><input type="number" id="calib-s2-dry" min="0" max="4095" value="2400" style="width:80px"></div>
+<div class="row"><input type="number" id="calib-s2-dry" min="0" max="4095" value="2400" class="u-w-80"></div>
 </div>
 <div class="toggle-row">
 <div><div class="toggle-label">ADC Air</div><div class="toggle-desc">Default air reference <span class="mono">(adc_s2_air)</span></div></div>
-<div class="row"><input type="number" id="calib-s2-air" min="0" max="4095" value="2800" style="width:80px"></div>
+<div class="row"><input type="number" id="calib-s2-air" min="0" max="4095" value="2800" class="u-w-80"></div>
 </div>
-<div class="row" style="margin-top:8px">
+<div class="row u-mt-8">
 <button onclick="saveSensor2Preset()">Set Capacitive Sensor 2 (J6) Preset</button>
 </div>
   </div>
 </div>
-<div class="turso-row dev-sec" id="dev-wifi" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
-  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#d8d8e4">📶 WiFi</div><span class="chev">▾</span>
+<div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-wifi">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="card-head u-fs-14 u-c-text">📶 WiFi</div><span class="chev">▾</span>
   </div>
-  <div class="more" style="margin-top:8px">
+  <div class="more u-mt-8">
 <p class="muted">WiFi reconnect behavior when connection is lost.</p>
 
 <div class="section-header">Phase 2: Periodic Scan</div>
 <div class="toggle-row">
 <div><div class="toggle-label">Scan Interval</div><div class="toggle-desc">How often to scan for saved WiFi when disconnected <span class="mono">(wifi_scan_interval_hours)</span></div></div>
-<div class="row"><input type="number" id="wifi-scan-interval" min="1" max="168" value="6" style="width:80px"><span class="muted">hours</span></div>
+<div class="row"><input type="number" id="wifi-scan-interval" min="1" max="168" value="6" class="u-w-80"><span class="muted">hours</span></div>
 </div>
-<div class="row" style="margin-top:8px">
+<div class="row u-mt-8">
 <button onclick="saveWifiSettings()">Set WiFi Settings</button>
 </div>
-<div class="muted" style="margin-top:12px;font-size:12px">
+<div class="muted u-mt-12 u-fs-13">
 💡 Phase 1 (immediate): keeps retrying the saved network<br>
 💡 Phase 2 (long-term): full reconnect every N hours until WiFi returns
 </div>
   </div>
 </div>
-<div class="turso-row dev-sec" id="dev-lpm" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
-  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#d8d8e4">🔋 Low Power Mode</div><span class="chev">▾</span>
+<div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-lpm">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="card-head u-fs-14 u-c-text">🔋 Low Power Mode</div><span class="chev">▾</span>
   </div>
-  <div class="more" style="margin-top:8px">
+  <div class="more u-mt-8">
 <p class="muted">When battery drops to 10% (or below 3.5 V), device enters deep sleep to protect battery.</p>
 
 <div class="toggle-row">
 <div><div class="toggle-label">Wake Interval</div><div class="toggle-desc">How often to wake up and check battery <span class="mono">(lpm_wake_interval_hours)</span></div></div>
-<div class="row"><input type="number" id="lpm-wake-interval" min="1" max="168" value="4" style="width:80px"><span class="muted">hours</span></div>
+<div class="row"><input type="number" id="lpm-wake-interval" min="1" max="168" value="4" class="u-w-80"><span class="muted">hours</span></div>
 </div>
-<div class="row" style="margin-top:8px">
+<div class="row u-mt-8">
 <button onclick="saveLpmSettings()">Set LPM Settings</button>
 </div>
-<div class="muted" style="margin-top:12px;font-size:12px">
+<div class="muted u-mt-12 u-fs-13">
 💡 Device also wakes immediately when charger is connected<br>
 💡 Longer interval = more battery life in low power mode
 </div>
   </div>
 </div>
-<div class="turso-row dev-sec" id="dev-microprime" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px">
-  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#d8d8e4">💧 Microprime</div><span class="chev">▾</span>
+<div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-microprime">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="card-head u-fs-14 u-c-text">💧 Microprime</div><span class="chev">▾</span>
   </div>
-  <div class="more" style="margin-top:8px">
+  <div class="more u-mt-8">
 <p class="muted">Short pump pulse to prevent water stagnation in tubing. Runs during 09:00-23:00.</p>
 
 <div class="toggle-row">
 <div><div class="toggle-label">Interval</div><div class="toggle-desc">How often to run maintenance pulse (0 = disabled) <span class="mono">(microprime_interval_hours)</span></div></div>
-<div class="row"><input type="number" id="microprime-interval" min="0" max="168" value="24" style="width:80px"><span class="muted">hours</span></div>
+<div class="row"><input type="number" id="microprime-interval" min="0" max="168" value="24" class="u-w-80"><span class="muted">hours</span></div>
 </div>
-<div class="row" style="margin-top:8px">
+<div class="row u-mt-8">
 <button onclick="saveMicroprimeSettings()">Set Microprime</button>
 </div>
-<div class="muted" style="margin-top:12px;font-size:12px">
+<div class="muted u-mt-12 u-fs-13">
 💡 Pulse duration: 4 seconds (hardcoded)<br>
 💡 Runs in any mode (Timer, Sensor, Off); without clock time — at any hour<br>
 💡 Set to 0 to disable
 </div>
   </div>
 </div>
-<div class="turso-row dev-sec" id="device-history-card" style="padding:7px 10px;background:#101018;border:1px solid #26263a;border-radius:6px;margin-top:6px;display:none">
-  <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;padding-right:28px">
-    <div class="mono" style="font-size:14px;color:#d8d8e4">📜 History</div><span class="chev">▾</span>
+<div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="device-history-card" style="display:none">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="card-head u-fs-14 u-c-text">📜 History</div><span class="chev">▾</span>
   </div>
-  <div class="more" style="margin-top:8px">
+  <div class="more u-mt-8">
   <div id="device-history-list">
     <div class="muted">No history</div>
   </div>
@@ -565,13 +704,13 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 
 <!-- Pending Claims -->
-<div class="card" id="pending-claims-card">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div class="mono" style="font-size:13px;color:#e8e8f0">⏳ Pending Claims <span id="pending-count" class="muted">0</span></div>
-      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+<div class="card rv" id="pending-claims-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div class="card-head u-fs-13 u-c-text">⏳ Pending Claims <span id="pending-count" class="muted">0</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
   <p class="muted">Users requesting to claim devices (not yet device owners)</p>
   <div id="pending-claims-list">
     <div class="muted">No pending claims</div>
@@ -581,13 +720,13 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 
 <!-- Waitlist -->
-<div class="card" id="waitlist-card">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div class="mono" style="font-size:13px;color:#e8e8f0">📋 Waitlist <span id="waitlist-count" class="muted">0</span></div>
-      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+<div class="card rv" id="waitlist-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div class="card-head u-fs-13 u-c-text">📋 Waitlist <span id="waitlist-count" class="muted">0</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
   <p class="muted">Waiting for a device — from the site landing page (email confirmed) or the rejection email link</p>
   <div id="waitlist-list">
     <div class="muted">No one on the waitlist yet</div>
@@ -597,56 +736,56 @@ details[open]>.aws-sum::before{content:'▾'}
 </div>
 
 <!-- Archived Devices -->
-<div class="card" id="archived-card">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div class="mono" style="font-size:13px;color:#e8e8f0">🗄️ Archived Devices <span class="muted" id="archived-count"></span></div>
-      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+<div class="card rv" id="archived-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div class="card-head u-fs-13 u-c-text">🗄️ Archived Devices <span class="muted" id="archived-count"></span></div>
+      <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
 <p class="muted">Hidden from Fleet and the admin device list, still sending data if online. Restore brings it back to both.</p>
-<div id="archived-list" style="margin-top:12px">
-<div class="muted">Loading...</div>
+<div id="archived-list" class="u-mt-12">
+<div class="muted loading">Loading...</div>
 </div>
     </div>
   </div>
 </div>
 
 <!-- Deleted Devices -->
-<div class="card" id="deleted-card">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div class="mono" style="font-size:13px;color:#e8e8f0">🗑️ Deleted Devices <span class="muted" id="deleted-count"></span></div>
-      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+<div class="card rv" id="deleted-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div class="card-head u-fs-13 u-c-text">🗑️ Deleted Devices <span class="muted" id="deleted-count"></span></div>
+      <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
 <p class="muted">Certificate deactivated, cannot connect to cloud. Record and history are kept; Restore turns the certificate back on.</p>
-<div id="deleted-list" style="margin-top:12px">
-<div class="muted">Loading...</div>
+<div id="deleted-list" class="u-mt-12">
+<div class="muted loading">Loading...</div>
 </div>
     </div>
   </div>
 </div>
 
 <!-- Danger Zone -->
-<div class="card" id="danger-card" style="border-color:#b00;background:#2a1a1a">
-  <div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px">
-    <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:#f44">⚠️ DANGER ZONE</span></div>
-      <div style="display:flex;align-items:center;gap:8px"><span class="chev">▾</span></div>
+<div class="card rv u-border-color-destructive u-bg-tox-bg" id="danger-card">
+  <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div class="card-head u-fs-13 u-c-text"><span class="u-c-destructive">⚠️ DANGER ZONE</span></div>
+      <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
-    <div class="more" style="margin-top:8px">
+    <div class="more u-mt-8">
 <p class="muted">Actions below affect the selected device. Use with caution.</p>
 
-<div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap">
-<button class="danger" onclick="archiveDevice()" id="btn-archive" disabled style="opacity:0.5">
+<div class="u-mt-16 u-d-flex u-gap-12 u-wrap-wrap">
+<button class="danger u-opacity-0_5" onclick="archiveDevice()" id="btn-archive" disabled>
 🗄️ Archive Device
 </button>
-<button class="danger" onclick="deleteDevice()" id="btn-delete" disabled style="opacity:0.5">
+<button class="danger u-opacity-0_5" onclick="deleteDevice()" id="btn-delete" disabled>
 🗑️ Delete Device
 </button>
 </div>
-<p class="muted" style="margin-top:12px;font-size:12px">
+<p class="muted u-mt-12 u-fs-13">
 <b>Archive:</b> Hides it from Fleet for everyone, including its owner. Keeps working. Restore in Archived Devices.<br>
 <b>Delete:</b> Deactivates the certificate — cannot connect to cloud. Record and history kept. Restore in Deleted Devices.
 </p>
@@ -1009,7 +1148,7 @@ async function loadDeviceConfig() {
         const lv = device.level;   // null = no switch connected (or firmware without one)
         // J8 words as on Fleet / Device (owner 29.11.2026): water green / no water red / "—"
         document.getElementById('stat-tank').innerHTML = !lv ? '—'
-          : (lv.liquid === 0 ? '<b style="color:#c62828">no water</b>' : (lv.liquid === 1 ? '<b style="color:#2e7d32">water</b>' : '—')) + ((lv.sig === 0 || lv.sig === 1) ? ' · signal ' + lv.sig : '')
+          : (lv.liquid === 0 ? '<b class="u-c-destructive">no water</b>' : (lv.liquid === 1 ? '<b class="u-c-accent">water</b>' : '—')) + ((lv.sig === 0 || lv.sig === 1) ? ' · signal ' + lv.sig : '')
             + (lv.last_change_ts ? ' · changed ' + new Date(lv.last_change_ts * 1000).toLocaleString() : '');
 
         // Plant info
@@ -1020,7 +1159,7 @@ async function loadDeviceConfig() {
         if (plant) {
           const name = plant.common_name || plant.scientific || 'Unknown';
           plantEl.textContent = name;
-          plantEl.style.color = plant.archived ? '#ff9800' : '#81c784';
+          plantEl.style.color = plant.archived ? 'var(--c-gold-dark)' : 'var(--c-accent)';
           let extra = plant.preset || 'Standard';
           if (plant.started_at) {
             extra += ' • since ' + new Date(plant.started_at * 1000).toLocaleDateString();
@@ -1030,7 +1169,7 @@ async function loadDeviceConfig() {
           plantDetails.style.display = 'block';
         } else {
           plantEl.textContent = 'No plant attached';
-          plantEl.style.color = '#666';
+          plantEl.style.color = 'var(--c-text-secondary)';
           plantDetails.style.display = 'none';
         }
       }
@@ -1050,7 +1189,7 @@ async function loadDeviceHistoryUI(deviceId) {
   const shortId = deviceId.replace('Polivalka-', '');
 
   card.style.display = 'block';
-  container.innerHTML = '<div class="muted">Loading...</div>';
+  container.innerHTML = '<div class="muted loading">Loading...</div>';
 
   // Load history from Lambda API (not from old GitHub JSON)
   const events = await loadDeviceHistoryFor(deviceId);
@@ -1080,37 +1219,37 @@ async function loadDeviceHistoryUI(deviceId) {
     const email = esc(e.user_email || e.to || e.from || e.by || 'unknown');
     if (e.event === 'assigned') {
       icon = '✅';
-      text = `Assigned to <span style="color:#4caf50">${email}</span>`;
+      text = `Assigned to <span class="u-c-accent">${email}</span>`;
     } else if (e.event === 'unassigned') {
       icon = '❌';
-      text = `Unassigned from <span style="color:#ff9800">${email}</span>`;
+      text = `Unassigned from <span class="u-c-gold-dark">${email}</span>`;
     } else if (e.event === 'claimed') {
       icon = '🔗';
-      text = `Claimed by <span style="color:#4caf50">${email}</span>`;
+      text = `Claimed by <span class="u-c-accent">${email}</span>`;
     } else if (e.event === 'approved') {
       icon = '👍';
-      text = `Claim approved for <span style="color:#4caf50">${email}</span>`;
+      text = `Claim approved for <span class="u-c-accent">${email}</span>`;
     } else if (e.event === 'provisioned') {
       icon = '🏭';
       text = 'Provisioned';
     } else if (e.event === 'plant_saved') {
       icon = '🌱';
-      text = `Plant saved: <span style="color:#81c784">${esc(e.details || 'Unknown')}</span> by ${email}`;
+      text = `Plant saved: <span class="u-c-accent">${esc(e.details || 'Unknown')}</span> by ${email}`;
     } else if (e.event === 'plant_archived') {
       icon = '📦';
-      text = `Plant archived: <span style="color:#ffb74d">${esc(e.details || 'Unknown')}</span> by ${email}`;
+      text = `Plant archived: <span class="u-c-gold-dark">${esc(e.details || 'Unknown')}</span> by ${email}`;
     } else if (e.event === 'plant_deleted') {
       icon = '🗑️';
-      text = `Plant deleted: <span style="color:#ef5350">${esc(e.details || 'Unknown')}</span> by ${email}`;
+      text = `Plant deleted: <span class="u-c-destructive">${esc(e.details || 'Unknown')}</span> by ${email}`;
     } else if (e.event === 'plant_unarchived') {
       icon = '📤';
-      text = `Plant restored: <span style="color:#81c784">${esc(e.details || 'Unknown')}</span> by ${email}`;
+      text = `Plant restored: <span class="u-c-accent">${esc(e.details || 'Unknown')}</span> by ${email}`;
     } else if (e.event === 'plant_assigned') {
       icon = '🔄';
-      text = `Plant assigned: <span style="color:#64b5f6">${esc(e.details || 'Unknown')}</span> by ${email}`;
+      text = `Plant assigned: <span class="u-c-stat-water">${esc(e.details || 'Unknown')}</span> by ${email}`;
     } else if (e.event === 'plant_detached') {
       icon = '🔌';
-      text = `Plant detached: <span style="color:#999">${esc(e.details || 'Unknown')}</span> by ${email}`;
+      text = `Plant detached: <span class="u-c-text-secondary">${esc(e.details || 'Unknown')}</span> by ${email}`;
     } else if (e.event === 'transferred') {
       icon = '➡️';
       text = `Transferred from ${email}${part('to', d.transferred_to)}`;
@@ -1133,9 +1272,9 @@ async function loadDeviceHistoryUI(deviceId) {
       icon = '♻️';
       text = `Device restored from deleted by ${email}`;
     }
-    return `<div style="padding:8px 0;border-bottom:1px solid #444;display:flex;justify-content:space-between;align-items:center">
-      <span style="color:#fff;font-size:14px">${icon} ${text}</span>
-      <span style="color:#aaa;font-size:12px">${dateStr}</span>
+    return `<div class="u-p-8-0 u-bb-1-solid-border u-d-flex u-jc-space-between u-ai-center">
+      <span class="u-c-text u-fs-14">${icon} ${text}</span>
+      <span class="u-c-text-secondary u-fs-13">${dateStr}</span>
     </div>`;
   };
 
@@ -1146,7 +1285,7 @@ async function loadDeviceHistoryUI(deviceId) {
       <div id="older-history" style="display:none">
         ${olderEvents.map(formatEvent).join('')}
       </div>
-      <button onclick="toggleOlderHistory()" id="btn-older-history" style="font-size:12px;padding:4px 8px;margin-top:8px">
+      <button onclick="toggleOlderHistory()" id="btn-older-history" class="u-fs-13 u-p-4-8 u-mt-8">
         Show ${olderEvents.length} older events ▼
       </button>
     `;
@@ -1182,10 +1321,10 @@ async function loadPendingClaimsUI() {
   const allClaims = pendingData?.claims || [];
   if (pendingData?.error) {
     countBadge.textContent = '?';
-    container.innerHTML = '<div style="color:#f2a3a3">Claims unavailable — server did not answer</div>';
+    container.innerHTML = '<div class="u-c-destructive">Claims unavailable — server did not answer</div>';
     const wc = document.getElementById('waitlist-count'), wl = document.getElementById('waitlist-list');
     if (wc) wc.textContent = '?';
-    if (wl) wl.innerHTML = '<div style="color:#f2a3a3">Waitlist unavailable — server did not answer</div>';
+    if (wl) wl.innerHTML = '<div class="u-c-destructive">Waitlist unavailable — server did not answer</div>';
     return;
   }
   // Filter: only pending claims for this section
@@ -1203,16 +1342,16 @@ async function loadPendingClaimsUI() {
       const dateStr = isNaN(date) ? '—' : _ddmmyyyy(date) + ' ' + String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
 
       return `
-        <div style="padding:12px;background:#1a1a2e;border-radius:8px;margin-bottom:8px">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div class="u-p-12 u-bg-surface-alt u-r-10 u-mb-8">
+          <div class="u-d-flex u-jc-space-between u-ai-center u-wrap-wrap u-gap-8">
             <div>
-              <div style="color:#fff;font-size:14px">📱 <span class="mono" style="color:#4caf50">${esc(c.device_id)}</span></div>
-              <div style="color:#ccc;font-size:13px;margin-top:4px">User: <strong>${esc(c.email)}</strong></div>
-              <div class="muted" style="font-size:12px;margin-top:2px">Requested: ${dateStr}</div>
+              <div class="u-c-text u-fs-14">📱 <span class="mono u-c-accent">${esc(c.device_id)}</span></div>
+              <div class="u-c-text u-fs-13 u-mt-4">User: <strong>${esc(c.email)}</strong></div>
+              <div class="muted u-fs-13 u-mt-4">Requested: ${dateStr}</div>
             </div>
-            <div style="display:flex;gap:8px">
-              <button onclick="approveClaim(${jsArg(c.claim_id)})" style="background:#4caf50;color:#fff;border-color:#4caf50;font-size:12px;padding:6px 12px">✓ Approve</button>
-              <button onclick="rejectClaim(${jsArg(c.claim_id)})" style="background:#f44;color:#fff;border-color:#f44;font-size:12px;padding:6px 12px">✗ Reject</button>
+            <div class="u-d-flex u-gap-8">
+              <button onclick="approveClaim(${jsArg(c.claim_id)})" class="u-bg-accent u-c-ob-on-primary u-border-color-accent u-fs-13 u-p-8-12">✓ Approve</button>
+              <button onclick="rejectClaim(${jsArg(c.claim_id)})" class="u-bg-destructive u-c-ob-on-primary u-border-color-destructive u-fs-13 u-p-8-12">✗ Reject</button>
             </div>
           </div>
         </div>
@@ -1242,7 +1381,7 @@ function renderWaitlist(allClaims) {
   // Sort by waitlisted_at descending (newest first)
   waitlistClaims.sort((a, b) => (b.waitlisted_at || 0) - (a.waitlisted_at || 0));
 
-  const totalLine = `<div style="color:#90caf9;font-size:13px;margin-bottom:12px;font-weight:bold">Total: ${waitlistClaims.length} people waiting</div>`;
+  const totalLine = `<div class="u-c-stat-water u-fs-13 u-mb-12 u-fw-bold">Total: ${waitlistClaims.length} people waiting</div>`;
 
   const rows = waitlistClaims.map(c => {
     const date = c.waitlisted_at ? new Date(c.waitlisted_at * 1000) : new Date(c.created_at || c.timestamp);
@@ -1253,20 +1392,20 @@ function renderWaitlist(allClaims) {
       : 'Rejected claim · Device <span class="mono">' + esc(c.device_id || '—') + '</span>';
 
     return `
-      <div style="padding:10px 12px;background:#1a1a2e;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+      <div class="u-p-12-12 u-bg-surface-alt u-r-10 u-mb-8 u-d-flex u-jc-space-between u-ai-center u-wrap-wrap u-gap-4">
         <div>
-          <div style="color:#fff;font-size:13px">${esc(c.email)}</div>
-          <div class="muted" style="font-size:12px;margin-top:2px">${откуда}</div>
+          <div class="u-c-text u-fs-13">${esc(c.email)}</div>
+          <div class="muted u-fs-13 u-mt-4">${откуда}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px">
-          <span class="muted" style="font-size:12px">${dateStr}</span>
-          <button onclick="deleteWaitlistEntry(${jsArg(c.claim_id)})" title="Delete entry" style="background:#f44;color:#fff;border:1px solid #f44;font-size:13px;line-height:1;padding:5px 9px;border-radius:6px;cursor:pointer">&#128465;</button>
+        <div class="u-d-flex u-ai-center u-gap-12">
+          <span class="muted u-fs-13">${dateStr}</span>
+          <button onclick="deleteWaitlistEntry(${jsArg(c.claim_id)})" title="Delete entry" class="u-bg-destructive u-c-ob-on-primary u-b-1-solid-destructive u-fs-13 u-line-height-1 u-p-4-8 u-r-6 u-cursor-pointer">🗑</button>
         </div>
       </div>
     `;
   }).join('');
 
-  container.innerHTML = totalLine + '<div style="max-height:400px;overflow-y:auto">' + rows + '</div>';
+  container.innerHTML = totalLine + '<div class="u-max-height-400 u-overflow-y-auto">' + rows + '</div>';
 }
 
 // Delete a single waitlist entry (bots / unwanted). Reuses deleteClaim() + DELETE /admin/claims/{id}.
@@ -1274,7 +1413,7 @@ async function deleteWaitlistEntry(claimId) {
   if (!claimId) return;
   const claim = ((typeof pendingData !== 'undefined' && pendingData && pendingData.claims) || []).find(x => x.claim_id === claimId);
   const email = claim ? claim.email : claimId;
-  if (!confirm('Delete waitlist entry "' + email + '"?\nThis cannot be undone.')) return;
+  if (!await uiConfirm({ title: 'Delete waitlist entry "' + email + '"?', body: 'This cannot be undone.', action: 'Delete', destructive: true })) return;
   const ok = await deleteClaim(claimId);
   if (ok) {
     showToast('Waitlist entry deleted', 'success');
@@ -1291,7 +1430,7 @@ async function approveClaim(claimIdArg) {
   const claim = _claimById(claimIdArg);
   if (!claim) return;
 
-  if (!confirm(`Approve claim?\n\nDevice: ${claim.device_id}\nUser: ${claim.email}\n\nThis will grant device access and assign the device.`)) return;
+  if (!await uiConfirm({ title: 'Approve claim?', body: `Device: ${claim.device_id}\nUser: ${claim.email}\n\nThis will grant device access and assign the device.`, action: 'Approve' })) return;
 
   // 1. Add/update user in whitelist with the device
   const existingUser = whitelistData.users?.[claim.email];
@@ -1335,7 +1474,7 @@ async function rejectClaim(claimIdArg) {
   const claim = _claimById(claimIdArg);
   if (!claim) return;
   //: 10.12.2026: отказ уходит человеку письмом — только после подтверждения, как Approve
-  if (!confirm(`Reject claim?\n\nDevice: ${claim.device_id}\nUser: ${claim.email}\n\nThe user gets an email with a «Join Waitlist» link.`)) return;
+  if (!await uiConfirm({ title: 'Reject claim?', body: `Device: ${claim.device_id}\nUser: ${claim.email}\n\nThe user gets an email with a «Join Waitlist» link.`, action: 'Reject', destructive: true })) return;
 
   const claimId = claim.claim_id;
   if (!claimId) return;
@@ -1538,7 +1677,7 @@ async function resetStats(group) {
     'pump2': j5DisplayName(_j5Type(_selectedDevice && _selectedDevice.pump2_type)) + ' (J5) stats (Water + Runtime)'
   };
 
-  if (!confirm(`Reset ${labels[group]}?\n\nDevice: ${selectedDeviceId}`)) {
+  if (!await uiConfirm({ title: `Reset ${labels[group]}?`, body: `Device: ${selectedDeviceId}`, action: 'Reset', destructive: true })) {
     return;
   }
 
@@ -1612,9 +1751,9 @@ const ICONS = {
 //: прямо в страницу: без внешнего шрифта, одинаково в любом браузере (18.10.2026, владелец:
 //: «в приложении есть нормальный значок доктора»).
 const APP_ICONS = {
-  camera_alt: '<svg viewBox="0 0 512 512" width="14" height="14" fill="currentColor" style="vertical-align:-2px" aria-hidden="true"><path d="M192 256C192 221 221 192 256 192C291 192 320 221 320 256C320 291 291 320 256 320C221 320 192 291 192 256ZM427 85H359L333 57C325 48 313 43 301 43H211C199 43 187 48 179 57L153 85H85C62 85 43 105 43 128V384C43 407 62 427 85 427H427C450 427 469 407 469 384V128C469 105 450 85 427 85ZM256 363C197 363 149 315 149 256C149 197 197 149 256 149C315 149 363 197 363 256C363 315 315 363 256 363Z"/></svg>',
-  eco: '<svg viewBox="0 0 512 512" width="14" height="14" fill="currentColor" style="vertical-align:-2px" aria-hidden="true"><path d="M129 172C71 230 71 324 129 383C160 310 216 249 286 213C227 263 185 333 171 412C226 438 294 429 340 383C404 319 422 145 426 97C426 91 421 86 415 86C367 90 193 108 129 172Z"/></svg>',
-  medical_services: '<svg viewBox="0 0 512 512" width="14" height="14" fill="currentColor" style="vertical-align:-2px" aria-hidden="true"><path d="M427 128H341V85C341 62 322 43 299 43H213C190 43 171 62 171 85V128H85C62 128 43 147 43 171V427C43 450 62 469 85 469H427C450 469 469 450 469 427V171C469 147 450 128 427 128ZM213 85H299V128H213V85ZM320 320H277V363C277 374 268 384 256 384C244 384 235 374 235 363V320H192C180 320 171 310 171 299C171 287 180 277 192 277H235V235C235 223 244 213 256 213C268 213 277 223 277 235V277H320C332 277 341 287 341 299C341 310 332 320 320 320Z"/></svg>',
+  camera_alt: '<svg viewBox="0 0 512 512" width="14" height="14" fill="currentColor" class="u-va-2" aria-hidden="true"><path d="M192 256C192 221 221 192 256 192C291 192 320 221 320 256C320 291 291 320 256 320C221 320 192 291 192 256ZM427 85H359L333 57C325 48 313 43 301 43H211C199 43 187 48 179 57L153 85H85C62 85 43 105 43 128V384C43 407 62 427 85 427H427C450 427 469 407 469 384V128C469 105 450 85 427 85ZM256 363C197 363 149 315 149 256C149 197 197 149 256 149C315 149 363 197 363 256C363 315 315 363 256 363Z"/></svg>',
+  eco: '<svg viewBox="0 0 512 512" width="14" height="14" fill="currentColor" class="u-va-2" aria-hidden="true"><path d="M129 172C71 230 71 324 129 383C160 310 216 249 286 213C227 263 185 333 171 412C226 438 294 429 340 383C404 319 422 145 426 97C426 91 421 86 415 86C367 90 193 108 129 172Z"/></svg>',
+  medical_services: '<svg viewBox="0 0 512 512" width="14" height="14" fill="currentColor" class="u-va-2" aria-hidden="true"><path d="M427 128H341V85C341 62 322 43 299 43H213C190 43 171 62 171 85V128H85C62 128 43 147 43 171V427C43 450 62 469 85 469H427C450 469 469 450 469 427V171C469 147 450 128 427 128ZM213 85H299V128H213V85ZM320 320H277V363C277 374 268 384 256 384C244 384 235 374 235 363V320H192C180 320 171 310 171 299C171 287 180 277 192 277H235V235C235 223 244 213 256 213C268 213 277 223 277 235V277H320C332 277 341 287 341 299C341 310 332 320 320 320Z"/></svg>',
 };
 function mi(name) {
   if (name === 'local_hospital') name = 'medical_services';
@@ -1627,7 +1766,7 @@ async function loadUsers(light) {
   // plant scan) and don't blank the list (no "Loading…" flash). Plants count is kept
   // from the last full load (it changes rarely; the expensive scan runs only on a full load).
   const container = document.getElementById('users-list');
-  if (!light) container.innerHTML = '<div class="muted">Loading...</div>';
+  if (!light) container.innerHTML = '<div class="muted loading">Loading...</div>';
 
   try {
     // Load whitelist from GitHub
@@ -1721,19 +1860,19 @@ async function loadUserLedger(email) {
     const b = d.balance || {};
     const rows = (d.items || []).map(it => `
       <tr>
-        <td class="mono" style="font-size:12px">${(it.ts || '').replace('T', ' ').slice(0, 16)}</td>
-        <td>${it.type === 'credit' ? '➕' : '➖'} ${esc(it.service || '')}</td>
-        <td style="text-align:right">${it.units || 0}</td>
-        <td class="mono" style="text-align:right;color:${it.type === 'credit' ? '#4caf50' : '#f88'}">$${Number(it.cost_usd || 0).toFixed(4)}</td>
+        <td class="mono u-fs-13">${(it.ts || '').replace('T', ' ').slice(0, 16)}</td>
+        <td>${it.type === 'credit' ? '➕' : '−'} ${esc(it.service || '')}</td>
+        <td class="u-ta-right">${it.units || 0}</td>
+        <td class="mono u-ta-right" style="color:${it.type === 'credit' ? 'var(--c-accent)' : 'var(--c-destructive)'}">$${Number(it.cost_usd || 0).toFixed(4)}</td>
       </tr>`).join('');
     el.innerHTML = `
-      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:6px;font-size:12px;color:#ccc">
-        <div>Spent: <span class="mono" style="color:#f88">$${Number(b.debit_usd || 0).toFixed(4)}</span></div>
-        <div>Credit: <span class="mono" style="color:#4caf50">$${Number(b.credit_usd || 0).toFixed(2)}</span></div>
+      <div class="u-d-flex u-gap-16 u-wrap-wrap u-mb-8 u-fs-13 u-c-text">
+        <div>Spent: <span class="mono u-c-destructive">$${Number(b.debit_usd || 0).toFixed(4)}</span></div>
+        <div>Credit: <span class="mono u-c-accent">$${Number(b.credit_usd || 0).toFixed(2)}</span></div>
         <div>Balance: <span class="mono">$${Number(b.balance_usd || 0).toFixed(2)}</span></div>
       </div>
-      <table style="width:100%;font-size:12px;border-collapse:collapse;color:#ddd">
-        <thead><tr><th style="text-align:left;color:#9aa;border-bottom:1px solid #33334d">When</th><th style="text-align:left;color:#9aa;border-bottom:1px solid #33334d">Service</th><th style="color:#9aa;border-bottom:1px solid #33334d">u</th><th style="color:#9aa;border-bottom:1px solid #33334d">$</th></tr></thead>
+      <table class="u-w-100pc u-fs-13 u-border-collapse-collapse u-c-text">
+        <thead><tr><th class="u-ta-left u-c-text-secondary u-bb-1-solid-border">When</th><th class="u-ta-left u-c-text-secondary u-bb-1-solid-border">Service</th><th class="u-c-text-secondary u-bb-1-solid-border">u</th><th class="u-c-text-secondary u-bb-1-solid-border">$</th></tr></thead>
         <tbody>${rows || '<tr><td colspan=4 class="muted">No events yet</td></tr>'}</tbody>
       </table>`;
     el.dataset.loaded = '1';
@@ -1743,7 +1882,7 @@ async function loadUserLedger(email) {
 }
 
 function poolRow(label, valHtml) {
-  return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 11px;background:#15151f;border:1px solid #2c2c44;border-radius:8px"><span>${label}</span>${valHtml}</div>`;
+  return `<div class="u-d-flex u-jc-space-between u-ai-center u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-10"><span>${label}</span>${valHtml}</div>`;
 }
 
 // ===== Turso DB cascade usage (cached by default; live via Refresh button) =====
@@ -1755,8 +1894,8 @@ function _tursoNum(n){ n=Number(n)||0; if(n>=1e9)return (n/1e9).toFixed(2)+'B'; 
 function _tursoBytesDec(b){ b=Number(b)||0; if(b>=1e9)return (b/1e9).toFixed(2)+' GB'; if(b>=1e6)return (b/1e6).toFixed(1)+' MB'; if(b>=1e3)return (b/1e3).toFixed(0)+' KB'; return b+' B'; }
 function _tursoBytes(b){ b=Number(b)||0; if(b>=1073741824)return (b/1073741824).toFixed(2)+' GB'; if(b>=1048576)return (b/1048576).toFixed(1)+' MB'; if(b>=1024)return (b/1024).toFixed(0)+' KB'; return b+' B'; }
 function _tursoAgo(iso){ if(!iso)return ''; const s=Math.max(0,(Date.now()-new Date(iso).getTime())/1000); if(s<90)return Math.round(s)+'s ago'; if(s<5400)return Math.round(s/60)+'m ago'; if(s<172800)return Math.round(s/3600)+'h ago'; return Math.round(s/86400)+'d ago'; }
-function _tursoColor(pct){ return pct>=90?'#f44':(pct>=70?'#ff9800':'#5cd98a'); }
-function _tursoBar(pct){ const w=Math.min(100,Math.max(0,pct)); return `<div style="height:6px;background:#222;border-radius:3px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${w}%;background:${_tursoColor(pct)}"></div></div>`; }
+function _tursoColor(pct){ return pct>=90?'var(--c-destructive)':(pct>=70?'var(--c-gold-dark)':'var(--c-accent)'); }
+function _tursoBar(pct){ const w=Math.min(100,Math.max(0,pct)); return `<div class="u-h-6 u-bg-surface-alt u-r-6 u-overflow-hidden u-mt-4"><div class="u-h-100pc" style="width:${w}%;background:${_tursoColor(pct)}"></div></div>`; }
 
 // Background jobs — сводку считает scripts/jobs_heartbeat_check.py (сроки живут там
 // и только там) и кладёт в _meta#jobs_verdict; Lambda только отдаёт готовое.
@@ -1770,18 +1909,18 @@ function renderPushes(d){
   const n=l=>last.filter(x=>x.level===l).length;
   sum.innerHTML='📨 Pushes <span class="muted">· 24 h: '+PUSH_ICON.now+' '+n('now')+' '+PUSH_ICON.today+' '+n('today')+' '
     +PUSH_ICON.info+' '+n('info')+' · 30 days: '+all.length+'</span>';
-  if(!all.length){ list.innerHTML='<div class="muted" style="font-size:12px">No pushes in the last 30 days.</div>'; return; }
+  if(!all.length){ list.innerHTML='<div class="muted u-fs-13">No pushes in the last 30 days.</div>'; return; }
   let h='';
   for(const [g,label] of PUSH_GROUPS){
     const rows=all.filter(x=>x.group===g);
     if(!rows.length) continue;
-    h+='<div style="margin:8px 0 4px;font-size:12px;color:#9a9ab0">'+label+' · '+rows.length+'</div>';
+    h+='<div class="u-m-8-0-4 u-fs-13 u-c-text-secondary">'+label+' · '+rows.length+'</div>';
     for(const x of rows.slice(0,50)){
       const when=_bmWhen(Date.parse(x.at));
-      h+='<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:12px;padding:2px 0;border-top:1px solid #222234">'
-        +'<span class="mono muted" style="min-width:76px">'+esc(when)+'</span>'
+      h+='<div class="u-d-flex u-gap-8 u-ai-baseline u-wrap-wrap u-fs-13 u-p-4-0 u-bt-1-solid-divider">'
+        +'<span class="mono muted u-min-width-76">'+esc(when)+'</span>'
         +'<span>'+(PUSH_ICON[x.level]||'')+'</span>'
-        +'<span style="flex:1 1 180px;color:#e8e8f0" title="'+esc(x.text||'')+'">'+esc(x.title||'')+'</span>'
+        +'<span class="u-flex-1-1-180 u-c-text" title="'+esc(x.text||'')+'">'+esc(x.title||'')+'</span>'
         +(x.sent?'':'<span class="muted">digest</span>')+'</div>';
     }
   }
@@ -1790,7 +1929,7 @@ function renderPushes(d){
 async function loadPushes(){
   const sum=document.getElementById('pushes-summary');
   const btn=document.getElementById('pushes-refresh-btn');
-  if(btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }
   try{
     const res=await fetch(`${API.cloudBase}/admin/pushes`,{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -1805,7 +1944,7 @@ async function loadPushes(){
 async function loadJobsState(){
   const sum=document.getElementById('jobs-state-summary');
   const btn=document.getElementById('jobs-state-refresh-btn');
-  if(btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }
   try{
     const res=await fetch(`${API.cloudBase}/admin/jobs/state`,{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -1888,8 +2027,8 @@ function renderJobsPanel(d){
   const сост=j=>j.off?'off':(ВНИМАНИЕ.includes(j.trouble)?'warn':(ПРОБЛЕМА.includes(j.trouble)||(j.trouble&&!НЕ_ИДЁТ.includes(j.trouble))?'problem':(НЕ_ИДЁТ.includes(j.trouble)?'not':'works')));
   const n={problem:0,warn:0,works:0,not:0,off:0}; jobs.forEach(j=>n[сост(j)]++);
   sum.innerHTML='⏱ Automatic tasks · <span class="danger">🔴 '+n.problem+' problem</span>'
-    +(n.warn?' · <span style="color:#ffcc66">🟡 '+n.warn+' check</span>':'')
-    +' · <span style="color:#5cd98a">🟢 '+n.works+' works</span> · <span class="muted">⚪ '+(n.not+n.off)+' not running</span>';
+    +(n.warn?' · <span class="u-c-gold-dark">🟡 '+n.warn+' check</span>':'')
+    +' · <span class="u-c-accent">🟢 '+n.works+' works</span> · <span class="muted">⚪ '+(n.not+n.off)+' not running</span>';
   const вес=j=>({problem:0,warn:1,works:2,not:2,off:3})[сост(j)];
   const порядок=[...jobs].sort((a,b)=>(вес(a)-вес(b)) || ((a.rank??9)-(b.rank??9)) || String(a.name).localeCompare(String(b.name)));
   const кратко=h=>h===null||h===undefined?'':(h<48?Math.round(h)+'h':Math.round(h/24)+'d');
@@ -1930,7 +2069,7 @@ function renderJobsPanel(d){
           default: последний=String(j.trouble); подробно='unknown state';
         }
         if(рез){ последний=рез.last; подробно=рез.more; }
-        const цветПосл=с==='problem'?'#ff8a80':(с==='warn'?'#ffcc66':'#aab');
+        const цветПосл=с==='problem'?'var(--c-destructive)':(с==='warn'?'var(--c-gold-dark)':'var(--c-text-secondary)');
         const число=j.number_text?' <span class="muted">· '+esc(j.number_text)+'</span>':'';
         // 27.11.2026: по умолчанию строка в одну линию (текст режется «…»). Нажатие раздвигает строку на месте:
         // ячейки переносят текст в своих колонках, под подписью появляется расшифровка состояния (на телефоне
@@ -1949,7 +2088,7 @@ function renderJobsPanel(d){
   // действующий — GitHub запускает на 7–13 ч позже, круглое число дало бы ложное красное). Иначе вчерашнее выглядит сегодняшним.
   const hb=jobs.find(j=>j.name==='jobs-heartbeat'), лет=d.updated_at?(Date.now()-Date.parse(d.updated_at))/3600e3:null;
   const старая=лет!==null&&hb&&hb.due_hours&&лет>hb.due_hours;
-  upd.style.color=старая?'#ff8a80':''; if(старая) upd.textContent+=' · stale (due every '+hb.due_hours+'h)';
+  upd.style.color=старая?'var(--c-destructive)':''; if(старая) upd.textContent+=' · stale (due every '+hb.due_hours+'h)';
 }
 
 function renderJobsStateOld(d){
@@ -1965,17 +2104,17 @@ function renderJobsStateOld(d){
   // Спавший ноутбук в счёт тревог не идёт — иначе шапка карточки врёт красным.
   const bad=jobs.filter(j=>j.trouble && j.trouble!=='offline');
   sum.innerHTML='⏱ Automatic tasks <b>'+(jobs.length-bad.length)+'/'+jobs.length+'</b> ok'
-    +(bad.length?' · <span class="danger">'+bad.length+' silent</span>':' · <span style="color:#5cd98a">all reporting</span>');
+    +(bad.length?' · <span class="danger">'+bad.length+' silent</span>':' · <span class="u-c-accent">all reporting</span>');
 
   // Молчащие — сверху: беда важнее порядка по алфавиту.
   const порядок=[...bad, ...jobs.filter(j=>!j.trouble)];
-  list.innerHTML='<div style="display:grid;grid-template-columns:1fr;gap:3px;font-size:12px" class="mono">'
+  list.innerHTML='<div class="mono u-d-grid u-grid-template-columns-1fr u-gap-4 u-fs-13">'
     + порядок.map(j=>{
         // 🔴 «Ноутбук был закрыт» — не поломка и красным быть не должно: ложная
         // тревога притупляет внимание так же, как тишина. Но если машины нет третьи
         // сутки, локальных копий и зеркала действительно нет — это снова беда.
         const спал = j.trouble==='offline';
-        const цвет = спал ? '#8a8aa0' : (j.trouble ? '#f44' : (j.ok ? '#5cd98a' : '#ff9800'));
+        const цвет = спал ? 'var(--c-text-secondary)' : (j.trouble ? 'var(--c-destructive)' : (j.ok ? 'var(--c-accent)' : 'var(--c-gold-dark)'));
         const когда = j.at ? _tursoAgo(j.at) : 'never';
         // 🔴 Текст СОБИРАЕТСЯ ЗДЕСЬ и только по-английски. Сводка присылает код
         // беды и числа: 27.08.2026 в панель приехала готовая русская фраза
@@ -2009,10 +2148,10 @@ function renderJobsStateOld(d){
           .map(([k,v])=>ЯРЛЫКИ[k]+' '+esc(String(v)))
           .join(' · ');
         // Имя — светлым: раньше оно наследовало тусклый цвет и не читалось.
-        return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #333;padding:4px 0">'
-          +'<span style="color:#e8e8f0"><span style="color:'+цвет+'">●</span> '+esc(j.name)
-          +(числа?'<span class="muted" style="font-size:12px"> · '+числа+'</span>':'')+'</span>'
-          +'<span style="color:'+(спал?'#8a8aa0':(j.trouble?'#ff8a80':'#aab'))+';text-align:right;font-size:12px">'
+        return '<div class="u-d-flex u-jc-space-between u-gap-12 u-bb-1-solid-border u-p-4-0">'
+          +'<span class="u-c-text"><span style="color:'+цвет+'">●</span> '+esc(j.name)
+          +(числа?'<span class="muted u-fs-13"> · '+числа+'</span>':'')+'</span>'
+          +'<span class="u-ta-right u-fs-13" style="color:'+(спал?'var(--c-text-secondary)':(j.trouble?'var(--c-destructive)':'var(--c-text-secondary)'))+'">'
           +esc(когда)+esc(хвост)+'</span></div>';
       }).join('')
     + '</div>';
@@ -2040,27 +2179,26 @@ function renderModules(d){
     +(d.lambda_version?' · <span class="muted">server v'+esc(String(d.lambda_version))+'</span>':'');
   const row=(n,sub)=>{
     const bad=off.includes(n)||rb[n], ver=String(mods[n]);
-    const nameSt=sub?'color:#9aa3b5;font-size:12px;padding-left:4px':'font-weight:700;color:#fff;font-size:13px';
-    const verSt=sub?'color:#9aa3b5;font-size:12px':'font-weight:700;color:#e8e8f0';
-    const whatSt=sub?'color:#8a90a0;font-size:12px':'';
-    return '<div class="rt-row mod-row"><span class="rt-name" style="'+nameSt+'">'+(sub?'&nbsp;&nbsp;└ ':'')+esc(n)+'</span>'
-      +'<span class="rt-status" style="grid-column:2;text-align:right;'+verSt+(bad?';color:#f44':'')+'">'+esc(ver)+'</span>'
-      +'<span class="rt-main" style="grid-column:3;'+whatSt+'">'+esc(panel[n]||'')
+    // 22.12 (her look): a sub-module is quiet and small, a module bold; a bad version is brick — classes, not style
+    const lvl=sub?' mod-sub':' mod-top';
+    return '<div class="rt-row mod-row"><span class="rt-name'+lvl+'">'+(sub?'&nbsp;&nbsp;└ ':'')+esc(n)+'</span>'
+      +'<span class="rt-status u-grid-column-2 u-ta-right'+lvl+(bad?' mod-bad':'')+'">'+esc(ver)+'</span>'
+      +'<span class="rt-main u-grid-column-3'+(sub?' mod-sub':'')+'">'+esc(panel[n]||'')
       +(off.includes(n)?' <span class="danger">· off</span>':'')+(rb[n]?' <span class="danger">· rolled back</span>':'')+'</span></div>';
   };
-  list.innerHTML='<div class="rt"><div class="rt-grid mono" style="grid-template-columns:max-content max-content minmax(0,1fr)">'
-    +'<div class="rt-row rt-head"><span class="rt-name">module</span><span class="rt-status" style="grid-column:2;text-align:right">version</span>'
-    +'<span class="rt-main" style="grid-column:3">what it does</span></div>'
+  list.innerHTML='<div class="rt"><div class="rt-grid mono u-grid-template-columns-max-content-max-content-minmax-0-1fr">'
+    +'<div class="rt-row rt-head"><span class="rt-name">module</span><span class="rt-status u-grid-column-2 u-ta-right">version</span>'
+    +'<span class="rt-main u-grid-column-3">what it does</span></div>'
     +roots.map(r=>row(r,false)+names.filter(n=>parent[n]===r).sort().map(n=>row(n,true)).join('')).join('')
     +'</div></div>'
-    +'<div class="muted" style="font-size:12px;margin-top:6px">App: not in the App Store yet — app numbers appear after release</div>';
+    +'<div class="muted u-fs-13 u-mt-8">App: not in the App Store yet — app numbers appear after release</div>';
 }
 
 async function loadModules(){
   const sum=document.getElementById('modules-summary');
   const list=document.getElementById('modules-list');
   const btn=document.getElementById('modules-refresh-btn');
-  if(btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }
   try{
     const res=await fetch(`${API.cloudBase}/admin/sections/state`,{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -2085,7 +2223,7 @@ function loadMoneyPool(el) {
 async function loadWallets(fresh){
   const el=document.getElementById('wallets-rows');
   const btn=document.getElementById('wallets-refresh-btn');
-  if(fresh===true&&btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  if(fresh===true&&btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }
   try{
     const res=await fetch(`${API.cloudBase}/admin/wallets`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -2132,15 +2270,15 @@ function _capsBlock(walletId){
 }
 function capEdit(name){
   const c=((_CAPS&&_CAPS.caps)||[]).find(x=>x.name===name); if(!c) return;
-  document.getElementById('cap-'+name).innerHTML='<input id="cap-in-'+name+'" value="'+Number(c.value)+'" style="width:80px;border:1px solid #8ab4ff;border-radius:6px;background:#1a1a2e;color:#fff;padding:1px 6px"> '
+  document.getElementById('cap-'+name).innerHTML='<input id="cap-in-'+name+'" value="'+Number(c.value)+'" class="u-w-80 u-b-1-solid-stat-water u-r-6 u-bg-surface-alt u-c-text u-p-0-8"> '
     +'<button class="wl-edit" onclick="event.stopPropagation();capSave(\''+name+'\')">Save</button>'
-    +'<button class="wl-edit" style="border-color:#666;color:#aaa" onclick="event.stopPropagation();capCancel(\''+name+'\')">Cancel</button>'
-    +' <span class="muted" style="font-size:12px">'+esc(String(c.min))+'–'+esc(String(c.max))+'</span>';
+    +'<button class="wl-edit u-border-color-border u-c-text-secondary" onclick="event.stopPropagation();capCancel(\''+name+'\')">Cancel</button>'
+    +' <span class="muted u-fs-13">'+esc(String(c.min))+'–'+esc(String(c.max))+'</span>';
 }
 function _capError(name,значение,текст){
   capEdit(name);
   const поле=document.getElementById('cap-in-'+name); if(поле&&isFinite(значение)) поле.value=значение;
-  document.getElementById('cap-'+name).insertAdjacentHTML('beforeend',' <span class="danger" style="font-size:12px">'+текст+'</span>');
+  document.getElementById('cap-'+name).insertAdjacentHTML('beforeend',' <span class="danger u-fs-13">'+текст+'</span>');
 }
 function capCancel(name){
   const c=((_CAPS&&_CAPS.caps)||[]).find(x=>x.name===name); if(!c) return;
@@ -2158,7 +2296,7 @@ async function capSave(name){
       c.value=d.effective; _CAPS.ver=d.ver;
       const не_то=Number(d.effective)!==значение;
       ячейка.innerHTML='<span class="wl-capval">'+(не_то?'<span class="danger">':'')+_capValue(c,d.effective)+(не_то?'</span>':'')+'</span>'
-        +(не_то?' <span class="danger" style="font-size:12px">server applies this</span>':' <span class="ok" style="font-size:12px">saved</span>');
+        +(не_то?' <span class="danger u-fs-13">server applies this</span>':' <span class="ok u-fs-13">saved</span>');
     }else{
       //: 04.12.2026 (этап А): при отказе поле и Save остаются — исправить без Reload
       _capError(name,значение,esc(d.error||('HTTP '+res.status)));
@@ -2207,10 +2345,10 @@ function _wlGroup(key,title,inner){
   //: 04.12.2026 (владелец): внутри кошелька свёрток нет — одна свёртка, строка самого кошелька; Limits и History открыты
   return '<div class="wl-sec" data-wl="'+key+'"><div class="wl-line wl-sh"><span class="wl-l">'+title+'</span><span class="wl-v"></span></div>'+inner+'</div>';
 }
-function _moneyLine(l,v,st){
-  return '<div class="mono" style="display:flex;justify-content:space-between;gap:12px;font-size:13px;'+(st||'')+'">'
-    +'<span style="padding-left:14px;flex:0 0 auto;max-width:50%">'+l+'</span>'
-    +'<span style="text-align:right;min-width:0;overflow-wrap:anywhere">'+v+'</span></div>';
+function _moneyLine(l,v,cls){
+  return '<div class="mono u-d-flex u-jc-space-between u-gap-12 u-fs-13'+(cls?' '+cls:'')+'">'
+    +'<span class="u-pl-16 u-flex-0-0-auto u-max-width-50pc">'+l+'</span>'
+    +'<span class="u-ta-right u-min-width-0 u-overflow-wrap-anywhere">'+v+'</span></div>';
 }
 //: wallet helper
 function _wlModel(m){
@@ -2257,7 +2395,7 @@ function _walletMore(w){
   if(w.kind==='free_quota') R.push(_wlLine('Left this month', has(w.balance)?String(Math.round(w.balance)):'<span class="muted">not readable</span>'));
   //: Limits — у кошельков с потолками; до загрузки потолков — «loading…», потом перерисовка
   const лимиты=_capsBlock(w.id);
-  if(лимиты||(w.id==='openrouter'||w.id==='plantid')) R.push(_wlGroup(w.id+':limits','Limits','<div data-caps-for="'+id+'">'+(лимиты||_wlLine('<span class="muted">loading…</span>',''))+'</div>'));
+  if(лимиты||(w.id==='openrouter'||w.id==='plantid')) R.push(_wlGroup(w.id+':limits','Limits','<div data-caps-for="'+id+'">'+(лимиты||_wlLine('<span class="muted loading">loading…</span>',''))+'</div>'));
   if(has(d.key_limit)) R.push(_wlLine('Key limit (OpenRouter)','<span class="muted">'+_wMoney(d.key_usage||0,'USD')+' / '+_wMoney(d.key_limit,'USD')+'</span>','wl-grey'));
   const H=[];
   if(has(d.total_credits)) H.push(_wlLine('Paid in total','<span class="wl-green">'+_wMoney(d.total_credits,'USD')+'</span>','wl-sub'));
@@ -2280,22 +2418,22 @@ function renderWallets(d){
   if(!el) return;
   const rows=((d&&d.wallets)||[]).filter(w=>w.id!=='aws');   // AWS — своя строка выше
   el.innerHTML=rows.map(w=>{
-    const col=_AWS_STATE_COLOR[w.state]||'#888', open=_WL_OPEN.has(w.id);
+    const col=_AWS_STATE_COLOR[w.state]||'var(--c-text-secondary)', open=_WL_OPEN.has(w.id);
     const сумма=w.kind==='yearly'&&w.price?_wMoney(w.price.amount,w.price.currency)+' / year':_walletAmount(w);
     const подпись=w.kind==='yearly'?(w.renews_on?'renews '+w.renews_on:'date unknown'):w.what;
-    return `<div class="turso-row${open?' open':''}" data-wallet="${esc(w.id)}" data-wl="${esc(w.id)}" style="padding:8px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px;margin-top:6px">
+    return `<div class="turso-row${open?' open':''} u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-10 u-mt-8" data-wallet="${esc(w.id)}" data-wl="${esc(w.id)}">
       <div class="head wl-head" onclick="wlToggle('${esc(w.id)}')">
         <span class="wl-name mono"><span style="color:${col}">●</span> ${esc(w.label||w.id)}${подпись?` <span class="muted wl-what">${esc(подпись)}</span>`:''}</span>
-        <span class="wl-cols mono"><span class="wl-type">${esc(_WALLET_KIND[w.kind]||'')}</span><b class="wl-amt" style="color:${w.kind==='monthly_bill'?'#f05454':col}">${esc(сумма)}</b><span class="chev">▾</span></span>
+        <span class="wl-cols mono"><span class="wl-type">${esc(_WALLET_KIND[w.kind]||'')}</span><b class="wl-amt" style="color:${w.kind==='monthly_bill'?'var(--c-destructive)':col}">${esc(сумма)}</b><span class="chev">▾</span></span>
       </div>
-      <div class="more wl-more" style="margin-top:6px">${_walletMore(w)}</div>
+      <div class="more wl-more u-mt-8">${_walletMore(w)}</div>
     </div>`;
   }).join('') || (d&&d.has_data===false?'<div class="muted">no snapshot yet — press Reload</div>':'<div class="muted">no wallets</div>');
   // Заголовок свёрнутой карточки: точка на кошелёк и худший из них словами
   const sum=document.getElementById('wallets-summary');
   if(sum){
     const worst=rows.slice().sort((a,b)=>(_WALLET_RANK[b.state]||0)-(_WALLET_RANK[a.state]||0))[0];
-    const dots=rows.map(w=>`<span style="color:${_AWS_STATE_COLOR[w.state]||'#888'}" title="${esc(w.label||w.id)}">●</span>`).join('');
+    const dots=rows.map(w=>`<span style="color:${_AWS_STATE_COLOR[w.state]||'var(--c-text-secondary)'}" title="${esc(w.label||w.id)}">●</span>`).join('');
     const word=worst&&(worst.state==='bad'||worst.state==='warn')?` <span style="color:${_AWS_STATE_COLOR[worst.state]}">${esc(worst.label)}: ${esc(worst.reason||'')}</span>`:' <span class="muted">ok</span>';
     sum.innerHTML='💳 Wallets '+dots+word;
   }
@@ -2314,7 +2452,7 @@ function renderWallets(d){
 async function loadAwsSpend(){
   const sum=document.getElementById('aws-spend-summary');
   const btn=document.getElementById('aws-spend-refresh-btn');
-  if(btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }
   try{
     const res=await fetch(`${API.cloudBase}/admin/aws/spend`,{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -2332,7 +2470,7 @@ function _usd(v){ return (v===null||v===undefined) ? '—' : '$'+Number(v).toFix
 // будет читать пуш), браузер только рисует. Крупно — потрачено по счёту AWS; мелко — прогноз и прошлый месяц
 // (по ним цвет). Внутри: «на что ушло» — ОЦЕНКА по бесплатным метрикам с группами устройства / приложение /
 // общее и строкой «не объяснено»; история по месяцам (растёт бесплатно из бюджета) и сумма за 12 месяцев.
-const _AWS_STATE_COLOR = {ok:'#5cd98a', warn:'#ff9800', bad:'#f44', unknown:'#888'};
+const _AWS_STATE_COLOR = {ok:'var(--c-accent)', warn:'var(--c-gold-dark)', bad:'var(--c-destructive)', unknown:'var(--c-text-secondary)'};
 const _AWS_GROUP_LABEL = {devices:'Polivalka devices', app:'PlantApp', shared:'Shared (PlantApp + Polivalka)'};
 function _awsMoney(v){ v=Number(v)||0; return v>=0.01 ? '$'+v.toFixed(2) : (v>0 ? '$'+v.toFixed(4) : '$0'); }
 function _awsNum(v){ v=Number(v); if(!isFinite(v)) return '—'; return v>=1e6?(v/1e6).toFixed(2)+'M':(v>=1e4?(v/1e3).toFixed(1)+'K':String(Math.round(v*1000)/1000)); }
@@ -2349,28 +2487,27 @@ function renderAwsSpend(d){
     upd.textContent=d&&d.updated_at?('checked '+_tursoAgo(d.updated_at)):'';
     return;
   }
-  const col=_AWS_STATE_COLOR[d.state]||'#888';
+  const col=_AWS_STATE_COLOR[d.state]||'var(--c-text-secondary)';
   //: 29.11.2026 (владелец): сумма — справа, в одном столбике с кошельками; слева — что это и прогноз
   //: 04.12.2026 (этап 3 кошелька): в строке — имя и подпись; тип и сумма — столбиками; прогноз и прошлый месяц — в раскрытии
   sum.innerHTML='<span style="color:'+col+'">●</span> AWS <span class="muted wl-what">server</span>';
   const amt=document.getElementById('aws-spend-amount');
   //: счёт за месяц — трата, красным (как в макете и как у счетов-кошельков)
-  if(amt){ amt.textContent=_usd(d.actual); amt.style.color='#f05454'; }
+  if(amt){ amt.textContent=_usd(d.actual); amt.style.color='var(--c-destructive)'; }
   const pct=Number(d.state_pct);
   bar.innerHTML=_wlLine('Spent this month','<span class="wl-red">'+_usd(d.actual)+'</span>')
     +_wlLine('Forecast for the month','<span class="wl-red">'+_usd(d.forecast)+'</span>')
     +_wlLine('Last month','<span class="wl-red">'+_usd(d.last_month)+'</span>');
   //: полоса бюджета и причина — после строк макета (после «Paid by»), перед историей
   const полоса=(isFinite(pct)
-      ? '<div style="height:6px;background:#222;border-radius:3px;overflow:hidden"><div style="height:100%;width:'
-        +Math.min(100,pct).toFixed(0)+'%;background:'+col+'"></div></div>' : '')
-    +'<div style="font-size:12px;margin-top:3px;color:'+(d.state==='ok'?'#999':col)+'">'+esc(d.state_reason||'')+'</div>';
+      ? '<div class="u-h-6 u-bg-surface-alt u-r-6 u-overflow-hidden"><div class="u-h-100pc u-w-Math_min-100-pct-_toFixed-0-pc" style="background:'+col+'"></div></div>' : '')
+    +'<div class="u-fs-13 u-mt-4" style="color:'+(d.state==='ok'?'var(--c-text-secondary)':col)+'">'+esc(d.state_reason||'')+'</div>';
 
   let h='';
   const b=d.breakdown;
   if(b && b['группы']){
     const groups=Object.entries(b['группы']).sort((x,y)=>(y[1].usd||0)-(x[1].usd||0));
-    h+='<div style="font-size:14px;margin:6px 0 4px"><b>Where it went</b> <span class="muted">estimate from free metrics × unit prices</span></div>';
+    h+='<div class="u-fs-14 u-m-8-0-4"><b>Where it went</b> <span class="muted">estimate from free metrics × unit prices</span></div>';
     for(const [g,v] of groups){
       // 28.11.2026: одна строка на СЛУЖБУ (DynamoDB, S3, API Gateway, IoT…): название · объём · $;
       // нажали — ресурсы этой службы с их $ и пояснением один раз. Ресурсы по $0 — числом.
@@ -2382,9 +2519,9 @@ function renderAwsSpend(d){
       }
       const rows=Object.entries(svc).sort((x,y)=>y[1].usd-x[1].usd);
       const paid=rows.filter(([,x])=>x.usd>=0.0001), free=rows.filter(([,x])=>x.usd<0.0001);
-      h+='<details style="margin:4px 0"><summary class="mono aws-sum" style="font-size:13px">'
-        +'<span>'+esc(_AWS_GROUP_LABEL[g]||g)+'</span><b>'+_awsMoney(v.usd)+'</b></summary>'
-        +'<div class="rt"><div class="rt-grid mono" style="font-size:13px">'
+      h+='<div class="turso-row u-m-4-0"><div class="head mono aws-sum u-fs-13" onclick="this.closest(\'.turso-row\').classList.toggle(\'open\')">'
+        +'<span>'+esc(_AWS_GROUP_LABEL[g]||g)+'</span><b>'+_awsMoney(v.usd)+'</b></div><div class="more">'
+        +'<div class="rt"><div class="rt-grid mono u-fs-13">'
         +paid.map(([k,x])=>{
           const own=x.items.filter(r=>(r.usd||0)>=0.0001).sort((p,q)=>q.usd-p.usd);
           const zero=x.items.length-own.length;
@@ -2401,32 +2538,32 @@ function renderAwsSpend(d){
             +'<span class="rt-status">'+_awsMoney(x.usd)+'</span></div>';
         }).join('')
         +'</div></div>'
-        +(free.length?'<div class="muted mono" style="font-size:12px;margin:2px 0 4px">$0: '+esc(free.map(([k])=>k).join(', '))+'</div>':'')
-        +'</details>';
+        +(free.length?'<div class="muted mono u-fs-13 u-m-4-0-4">$0: '+esc(free.map(([k])=>k).join(', '))+'</div>':'')
+        +'</div></div>';
     }
     // 28.11.2026 (владелец): столбец сумм складывается в счёт — «не объяснено» его строка, внизу итог.
     const gap=Math.max(0,(Number(d.actual)||0)-(Number(b['итого_usd'])||0));
     const _line=_moneyLine;
-    h+=_line('Unexplained', _awsMoney(gap), 'margin-top:2px;color:#bbb')
-      +'<div class="muted" style="font-size:12px;padding-left:14px">not measured: '+esc((b['не_меряется']||[]).join(' · '))+'</div>'
-      +_line('<b>Total — AWS bill this month</b>', '<b>'+_usd(d.actual)+'</b>', 'border-top:1px solid #333;margin-top:4px;padding-top:4px');
+    h+=_line('Unexplained', _awsMoney(gap), 'u-mt-4 u-c-text')
+      +'<div class="muted u-fs-13 u-pl-16">not measured: '+esc((b['не_меряется']||[]).join(' · '))+'</div>'
+      +_line('<b>Total — AWS bill this month</b>', '<b>'+_usd(d.actual)+'</b>', 'u-bt-1-solid-border u-mt-4 u-pt-4');
     if((b['неизвестные_функции']||[]).length)
-      h+='<div style="font-size:13px;color:#f44">new AWS functions: '+esc(b['неизвестные_функции'].join(', '))+'</div>';
+      h+='<div class="u-fs-13 u-c-destructive">new AWS functions: '+esc(b['неизвестные_функции'].join(', '))+'</div>';
   }
   const hist=(d.history||[]).slice().reverse();
   if(hist.length){
     // 28.11.2026: история сворачивается, как группы выше (владелец)
-    h+='<details style="margin:8px 0 4px"><summary class="aws-sum" style="font-size:14px"><span><b>History</b>'
+    h+='<div class="turso-row u-m-8-0-4"><div class="head aws-sum u-fs-14" onclick="this.closest(\'.turso-row\').classList.toggle(\'open\')"><span><b>History</b>'
       +(d.all_time_total!=null?' <span class="muted">since '+esc(d.history_from||'?')+' ('+(d.all_time_months||'')+' months; earlier months are not in the data)</span>':'')+'</span>'
-      +'<b class="mono" style="font-size:13px">'+(d.all_time_total!=null?_usd(d.all_time_total):'')+'</b></summary>'
-      +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:3px 24px;font-size:13px;margin-top:4px" class="mono">'
-      +hist.map(x=>'<div style="display:flex;justify-content:space-between" title="'
+      +'<b class="mono u-fs-13">'+(d.all_time_total!=null?_usd(d.all_time_total):'')+'</b></div><div class="more">'
+      +'<div class="mono u-d-grid u-grid-template-columns-repeat-auto-fill-minmax-170-1fr u-gap-4-24 u-fs-13 u-mt-4">'
+      +hist.map(x=>'<div class="u-d-flex u-jc-space-between" title="'
         +(x.source==='budget'?'from the AWS budget (free)':'from Cost Explorer')
         +(x.amount_before!=null?' · before month close: '+_usd(x.amount_before):'')+'"><span>'+esc(x.month)+'</span><span>'
-        +_usd(x.amount)+(x.amount_before!=null?' <span class="muted" style="font-size:12px">(was '+_usd(x.amount_before)+')</span>':'')+'</span></div>').join('')
-      +'</div></details>';
+        +_usd(x.amount)+(x.amount_before!=null?' <span class="muted u-fs-13">(was '+_usd(x.amount_before)+')</span>':'')+'</span></div>').join('')
+      +'</div></div></div>';
   }
-  more.innerHTML=полоса+(h||'<div class="muted" style="font-size:12px">details appear within a day</div>');
+  more.innerHTML=полоса+(h||'<div class="muted u-fs-13">details appear within a day</div>');
   upd.textContent = d.updated_at ? ('updated '+_tursoAgo(d.updated_at)) : '';
 }
 
@@ -2442,7 +2579,7 @@ const _TURSO_REFRESH_TEXT = {
 async function loadTursoUsage(fresh){
   const el=document.getElementById('turso-usage');
   const btn=document.getElementById('turso-refresh-btn');
-  if(btn){ btn.disabled=true; btn.textContent='⏳ …'; }   // visible response on every click
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }   // visible response on every click
   try{
     const res=await fetch(`${API.cloudBase}/admin/turso/usage`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -2454,7 +2591,7 @@ async function loadTursoUsage(fresh){
       window._tursoRefreshNote=f?f(t):'';
     }
     const u=document.getElementById('turso-updated');
-    if(u&&window._tursoRefreshNote) u.innerHTML+=`<div style="color:#9aa;margin-top:3px">${esc(window._tursoRefreshNote)}</div>`;
+    if(u&&window._tursoRefreshNote) u.innerHTML+=`<div class="u-c-text-secondary u-mt-4">${esc(window._tursoRefreshNote)}</div>`;
   }catch(e){
     el.innerHTML='<div class="danger">Error: '+esc(e.message)+'</div>';
     const sum=document.getElementById('turso-summary');
@@ -2469,10 +2606,10 @@ async function loadTursoUsage(fresh){
 // Своё число здесь было 90 мин / 3 ч, а задание ходит раз в 8–11 ч: карточка была красной почти всегда, строка
 // задания при этом зелёной. Без срока с сервера — запасные 24 ч (как `silence_watch`), не своё.
 function _tursoFresh(iso, limitH){
-  if(!iso) return {text:'no snapshot', color:'#f44'};
+  if(!iso) return {text:'no snapshot', color:'var(--c-destructive)'};
   const s=Math.max(0,(Date.now()-new Date(iso).getTime())/1000);
   const lim=(Number(limitH)||24)*3600;
-  const color = s<lim ? '#5cd98a' : '#f44';
+  const color = s<lim ? 'var(--c-accent)' : 'var(--c-destructive)';
   return {text:_tursoAgo(iso)+` (limit ${Math.round(lim/3600)} h)`, color};
 }
 
@@ -2499,7 +2636,7 @@ function renderTursoCascade(d){
     const sy=Number(o.bytes_synced)||0, syCap=Number(o.sync_cap)||3000000000;
     const st=Number(o.storage_bytes)||0, stCap=Number(o.storage_cap)||5000000000;
     const worst=Math.max(pct, 100*wr/wrCap, 100*sy/syCap, 100*st/stCap);
-    const col = (worst>=100||blocked) ? '#f44' : (worst>=80 || read>=thr ? '#ff9800' : '#5cd98a');
+    const col = (worst>=100||blocked) ? 'var(--c-destructive)' : (worst>=80 || read>=thr ? 'var(--c-gold-dark)' : 'var(--c-accent)');
     const eligible = read>=thr && read<cap && !blocked;
     // 🔴 Полоса на КАЖДЫЙ счётчик, а не одна на чтение. Turso считает четыре
     // величины с лимитом, и упор в любую блокирует аккаунт целиком. 30.07.2026
@@ -2509,14 +2646,14 @@ function renderTursoCascade(d){
     // же строке, полоса под ними во всю ширину. Так читается за один взгляд.
     const meter=(label,val,capv,fmt,mark)=>{
       const p=capv?100*val/capv:0, c=_tursoColor(p);
-      return `<div style="margin-top:7px">
-        <div style="display:flex;justify-content:space-between;align-items:baseline">
-          <span style="font-size:12px;color:#b9c0d0">${label}</span>
-          <span class="mono" style="font-size:12px;color:${c}">${fmt(val)} / ${fmt(capv)}</span>
+      return `<div class="u-mt-8">
+        <div class="u-d-flex u-jc-space-between u-ai-baseline">
+          <span class="u-fs-13 u-c-text">${label}</span>
+          <span class="mono u-fs-13" style="color:${c}">${fmt(val)} / ${fmt(capv)}</span>
         </div>
-        <div style="position:relative;height:6px;background:#222;border-radius:3px;overflow:hidden;margin-top:3px">
-          <div style="height:100%;width:${Math.min(100,Math.max(0,p))}%;background:${c}"></div>
-          ${mark?`<div title="rotation threshold" style="position:absolute;top:0;left:${mark}%;width:1px;height:100%;background:#ffffffaa"></div>`:''}
+        <div class="u-position-relative u-h-6 u-bg-surface-alt u-r-6 u-overflow-hidden u-mt-4">
+          <div class="u-h-100pc" style="width:${Math.min(100,Math.max(0,p))}%;background:${c}"></div>
+          ${mark?`<div title="rotation threshold" class="u-position-absolute u-top-0 u-w-1 u-h-100pc u-bg-text-secondary" style="left:${mark}%"></div>`:''}
         </div>
       </div>`;
     };
@@ -2542,34 +2679,34 @@ function renderTursoCascade(d){
     //: 10.12.2026 (владелец: «L3 backup не должен быть раскрыт»): свёрнутая учётка — одна строка; все четыре полосы,
     //: включая Reads, — в раскрытии
     const bar = `<div class="more">${meter('Reads', read, cap, _tursoNum, thrPct)}${rest}</div>`;
-    const roleBad = o.missing_url ? ' <span style="color:#f44;font-size:12px">⛔ role unset in env</span>' : '';
-    const noUsage = (!o.has_usage && !o.missing_url) ? ' <span class="muted" style="font-size:12px">· no usage snapshot</span>' : '';
-    const benchedTag = o.benched ? ' <span style="color:#c98; font-size:12px">💤 benched (no cascade role)</span>' : '';
-    return `<div class="turso-row" style="padding:10px 12px;background:#15151f;border:1px solid ${o.benched?'#3a3320':'#2c2c44'};border-radius:8px;${o.benched?'opacity:.72':''}">
-      <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center">
-        <span><b style="color:#6fb0e8">${esc(o.role||'')}</b> · <span style="color:#dfe3ee;font-weight:600">${esc(o.org||'(unset)')}</span>${blocked?' <span style="color:#f44;font-size:12px">⛔ blocked</span>':''}${eligible?' <span style="color:#ff9800;font-size:12px">⟳ rotation-eligible</span>':''}${roleBad}${benchedTag}</span>
-        <span class="mono" style="font-size:12px;color:${col}"><b>${worst.toFixed(1)}%</b> peak<span class="chev">▾</span></span>
+    const roleBad = o.missing_url ? ' <span class="u-c-destructive u-fs-13">⛔ role unset in env</span>' : '';
+    const noUsage = (!o.has_usage && !o.missing_url) ? ' <span class="muted u-fs-13">· no usage snapshot</span>' : '';
+    const benchedTag = o.benched ? ' <span class="u-c-text-secondary u-fs-13">💤 benched (no cascade role)</span>' : '';
+    return `<div class="turso-row u-p-12-12 u-bg-surface-alt u-r-10 u-b-1-solid-border${o.benched?' is-benched':''}">
+      <div class="head u-d-flex u-jc-space-between u-ai-center" onclick="this.closest('.turso-row').classList.toggle('open')">
+        <span><b class="u-c-stat-water">${esc(o.role||'')}</b> · <span class="u-c-text u-fw-600">${esc(o.org||'(unset)')}</span>${blocked?' <span class="u-c-destructive u-fs-13">⛔ blocked</span>':''}${eligible?' <span class="u-c-gold-dark u-fs-13">⟳ rotation-eligible</span>':''}${roleBad}${benchedTag}</span>
+        <span class="mono u-fs-13" style="color:${col}"><b>${worst.toFixed(1)}%</b> peak<span class="chev">▾</span></span>
       </div>
-      ${bar}${noUsage?`<div style="font-size:12px;color:#9aa;margin-top:5px">${noUsage}</div>`:''}
+      ${bar}${noUsage?`<div class="u-fs-13 u-c-text-secondary u-mt-4">${noUsage}</div>`:''}
     </div>`;
   }).join('');
   // 2026-07-06: честный баннер деградации — два role-слота на одной орге = нет
   // независимого резерва (напр. L2 и L3 оба fred-pires, пока maxplank заблокирован).
   const degradedBanner = (d&&d.degraded_redundancy)
-    ? `<div style="padding:8px 11px;background:#3a1414;border:1px solid #f44;border-radius:8px;color:#ffb3b3;font-size:12px;font-weight:600">⚠ L2/L3 share one account — no independent redundancy. Cascade degraded to 2 orgs.</div>`
+    ? `<div class="u-p-8-12 u-bg-tox-bg u-b-1-solid-destructive u-r-10 u-c-destructive u-fs-13 u-fw-600">⚠ L2/L3 share one account — no independent redundancy. Cascade degraded to 2 orgs.</div>`
     : '';
-  el.innerHTML=`<div style="display:flex;flex-direction:column;gap:7px">${degradedBanner}${rows}</div>`;
+  el.innerHTML=`<div class="u-d-flex u-flex-direction-column u-gap-8">${degradedBanner}${rows}</div>`;
   // Заголовок свёрнутой карточки: роль, учётка и худший процент каждой; ⛔ у заблокированной
   const sum=document.getElementById('turso-summary');
-  if(sum) sum.innerHTML='🗄️ Turso · '+(сводка.length?сводка.map(x=>`<span style="color:${x.col};white-space:nowrap">${esc(String(x.role||'').split(' ')[0])} ${esc(x.org||'(unset)')} `
+  if(sum) sum.innerHTML='🗄️ Turso · '+(сводка.length?сводка.map(x=>`<span class="u-ws-nowrap" style="color:${x.col}">${esc(String(x.role||'').split(' ')[0])} ${esc(x.org||'(unset)')} `
       +(x.blocked?'⛔ blocked':x.worst.toFixed(1)+'%')+'</span>').join(' · '):'<span class="muted">no accounts</span>')
     +(d&&d.degraded_redundancy?' · <span class="danger">degraded</span>':'');
   // Подвал: роли — live, объёмы — снимок N назад (цвет по свежести) + дата сброса лимитов.
   const fr=_tursoFresh(d&&d.snapshot_updated_at, d&&d.snapshot_limit_hours);
   let resetTxt='';
-  if(d&&d.next_reset){ const r=new Date(d.next_reset); if(!isNaN(r)) resetTxt=` · <span style="color:#667">resets ${r.toISOString().slice(0,10)} 04:00 UTC (all 3 together, pool ${_tursoNum(d.pool_total||1.5e9)})</span>`; }
+  if(d&&d.next_reset){ const r=new Date(d.next_reset); if(!isNaN(r)) resetTxt=` · <span class="u-c-text-secondary">resets ${r.toISOString().slice(0,10)} 04:00 UTC (all 3 together, pool ${_tursoNum(d.pool_total||1.5e9)})</span>`; }
   const u=document.getElementById('turso-updated');
-  if(u) u.innerHTML = `<span style="color:#9aa">roles — </span><b style="color:#5cd98a">live</b><span style="color:#9aa"> · usage snapshot </span><b style="color:${fr.color}">${fr.text}</b>${resetTxt}`;
+  if(u) u.innerHTML = `<span class="u-c-text-secondary">roles — </span><b class="u-c-accent">live</b><span class="u-c-text-secondary"> · usage snapshot </span><b style="color:${fr.color}">${fr.text}</b>${resetTxt}`;
 }
 
 // ===== ImageKit accounts =====
@@ -2594,11 +2731,11 @@ function renderImagekitUsage(d){
   }
   // Разметка и помощники — те же, что у карточки Cloudinary выше (`renderCloudinary`),
   // чтобы две соседние карточки читались как одна таблица, а не как две разные.
-  const th=(t,align)=>`<th style="padding:6px 8px;font-weight:600;text-align:${align||'left'};border-bottom:2px solid #444;white-space:nowrap">${t}</th>`;
-  const td=(v,align,color)=>`<td style="padding:6px 8px;text-align:${align||'left'};border-bottom:1px solid #26263a;white-space:nowrap;${color?'color:'+color:''}">${v}</td>`;
+  const th=(t,align)=>`<th class="u-p-8-8 u-fw-600 u-bb-2-solid-border u-ws-nowrap" style="text-align:${align||'left'}">${t}</th>`;
+  const td=(v,align,color)=>`<td class="u-p-8-8 u-bb-1-solid-border u-ws-nowrap" style="text-align:${align||'left'};${color?'color:'+color:''}">${v}</td>`;
   const пара=(used,limit)=>{
     const u=Number(used)||0, l=Number(limit)||0;
-    if(!l) return `<span class="mono" style="color:#9aa">${_tursoBytes(u)}</span>`;
+    if(!l) return `<span class="mono u-c-text-secondary">${_tursoBytes(u)}</span>`;
     const p=100*u/l;
     // Полоска заполненности — та же, что у Cloudinary (`_tursoBar`): по числу видно
     // мало, по полоске сразу понятно, близко ли предел.
@@ -2608,23 +2745,23 @@ function renderImagekitUsage(d){
   };
   const body=acc.map(a=>{
     // 29.11.2026: роль — короткая метка prod / spare (что лежит — подсказкой при наведении), колонку не растягивает
-    const head=td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td style="padding:6px 8px;border-bottom:1px solid #26263a;max-width:170px;overflow-wrap:anywhere;font-size:12px;color:#dfe3ee">${esc(a.email||'')}</td>`
-      +td(`<span class="muted" style="font-size:12px">${esc(a.id||a.cloud||'')}</span>`);
+    const head=td(`<b class="u-c-stat-water">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td class="u-p-8-8 u-bb-1-solid-border u-max-width-170 u-overflow-wrap-anywhere u-fs-13 u-c-text">${esc(a.email||'')}</td>`
+      +td(`<span class="muted u-fs-13">${esc(a.id||a.cloud||'')}</span>`);
     if(a.error){
-      return `<tr>${head}<td colspan="3" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:12px">${esc(a.error)}</td></tr>`;
+      return `<tr>${head}<td colspan="3" class="muted u-p-8-8 u-bb-1-solid-border u-fs-13">${esc(a.error)}</td></tr>`;
     }
     return `<tr>
       ${head}
       ${td(пара(a.bandwidth_bytes,a.bandwidth_limit),'right')}
       ${td(пара(a.storage_bytes,a.storage_limit)
-           + (a.files!=null?`<div class="muted" style="font-size:12px">${a.files} files</div>`:''),'right')}
-      ${td(_tursoBytes(Number(a.cache_bytes)||0),'right','#9aa')}
+           + (a.files!=null?`<div class="muted u-fs-13">${a.files} files</div>`:''),'right')}
+      ${td(_tursoBytes(Number(a.cache_bytes)||0),'right','var(--c-text-secondary)')}
     </tr>`;
   }).join('');
-  box.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;color:#ddd">
-    <thead><tr style="color:#9aa">${th('Account')}${th('Role')}${th('Email')}${th('ID')}${th('Bandwidth','right')}${th('Media library','right')}${th('Origin cache','right')}</tr></thead>
+  box.innerHTML=`<div class="u-overflow-x-auto"><table class="u-w-100pc u-border-collapse-collapse u-fs-13 u-c-text">
+    <thead><tr class="u-c-text-secondary">${th('Account')}${th('Role')}${th('Email')}${th('ID')}${th('Bandwidth','right')}${th('Media library','right')}${th('Origin cache','right')}</tr></thead>
     <tbody>${body}</tbody></table></div>`
-    + '<div class="muted" style="font-size:12px;margin-top:6px">'
+    + '<div class="muted u-fs-13 u-mt-8">'
     + 'Origin cache = ImageKit storing pulled originals (paid feature, off — hence 0). '
     + 'CDN edge caching works regardless: verified 06.09.2026, s-maxage 1 year, '
     + 'so each URL costs Cloudinary one origin pull and then nothing.'
@@ -2639,7 +2776,7 @@ function renderImagekitUsage(d){
 async function loadImagekitUsage(fresh){
   const box=document.getElementById('imagekit-usage');
   const btn=document.getElementById('imagekit-refresh-btn');
-  if(fresh===true&&btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  if(fresh===true&&btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }
   try{
     const res=await fetch(`${API.cloudBase}/admin/imagekit/usage`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     // Пока роут не выложен, он отвечает 404/401. Это не поломка панели, а ожидание
@@ -2663,7 +2800,7 @@ async function loadImagekitUsage(fresh){
 // и «что лежит» — из реестра облаков сервера (`shared/clouds.json`), почты — с сервера (в коде страницы их нет).
 function _cloudRole(a){
   const prod=a.role==='prod';
-  return `<span title="${esc(a.stores||'')}" style="padding:1px 7px;border-radius:9px;font-size:12px;${prod?'background:#16361f;color:#5cd98a':'background:#2a2a3e;color:#9aa'}">${esc(a.role||'?')}</span>`;
+  return `<span title="${esc(a.stores||'')}" class="u-p-0-8 u-r-10 u-fs-13 ${prod?'role-prod':'role-other'}">${esc(a.role||'?')}</span>`;
 }
 function _cloudFooter(id,d){
   const u=document.getElementById(id+'-updated');
@@ -2689,7 +2826,7 @@ const _cloudPct=a=>{ const cr=a.credits||{}; const u=Number(cr.usage)||0, l=Numb
 async function loadCloudinaryUsage(fresh){
   const el=document.getElementById('cloudinary-usage');
   const btn=document.getElementById('cloudinary-refresh-btn');
-  if(fresh===true&&btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  if(fresh===true&&btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }
   try{
     const res=await fetch(`${API.cloudBase}/admin/cloudinary/usage`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -2708,7 +2845,7 @@ async function loadCloudinaryUsage(fresh){
 async function loadCatalogGrowth(fresh){
   const el=document.getElementById('catalog-growth');
   const btn=document.getElementById('catalog-growth-refresh-btn');
-  if(fresh===true&&btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  if(fresh===true&&btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span>'; }
   try{
     const res=await fetch(`${API.cloudBase}/admin/catalog-growth`+(fresh===true?'?refresh=1':''),{headers:API.getAuthHeaders()});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -2730,7 +2867,7 @@ function renderCatalogGrowth(d){
   const el=document.getElementById('catalog-growth');
   if(!el) return;
   const items=((d&&d.items)||[]).slice().sort((a,b)=>(a.stage===b.stage?0:a.stage==='waiting'?-1:1));
-  const L=(l,v,c)=>`<div class="mono" style="display:flex;justify-content:space-between;gap:12px;font-size:12px"><span style="padding-left:14px;color:#e8e8f0;flex:0 0 auto">${l}</span><span style="text-align:right;min-width:0;overflow-wrap:anywhere;color:${c||'#e8e8f0'}">${v}</span></div>`;
+  const L=(l,v,c)=>`<div class="mono u-d-flex u-jc-space-between u-gap-12 u-fs-13"><span class="u-pl-16 u-c-text u-flex-0-0-auto">${l}</span><span class="u-ta-right u-min-width-0 u-overflow-wrap-anywhere" style="color:${c||'var(--c-text)'}">${v}</span></div>`;
   el.innerHTML=items.map(x=>{
     const stage=x.stage==='waiting'?'waiting for card':'card built — review';
     const from=x.origin==='test'?'from a test (not a person)':(x.people?'people: '+x.people:'from people');
@@ -2738,19 +2875,19 @@ function renderCatalogGrowth(d){
     if(x.stage==='waiting') body=L('Card','not built yet — the nightly job builds it');
     else {
       const v=Object.entries(x.voices||{}).map(([k,val])=>esc(k)+' '+esc(val)).join(' · ');
-      body=L('Photo voices',v||'none yet')+L('Filled',esc((x.filled||[]).join(', ')),'#5cd98a')
-        +L('Empty',esc((x.empty||[]).join(', '))||'—',(x.empty||[]).length?'#ff9800':'#5cd98a');
+      body=L('Photo voices',v||'none yet')+L('Filled',esc((x.filled||[]).join(', ')),'var(--c-accent)')
+        +L('Empty',esc((x.empty||[]).join(', '))||'—',(x.empty||[]).length?'var(--c-gold-dark)':'var(--c-accent)');
     }
-    return `<div class="turso-row" style="padding:8px 12px;background:#15151f;border:1px solid #2c2c44;border-radius:8px;margin-top:6px">
-      <div class="head" onclick="this.closest('.turso-row').classList.toggle('open')" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <span class="mono" style="font-size:13px;color:#e8e8f0"><span style="color:#ff9800">●</span> <i>${esc(x.scientific||'')}</i> <span class="muted" style="font-size:12px">${stage} · ${from}</span></span>
-        <span class="mono" style="display:flex;gap:8px;align-items:center;white-space:nowrap"><b style="font-size:13px;color:#ff9800">${esc(_growthDays(x.since))}</b><span class="chev">▾</span></span>
+    return `<div class="turso-row u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-10 u-mt-8">
+      <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+        <span class="mono u-fs-13 u-c-text"><span class="u-c-gold-dark">●</span> <i>${esc(x.scientific||'')}</i> <span class="muted u-fs-13">${stage} · ${from}</span></span>
+        <span class="mono u-d-flex u-gap-8 u-ai-center u-ws-nowrap"><b class="u-fs-13 u-c-gold-dark">${esc(_growthDays(x.since))}</b><span class="chev">▾</span></span>
       </div>
-      <div class="more" style="margin-top:6px">${body}</div>
+      <div class="more u-mt-8">${body}</div>
     </div>`;
   }).join('') || '<div class="muted">nothing to review</div>';
   const sum=document.getElementById('catalog-growth-summary');
-  if(sum) sum.innerHTML='📚 Library growth · '+(items.length?'<span style="color:#ff9800">'+items.length+' to review</span>':'<span class="muted">0 to review</span>');
+  if(sum) sum.innerHTML='📚 Library growth · '+(items.length?'<span class="u-c-gold-dark">'+items.length+' to review</span>':'<span class="muted">0 to review</span>');
   _cloudFooter('catalog-growth',d);
 }
 
@@ -2758,18 +2895,18 @@ function renderCloudinary(d){
   const el=document.getElementById('cloudinary-usage');
   if(!el) return;
   const accounts=(d&&d.accounts)||[];
-  const th=(t,align)=>`<th style="padding:6px 8px;font-weight:600;text-align:${align||'left'};border-bottom:2px solid #444;white-space:nowrap">${t}</th>`;
-  const td=(v,align,color)=>`<td style="padding:6px 8px;text-align:${align||'left'};border-bottom:1px solid #26263a;white-space:nowrap;${color?'color:'+color:''}">${v}</td>`;
+  const th=(t,align)=>`<th class="u-p-8-8 u-fw-600 u-bb-2-solid-border u-ws-nowrap" style="text-align:${align||'left'}">${t}</th>`;
+  const td=(v,align,color)=>`<td class="u-p-8-8 u-bb-1-solid-border u-ws-nowrap" style="text-align:${align||'left'};${color?'color:'+color:''}">${v}</td>`;
   const body=accounts.map(a=>{
-    const head=td(`<b style="color:#6fb0e8">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td style="padding:6px 8px;border-bottom:1px solid #26263a;max-width:170px;overflow-wrap:anywhere;font-size:12px;color:#dfe3ee">${esc(a.email||'')}</td>`
-      +td(`<span class="muted" style="font-size:12px">${esc(a.cloud||'')}</span>`);
-    if(a.error) return `<tr>${head}<td colspan="3" class="muted" style="padding:6px 8px;border-bottom:1px solid #26263a;font-size:12px">${esc(a.error)}</td></tr>`;
+    const head=td(`<b class="u-c-stat-water">${esc(a.acc||'')}</b>`)+td(_cloudRole(a))+`<td class="u-p-8-8 u-bb-1-solid-border u-max-width-170 u-overflow-wrap-anywhere u-fs-13 u-c-text">${esc(a.email||'')}</td>`
+      +td(`<span class="muted u-fs-13">${esc(a.cloud||'')}</span>`);
+    if(a.error) return `<tr>${head}<td colspan="3" class="muted u-p-8-8 u-bb-1-solid-border u-fs-13">${esc(a.error)}</td></tr>`;
     const cr=a.credits||{}, used=Number(cr.usage)||0, lim=Number(cr.limit)||0, pct=_cloudPct(a);
     const credCell=`<span class="mono" style="color:${_tursoColor(pct)}">${used.toFixed(2)} / ${lim||'?'} <b>${pct.toFixed(1)}%</b></span>${pct>=100?' ⛔':''}${_tursoBar(pct)}`;
-    return `<tr>${head}${td(credCell,'left')}${td(_tursoBytes((a.bandwidth||{}).usage),'right','#9aa')}${td(_tursoBytes((a.storage||{}).usage),'right','#9aa')}</tr>`;
+    return `<tr>${head}${td(credCell,'left')}${td(_tursoBytes((a.bandwidth||{}).usage),'right','var(--c-text-secondary)')}${td(_tursoBytes((a.storage||{}).usage),'right','var(--c-text-secondary)')}</tr>`;
   }).join('');
-  el.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;color:#ddd">
-    <thead><tr style="color:#9aa">${th('Account')}${th('Role')}${th('Email')}${th('Cloud')}${th('Credits')}${th('Bandwidth','right')}${th('Storage','right')}</tr></thead>
+  el.innerHTML=`<div class="u-overflow-x-auto"><table class="u-w-100pc u-border-collapse-collapse u-fs-13 u-c-text">
+    <thead><tr class="u-c-text-secondary">${th('Account')}${th('Role')}${th('Email')}${th('Cloud')}${th('Credits')}${th('Bandwidth','right')}${th('Storage','right')}</tr></thead>
     <tbody>${body}</tbody></table></div>`;
   _cloudSummary('cloudinary','☁️ Cloudinary',accounts,_cloudPct);
   _cloudFooter('cloudinary',d);
@@ -2811,9 +2948,9 @@ function _usersSummary() {
   const s0 = summary0();
   const by = d => ['app', 'apple', 'google', 'web'].map(k => `${SOURCE_NAME[k]} ${s0.по[d][k] || 0}`).join(' · ');
   const count = f => allUsersData.filter(u => _userPasses(u, f)).length;
-  const chip = (f, label) => `<span onclick="event.stopPropagation();usersFilter='${f}';renderUsersList()" style="padding:2px 10px;border-radius:11px;border:1px solid ${usersFilter === f ? '#6fb0e8' : '#33334d'};color:${usersFilter === f ? '#e8e8f0' : '#9aa'};font-size:12px;margin-right:4px;cursor:pointer;white-space:nowrap">${label} ${count(f)}</span>`;
-  return { html: `<div style="font-size:12px;color:#9aa;margin-bottom:6px">New sign-ups — 7 days: <b style="color:#ddd">${s0.d7}</b> (${by(7)}) · 30 days: <b style="color:#ddd">${s0.d30}</b> (${by(30)})</div>
-    <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px 0">${chip('all', 'All')}${chip('app', 'App')}${chip('apple', 'Apple')}${chip('google', 'Google')}${chip('web', 'Web')}${chip('look', '⚠ Needs a look')}</div>` };
+  const chip = (f, label) => `<span onclick="event.stopPropagation();usersFilter='${f}';renderUsersList()" class="u-p-4-12 u-r-10 u-fs-13 u-mr-4 u-cursor-pointer u-ws-nowrap" style="border:1px solid ${usersFilter === f ? 'var(--c-stat-water)' : 'var(--c-border)'};color:${usersFilter === f ? 'var(--c-text)' : 'var(--c-text-secondary)'}">${label} ${count(f)}</span>`;
+  return { html: `<div class="u-fs-13 u-c-text-secondary u-mb-8">New sign-ups — 7 days: <b class="u-c-text">${s0.d7}</b> (${by(7)}) · 30 days: <b class="u-c-text">${s0.d30}</b> (${by(30)})</div>
+    <div class="u-mb-8 u-d-flex u-wrap-wrap u-gap-4-0">${chip('all', 'All')}${chip('app', 'App')}${chip('apple', 'Apple')}${chip('google', 'Google')}${chip('web', 'Web')}${chip('look', '⚠ Needs a look')}</div>` };
 }
 
 function renderUsersList() {
@@ -2865,9 +3002,9 @@ function renderUsersList() {
     // (owner / assigned / none) moved to the App/Device axis pills below.
     let statusBadge = '';
     if (isBanned) {
-      statusBadge = '<span style="color:#f44" title="ban acts on device access; the app sign-in is not blocked">🚫 Banned (devices)</span>';
+      statusBadge = '<span class="u-c-destructive" title="ban acts on device access; the app sign-in is not blocked">🚫 Banned (devices)</span>';
     } else if (isSuspended) {
-      statusBadge = '<span style="color:#ff9800">⏸️ Suspended</span>';
+      statusBadge = '<span class="u-c-gold-dark">⏸️ Suspended</span>';
     } else if (!verified) {
       // purge_at: DynamoDB TTL deletes an unconfirmed registration by itself (server, 28.10.2026).
       // TTL works within ~48 h of the date; overdue by more than 3 days means it is not working.
@@ -2876,10 +3013,10 @@ function renderUsersList() {
         const d = new Date(u.purge_at * 1000);
         const late = Date.now() / 1000 - u.purge_at > 3 * 86400;
         const dd = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0');
-        purge = late ? ` · <span style="color:#f44">auto-delete overdue since ${dd} — TTL not working</span>`
+        purge = late ? ` · <span class="u-c-destructive">auto-delete overdue since ${dd} — TTL not working</span>`
                      : ` · auto-delete ${dd}`;
       }
-      statusBadge = `<span style="color:#999">❌ Not verified${purge}</span>`;
+      statusBadge = `<span class="u-c-text-secondary">❌ Not verified${purge}</span>`;
     }
 
     // ===== Detail-row controls, split by axis (English only) =====
@@ -2887,11 +3024,11 @@ function renderUsersList() {
     const appActions = isAdmin
       ? '<span class="muted">Full access (admin)</span>'
       : (isProtected ? '<span class="muted">Service account — protected</span>'
-      : `<button onclick="event.stopPropagation();deleteUser(${jsArg(email)})" style="font-size:12px;padding:4px 8px;background:#f44;color:#fff;border-color:#f44">🗑 Delete account</button>`);
+      : `<button onclick="event.stopPropagation();deleteUser(${jsArg(email)})" class="u-fs-13 u-p-4-8 u-bg-destructive u-c-ob-on-primary u-border-color-destructive">🗑 Delete account</button>`);
     // Device-axis: device / whitelist access.
     let deviceActions;
-    const B = (fn, label, extra) => `<button onclick="event.stopPropagation();${fn}(${jsArg(email)})" style="font-size:12px;padding:4px 8px${extra || ''}">${label}</button>`;
-    const RED = ';background:#f44;color:#fff;border-color:#f44';
+    const B = (fn, label, kind) => `<button onclick="event.stopPropagation();${fn}(${jsArg(email)})" class="u-fs-13 u-p-4-8${kind ? ' ' + kind : ''}">${label}</button>`;
+    const RED = 'destructive';   // her brick button (ui.css button.destructive)
     if (isDeviceOwner) {
       deviceActions = B('toggleUserDevices', `All devices (${allDevicesData.length})`);
     } else if (isBanned) {
@@ -2902,7 +3039,7 @@ function renderUsersList() {
       deviceActions = B('toggleUserDevices', `Devices (${userDevices.length})`)
         + (isProtected ? '' : ' ' + B('suspendUser', 'Suspend')) + ' ' + B('removeFromWhitelist', 'Remove access');
     } else {
-      deviceActions = B('addToWhitelist', '+ Device access', ';background:#4caf50;color:#fff;border-color:#4caf50')
+      deviceActions = B('addToWhitelist', '+ Device access', 'primary')
         + (isProtected ? '' : ' ' + B('banUser', 'Ban'));
     }
 
@@ -2914,35 +3051,35 @@ function renderUsersList() {
     if (isDeviceOwner) {
       // Owner: full list of all devices (he assembles and assigns them).
       devicesSection = `
-        <div id="devices-${_rid(email)}" style="display:none;margin-top:8px;padding:8px;background:#1a1a2e;border-radius:8px">
-          <div class="muted" style="margin-bottom:8px">Owner — manages all devices</div>
+        <div id="devices-${_rid(email)}" class="u-mt-8 u-p-8 u-bg-surface-alt u-r-10" style="display:none">
+          <div class="muted u-mb-8">Owner — manages all devices</div>
           ${allDevicesData.map(d => {
             const shortId = d.device_id.replace('Polivalka-', '');
             const name = d.name && d.name !== d.device_id ? ` "${esc(d.name)}"` : '';
             const status = d.online ? '🟢' : '⚪';
-            return `<div style="padding:4px 0"><span class="mono" style="color:#4caf50">${status} ${shortId}</span>${name}</div>`;
+            return `<div class="u-p-4-0"><span class="mono u-c-accent">${status} ${shortId}</span>${name}</div>`;
           }).join('')}
         </div>
       `;
     } else if (canHaveDevices && userDevices.length > 0) {
       devicesSection = `
-        <div id="devices-${_rid(email)}" style="display:none;margin-top:8px;padding:8px;background:#1a1a2e;border-radius:8px">
+        <div id="devices-${_rid(email)}" class="u-mt-8 u-p-8 u-bg-surface-alt u-r-10" style="display:none">
           ${userDevices.map(devId => {
             const shortId = devId.replace('Polivalka-', '');
             return `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
-              <span class="mono" style="color:#4caf50">📱 ${shortId}</span>
-              <button onclick="unassignDevice(${jsArg(email)}, ${jsArg(devId)})" style="font-size:12px;padding:2px 6px">Unassign</button>
+            <div class="u-d-flex u-jc-space-between u-ai-center u-p-4-0">
+              <span class="mono u-c-accent">📱 ${shortId}</span>
+              <button onclick="unassignDevice(${jsArg(email)}, ${jsArg(devId)})" class="u-fs-13 u-p-4-8">Unassign</button>
             </div>
           `}).join('')}
-          <button onclick="showAssignDeviceDialog(${jsArg(email)})" style="font-size:12px;padding:4px 8px;margin-top:8px">+ Assign device</button>
+          <button onclick="showAssignDeviceDialog(${jsArg(email)})" class="u-fs-13 u-p-4-8 u-mt-8">+ Assign device</button>
         </div>
       `;
     } else if (canHaveDevices) {
       devicesSection = `
-        <div id="devices-${_rid(email)}" style="display:none;margin-top:8px;padding:8px;background:#1a1a2e;border-radius:8px">
+        <div id="devices-${_rid(email)}" class="u-mt-8 u-p-8 u-bg-surface-alt u-r-10" style="display:none">
           <div class="muted">No devices assigned</div>
-          <button onclick="showAssignDeviceDialog(${jsArg(email)})" style="font-size:12px;padding:4px 8px;margin-top:8px">+ Assign device</button>
+          <button onclick="showAssignDeviceDialog(${jsArg(email)})" class="u-fs-13 u-p-4-8 u-mt-8">+ Assign device</button>
         </div>
       `;
     }
@@ -2953,9 +3090,9 @@ function renderUsersList() {
     const neverSigned = !!u.verified && !u.last_login && !role.protected;   // служебные — не боты; правило то же, что у фильтра
 
     // ===== Two axes as colored pills =====
-    const pill = (bg, fg, txt, extra) => `<span style="background:${bg};color:${fg};padding:2px 9px;border-radius:11px;font-weight:600;white-space:nowrap;${extra || ''}">${txt}</span>`;
+    const pill = (bg, fg, txt, cls) => `<span class="u-p-4-8 u-r-10 u-fw-600 u-ws-nowrap${cls ? ' ' + cls : ''}" style="background:${bg};color:${fg}">${txt}</span>`;
     // Fixed-width role pill so the usage icons line up across rows (Free vs Premium vs Admin).
-    const ROLE_W = 'display:inline-block;min-width:90px;text-align:center';
+    const ROLE_W = 'role-pill';   // fixed width (page style)
     //: статистика не ответила — старых чисел и тарифа из прошлой загрузки не показываем
     const st = statsOk ? (statsMap[email] || {}) : {};
     //: действующий тариф — с сервера (get_effective_tier); статистика не пришла — тариф неизвестен, нулей не рисуем
@@ -2976,17 +3113,17 @@ function renderUsersList() {
     // App-axis: role pill (Admin / Premium / Free). Detailed usage goes in the expanded panel.
     const usedDoc = st.doctor_count || 0, usedId = st.identify_count || 0, usedPlants = st.plants_count || 0, usedPid = st.plantid_count || 0;
     let rolePill;
-    if (isAdmin)               rolePill = pill('#3a3000', '#ffd700', '👑 Admin', ROLE_W);
-    else if (tier === 'premium') rolePill = pill('#173a2a', '#5cd98a', '💎 Premium', ROLE_W);
-    else if (tier === null)     rolePill = pill('#2a2a2a', '#f2a3a3', '? stats unavailable', ROLE_W);
-    else                        rolePill = pill('#2a2a2a', '#bbb', '🆓 Free', ROLE_W);
+    if (isAdmin)               rolePill = pill('var(--ob-notice-bg)', 'var(--c-gold-dark)', '👑 Admin', ROLE_W);
+    else if (tier === 'premium') rolePill = pill('color-mix(in srgb, var(--c-accent) 12%, var(--c-surface))', 'var(--c-accent)', '💎 Premium', ROLE_W);
+    else if (tier === null)     rolePill = pill('var(--c-surface-alt)', 'var(--c-destructive)', '? stats unavailable', ROLE_W);
+    else                        rolePill = pill('var(--c-surface-alt)', 'var(--c-text)', '🆓 Free', ROLE_W);
     // Usage counters: ONLY for app-registered users (free + premium), always shown for them —
     // even at zero. Plants = ЖИВОЙ saved-count (backend active_count), не monthly. Premium doctor — дневной кап.
     //: 10.12.2026 (владелец): всё, что потрачено на аккаунт за всё время, — своим столбиком Spent, крайним справа, у
     //: каждого (и нули). Источник — книга расходов (тот же итог, что «Spent» в Finance). Статистики нет — «—».
     const spentVal = (typeof st.spent_usd === 'number') ? st.spent_usd : null;
-    const spentCell = spentVal === null ? '<span style="color:#666">—</span>'
-      : `<span title="this month: ${typeof st.month_usd === 'number' ? '$' + st.month_usd.toFixed(4) : '—'}" style="color:${spentVal > 0 ? '#f2a3a3' : '#777'}">$${spentVal.toFixed(4)}</span>`;
+    const spentCell = spentVal === null ? '<span class="u-c-text-secondary">—</span>'
+      : `<span title="this month: ${typeof st.month_usd === 'number' ? '$' + st.month_usd.toFixed(4) : '—'}" style="color:${spentVal > 0 ? 'var(--c-destructive)' : 'var(--c-text-secondary)'}">$${spentVal.toFixed(4)}</span>`;
     // 🔴 Подписка целиком, а не одна плашка «Premium».
     //
     // Сервер отдавал срок и источник с 21.07.2026, а панель рисовала только
@@ -3005,7 +3142,7 @@ function renderUsersList() {
     //: 10.12.2026: плашка подписки — по САМОЙ подписке (u.tier из /admin/users), не по действующему тарифу: сервер
     //: просроченный премиум уже считает free, и тревога «платит, а премиума нет» не загоралась никогда.
     if (u.tier === 'premium' && u.sub_lifetime) {
-      subBadge += ` <span title="granted without end date" style="background:#1f2a3a;color:#9ab7d4;padding:2px 8px;border-radius:11px;font-size:12px;white-space:nowrap">♾ lifetime</span>`;
+      subBadge += ` <span title="granted without end date" class="u-bg-surface-alt u-c-stat-water u-p-4-8 u-r-10 u-fs-13 u-ws-nowrap">♾ lifetime</span>`;
     } else if (u.tier === 'premium') {
       const exp = u.sub_expires ? new Date(u.sub_expires) : null;
       const истёк = exp && exp.getTime() < Date.now();
@@ -3015,22 +3152,22 @@ function renderUsersList() {
       // «Без срока» — тоже тревога: сервер такую запись считает бесплатной
       // (fail-closed), значит человек платит и премиума не получает.
       const тревога = истёк || !exp;
-      subBadge += ` <span title="${esc(u.sub_expires || 'expiry not recorded')}" style="background:${тревога ? '#3a1f1f' : '#1f2a3a'};color:${тревога ? '#f2a3a3' : '#9ab7d4'};padding:2px 8px;border-radius:11px;font-size:12px;white-space:nowrap">${тревога ? '⚠' : '⏳'} ${истёк ? 'expired ' + когда.replace('until ', '') : когда}</span>`;
+      subBadge += ` <span title="${esc(u.sub_expires || 'expiry not recorded')}" class="u-p-4-8 u-r-10 u-fs-13 u-ws-nowrap" style="background:${тревога ? 'var(--c-tox-bg)' : 'color-mix(in srgb, var(--c-stat-water) 12%, var(--c-surface))'};color:${тревога ? 'var(--c-destructive)' : 'var(--c-stat-water)'}">${тревога ? '⚠' : '⏳'} ${истёк ? 'expired ' + когда.replace('until ', '') : когда}</span>`;
       const src = u.sub_provider || '—';
       const ручной = src !== 'apple' && src !== 'stripe';
       //: код источника — в подсказке; на плашке словами: оплачено (Apple/Stripe) или выдано нами
       //: `manual` и `manual_test` для сервера одно и то же (премиум выдан нами до срока) — одно имя
       const ИСТОЧНИК = { apple: 'Apple', stripe: 'Stripe' };
-      subBadge += ` <span title="payment source: ${esc(src)} — Granted = premium given by us, not paid" style="background:${ручной ? '#3a3000' : '#20262e'};color:${ручной ? '#ffd700' : '#9ab'};padding:2px 8px;border-radius:11px;font-size:12px;white-space:nowrap">${ручной ? '🛠 Granted' : (ИСТОЧНИК[src] || esc(src))}</span>`;
+      subBadge += ` <span title="payment source: ${esc(src)} — Granted = premium given by us, not paid" class="u-p-4-8 u-r-10 u-fs-13 u-ws-nowrap" style="background:${ручной ? 'var(--ob-notice-bg)' : 'var(--c-surface-alt)'};color:${ручной ? 'var(--c-gold-dark)' : 'var(--c-text-secondary)'}">${ручной ? '🛠 Granted' : (ИСТОЧНИК[src] || esc(src))}</span>`;
       // 🔴 Когда сервер последний раз спрашивал Apple про этот чек. Возврат денег
       // ловится суточным проходом, и без этой метки непонятно, доступ ещё не сняли
       // или проверка вообще перестала ходить.
       if (u.sub_provider === 'apple') {
         const п = u.apple_checked_at ? String(u.apple_checked_at).slice(0, 10) : null;
-        subBadge += ` <span title="last receipt re-check with Apple${п ? '' : ' — never'}" style="background:${п ? '#20262e' : '#3a1f1f'};color:${п ? '#9ab' : '#f2a3a3'};padding:2px 8px;border-radius:11px;font-size:12px;white-space:nowrap">🍎 ${п || 'never checked'}</span>`;
+        subBadge += ` <span title="last receipt re-check with Apple${п ? '' : ' — never'}" class="u-p-4-8 u-r-10 u-fs-13 u-ws-nowrap" style="background:${п ? 'var(--c-surface-alt)' : 'var(--c-tox-bg)'};color:${п ? 'var(--c-text-secondary)' : 'var(--c-destructive)'}">🍎 ${п || 'never checked'}</span>`;
       }
       if (u.sub_txn) {
-        subBadge += ` <span title="purchase id: ${esc(u.sub_txn)} — the same id on two accounts means they share one subscription" style="background:#20262e;color:#7a8b9a;padding:2px 8px;border-radius:11px;font-size:12px;font-family:monospace">#${esc(String(u.sub_txn).slice(-6))}</span>`;
+        subBadge += ` <span title="purchase id: ${esc(u.sub_txn)} — the same id on two accounts means they share one subscription" class="u-bg-surface-alt u-c-text-secondary u-p-4-8 u-r-10 u-fs-13 u-font-family-monospace">#${esc(String(u.sub_txn).slice(-6))}</span>`;
       }
     }
     const appBadge = `${rolePill}${subBadge}`;   // 10.12.2026: источник — свой столбик, цифры — в развёртке словами
@@ -3039,8 +3176,8 @@ function renderUsersList() {
     const lim2 = (tierLimits && tierLimits[tier]) || null;
     const сколько = (n, мес, день) => (мес > 0 ? `${n} of ${мес}` : (день > 0 ? `${n} · limit ${день}/day` : `${n}`));
     const quotaLine = isAdmin ? ''
-      : !lim2 ? `<span style="font-size:12px;color:#f2a3a3">usage: stats unavailable</span>`
-      : `<span style="font-size:12px;color:#9aa">Plan: <b style="color:#ddd">${tier}</b> · this month: `
+      : !lim2 ? `<span class="u-fs-13 u-c-destructive">usage: stats unavailable</span>`
+      : `<span class="u-fs-13 u-c-text-secondary">Plan: <b class="u-c-text">${tier}</b> · this month: `
         + `Scans ${сколько(usedId, lim2.identify_month, lim2.identify_day)} · Doctor ${сколько(usedDoc, lim2.doctor_month, lim2.doctor_day)}`
         + (lim2.plantid_month !== 0 ? ` · Plant.id ${сколько(usedPid, lim2.plantid_month, 0)}` : '')
         + ` · Plants saved ${сколько(usedPlants, lim2.plants_cap, 0)}</span>`;
@@ -3049,31 +3186,31 @@ function renderUsersList() {
     // (App-role ≠ device-role: an app-admin like Maria is a device USER here.)
     const devIds = userDevices.map(d => d.replace('Polivalka-', ''));
     let devPill;
-    if (isDeviceOwner) devPill = pill('#16263a', '#6fb0e8', 'Owner');
-    else if (devIds.length)                   devPill = pill('#14322e', '#5fd0c2', `Assigned · ${devIds.length}`);
-    else                                      devPill = '<span style="color:#666">—</span>';
+    if (isDeviceOwner) devPill = pill('color-mix(in srgb, var(--c-stat-water) 12%, var(--c-surface))', 'var(--c-stat-water)', 'Owner');
+    else if (devIds.length)                   devPill = pill('color-mix(in srgb, var(--c-accent) 12%, var(--c-surface))', 'var(--c-accent)', `Assigned · ${devIds.length}`);
+    else                                      devPill = '<span class="u-c-text-secondary">—</span>';
     const open = expandedRows.has(email);
     return `
- <tr onclick="toggleUserRow(${jsArg(email)})" style="cursor:pointer;border-bottom:1px solid #2a2a2a${isFake ? ';background:#201a30' : ''}">
-        <td style="padding:6px 8px;color:#fff;vertical-align:top">${esc(email)}${isFake ? ' <span style="background:#4a3a6b;color:#d1c4e9;padding:1px 6px;border-radius:8px;font-size:12px;font-weight:600">🧪 service</span>' : ''}${statusBadge ? ' ' + statusBadge : ''}${neverSigned ? ' <span style="color:#f0b860;font-size:12px;white-space:nowrap">⚠ never signed in</span>' : ''}${!role.protected && u.disposable_email === true ? ' <span style="color:#f0b860;font-size:12px;white-space:nowrap">⚠ disposable email</span>' : ''}${!role.protected && (u.signup_same_network || 0) >= SAME_NETWORK_MARK ? ` <span style="color:#f0b860;font-size:12px;white-space:nowrap">⚠ sign-up #${Number(u.signup_same_network)} from one network</span>` : ''}<div class="muted" style="font-size:12px">Joined ${joined} · Last login ${lastLogin}</div></td>
-        <td style="padding:6px 8px;vertical-align:top;color:#c8c8d4;white-space:nowrap">${_sourceName(regSource)}</td>
-        <td style="padding:6px 8px;vertical-align:top"><div style="display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center">${appBadge}</div></td>
-        <td style="padding:6px 8px;white-space:nowrap;vertical-align:top">${devPill}</td>
-        <td class="mono" title="spent on this account — lifetime, all paid calls" style="padding:6px 8px;text-align:right;white-space:nowrap;vertical-align:top">${spentCell} <span id="chev-${rid}" style="color:#888">${open ? '▾' : '▸'}</span></td>
+ <tr onclick="toggleUserRow(${jsArg(email)})" class="u-cursor-pointer u-bb-1-solid-border${isFake ? ' is-fake' : ''}">
+        <td class="u-p-8-8 u-c-text u-va-top">${esc(email)}${isFake ? ' <span class="u-bg-surface-alt u-c-text u-p-0-8 u-r-10 u-fs-13 u-fw-600">🧪 service</span>' : ''}${statusBadge ? ' ' + statusBadge : ''}${neverSigned ? ' <span class="u-c-gold-dark u-fs-13 u-ws-nowrap">⚠ never signed in</span>' : ''}${!role.protected && u.disposable_email === true ? ' <span class="u-c-gold-dark u-fs-13 u-ws-nowrap">⚠ disposable email</span>' : ''}${!role.protected && (u.signup_same_network || 0) >= SAME_NETWORK_MARK ? ` <span class="u-c-gold-dark u-fs-13 u-ws-nowrap">⚠ sign-up #${Number(u.signup_same_network)} from one network</span>` : ''}<div class="muted u-fs-13">Joined ${joined} · Last login ${lastLogin}</div></td>
+        <td class="u-p-8-8 u-va-top u-c-text u-ws-nowrap">${_sourceName(regSource)}</td>
+        <td class="u-p-8-8 u-va-top"><div class="u-d-flex u-wrap-wrap u-gap-4-8 u-ai-center">${appBadge}</div></td>
+        <td class="u-p-8-8 u-ws-nowrap u-va-top">${devPill}</td>
+        <td class="mono u-p-8-8 u-ta-right u-ws-nowrap u-va-top" title="spent on this account — lifetime, all paid calls">${spentCell} <span id="chev-${rid}" class="u-c-text-secondary">${open ? '▾' : '▸'}</span></td>
       </tr>
-      <tr id="row-${rid}" style="display:${open ? 'table-row' : 'none'};background:${isFake ? '#1a1526' : '#14141f'}">
-        <td colspan="5" style="padding:8px 14px"><div style="max-width:calc(100vw - 120px)">
+      <tr id="row-${rid}" style="display:${open ? 'table-row' : 'none'};background:${isFake ? 'color-mix(in srgb, var(--c-stat-temp) 8%, var(--c-surface))' : 'var(--c-surface-alt)'}">
+        <td colspan="5" class="u-p-8-16"><div class="u-fit-row">
           <!-- App block: header + quota + actions on one wrapping row -->
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
-            <span style="color:#6fb0e8;font-weight:600">📱 App</span>
+          <div class="u-d-flex u-gap-12 u-wrap-wrap u-ai-center u-mb-8">
+            <span class="u-c-stat-water u-fw-600">📱 App</span>
             ${quotaLine}
             ${appActions}
- <button onclick="event.stopPropagation();toggleUserFinance(${jsArg(email)})" style="font-size:12px;padding:4px 8px">💰 Finance</button>
+ <button onclick="event.stopPropagation();toggleUserFinance(${jsArg(email)})" class="u-fs-13 u-p-4-8">💰 Finance</button>
           </div>
-          <div id="finance-${rid}" style="display:none;margin-bottom:8px;padding:12px;background:#1d1d2e;border:1px solid #33334d;border-radius:10px"></div>
+          <div id="finance-${rid}" class="u-mb-8 u-p-12 u-bg-surface-alt u-b-1-solid-border u-r-10" style="display:none"></div>
           <!-- Device block: header + actions on one wrapping row -->
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-            <span style="color:#5fd0c2;font-weight:600">🔌 Device</span>
+          <div class="u-d-flex u-gap-12 u-wrap-wrap u-ai-center">
+            <span class="u-c-accent u-fw-600">🔌 Device</span>
             ${deviceActions}
           </div>
           ${devicesSection}
@@ -3084,20 +3221,20 @@ function renderUsersList() {
 
   container.innerHTML = `
     ${summary.html}
-    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">   <!-- 10.12.2026: на телефоне таблица листается вбок, страница не шире экрана -->
-    <table style="width:100%;border-collapse:collapse;font-size:12px">
-      <thead><tr style="color:#9aa;text-align:left;border-bottom:2px solid #444">
-        <th style="padding:6px 8px;font-weight:600">Email</th>
-        <th style="padding:6px 8px;font-weight:600" title="where the account signed up">Source</th>
-        <th style="padding:6px 8px;font-weight:600">Plan</th>
-        <th style="padding:6px 8px;font-weight:600">Device</th>
-        <th style="padding:6px 8px;font-weight:600;text-align:right" title="lifetime, all paid calls">Spent</th>
+    <div class="u-overflow-x-auto u--webkit-overflow-scrolling-touch">   <!-- 10.12.2026: на телефоне таблица листается вбок, страница не шире экрана -->
+    <table class="u-w-100pc u-border-collapse-collapse u-fs-13">
+      <thead><tr class="u-c-text-secondary u-ta-left u-bb-2-solid-border">
+        <th class="u-p-8-8 u-fw-600">Email</th>
+        <th class="u-p-8-8 u-fw-600" title="where the account signed up">Source</th>
+        <th class="u-p-8-8 u-fw-600">Plan</th>
+        <th class="u-p-8-8 u-fw-600">Device</th>
+        <th class="u-p-8-8 u-fw-600 u-ta-right" title="lifetime, all paid calls">Spent</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>
     </div>
     ${_reconcileLine()}
-    ${deletedAccounts && deletedAccounts.accounts ? `<div style="margin-top:8px;font-size:12px;color:#9aa" title="spend of deleted accounts — their cost records are kept under an email fingerprint, without the address">🗑 Deleted accounts · ${deletedAccounts.accounts} · <span style="color:#f2a3a3;font-weight:600">$${Number(deletedAccounts.spent_usd || 0).toFixed(4)}</span></div>` : ''}
+    ${deletedAccounts && deletedAccounts.accounts ? `<div class="u-mt-8 u-fs-13 u-c-text-secondary" title="spend of deleted accounts — their cost records are kept under an email fingerprint, without the address">🗑 Deleted accounts · ${deletedAccounts.accounts} · <span class="u-c-destructive u-fw-600">$${Number(deletedAccounts.spent_usd || 0).toFixed(4)}</span></div>` : ''}
   `;
 
   // Restore expanded sections
@@ -3108,11 +3245,11 @@ function renderUsersList() {
 //: Журнал за месяц = аккаунты через дверь + не в списке + без аккаунта; мимо двери и сбои книги — красным.
 function _reconcileLine() {
   const r = spendReconcile;
-  if (!r) return `<div style="margin-top:8px;font-size:12px;color:#9aa">Reconcile: ${statsOk ? 'not computed' : 'stats unavailable'}</div>`;
+  if (!r) return `<div class="u-mt-8 u-fs-13 u-c-text-secondary">Reconcile: ${statsOk ? 'not computed' : 'stats unavailable'}</div>`;
   const usd = v => '$' + Number(v || 0).toFixed(4);
   const d = r.since.slice(8, 10) + '.' + r.since.slice(5, 7);
   //: сверка ещё не началась (первый полный день двери трат впереди) — не «✅ $0»
-  if (r.since > new Date().toISOString().slice(0, 10)) return `<div style="margin-top:8px;font-size:12px;color:#9aa">Reconcile starts ${d} — first full day of the spend door</div>`;
+  if (r.since > new Date().toISOString().slice(0, 10)) return `<div class="u-mt-8 u-fs-13 u-c-text-secondary">Reconcile starts ${d} — first full day of the spend door</div>`;
   const parts = `accounts ${usd(r.accounts_usd)}` + (Math.abs(r.not_in_list_usd) >= 0.0001 ? ` + not in list ${usd(r.not_in_list_usd)}` : '')
     + ` + no account ${usd(r.no_account_usd)} = journal ${usd(r.journal_usd)}`;
   const беды = [];
@@ -3120,7 +3257,7 @@ function _reconcileLine() {
   if (r.ledger_fail) беды.push(`${r.ledger_fail} account write(s) failed`);
   if (r.not_in_list_usd <= -0.001) беды.push(`accounts exceed journal by ${usd(-r.not_in_list_usd)}`);
   const at = spendReconcileAt ? ' · checked ' + spendReconcileAt.toTimeString().slice(0, 5) : '';
-  return `<div style="margin-top:8px;font-size:12px;color:${r.ok ? '#9aa' : '#f2a3a3'}">${r.ok ? '✅' : '🔴'} This month since ${d}: ${parts}${беды.length ? ' · ' + беды.join(' · ') : ''}${at}</div>`;
+  return `<div class="u-mt-8 u-fs-13" style="color:${r.ok ? 'var(--c-text-secondary)' : 'var(--c-destructive)'}">${r.ok ? '✅' : '🔴'} This month since ${d}: ${parts}${беды.length ? ' · ' + беды.join(' · ') : ''}${at}</div>`;
 }
 
 // Track which user detail-rows are expanded in the dense table.
@@ -3166,7 +3303,7 @@ function restoreExpandedUsers() {
 // ============ Whitelist Actions ============
 
 async function addToWhitelist(email) {
-  if (!confirm(`Grant device access to ${email}?`)) return;
+  if (!await uiConfirm({ title: `Grant device access to ${email}?`, action: 'Grant' })) return;
 
   const success = await addUserToWhitelist(email, { status: 'active', devices: [] });
   if (success) {
@@ -3180,12 +3317,13 @@ async function removeFromWhitelist(email) {
   const userData = whitelistData.users?.[email];
   const devices = userData?.devices || [];
 
-  let msg = `Revoke device access for ${email}?`;
+  let body = '';
+  let title = `Revoke device access for ${email}?`;
   if (devices.length > 0) {
-    msg += `\n\nThis will revoke ${devices.length} device(s) and return them to admin.`;
+    body = `This will revoke ${devices.length} device(s) and return them to admin.`;
   }
 
-  if (!confirm(msg)) return;
+  if (!await uiConfirm({ title, body, action: 'Revoke', destructive: true })) return;
 
   // Revoke each device back to admin before removing from whitelist
   const failed = [];
@@ -3231,11 +3369,12 @@ async function suspendUser(email) {
   if (_role(email).protected) { showToast('Protected account (admin, owner or service) — not suspended', 'error'); return; }
   const userData = whitelistData.users?.[email];
   const devices = userData?.devices || [];
-  let msg = `Suspend ${email}?`;
+  let body = '';
+  let title = `Suspend ${email}?`;
   if (devices.length > 0) {
-    msg += `\n\nThis will revoke ${devices.length} device(s) and return them to admin.`;
+    body = `This will revoke ${devices.length} device(s) and return them to admin.`;
   }
-  if (!confirm(msg)) return;
+  if (!await uiConfirm({ title, body, action: 'Suspend', destructive: true })) return;
 
   // Revoke all devices first
   const failed = [];
@@ -3278,11 +3417,12 @@ async function banUser(email) {
   if (_role(email).protected) { showToast('Protected account (admin, owner or service) — not banned', 'error'); return; }
   const userData = whitelistData.users?.[email];
   const devices = userData?.devices || [];
-  let msg = `BAN ${email}?`;
+  let body = '';
+  let title = `BAN ${email}?`;
   if (devices.length > 0) {
-    msg += `\n\nThis will revoke ${devices.length} device(s) and return them to admin.`;
+    body = `This will revoke ${devices.length} device(s) and return them to admin.`;
   }
-  if (!confirm(msg)) return;
+  if (!await uiConfirm({ title, body, action: 'Ban', destructive: true })) return;
 
   // Revoke all devices first (same pattern as removeFromWhitelist)
   const failed = [];
@@ -3316,7 +3456,7 @@ async function banUser(email) {
 }
 
 async function unbanUser(email) {
-  if (!confirm(`Unban ${email}?`)) return;
+  if (!await uiConfirm({ title: `Unban ${email}?`, action: 'Unban' })) return;
 
   const success = await updateUserInWhitelist(email, { status: 'active' });
   if (success) {
@@ -3331,7 +3471,7 @@ async function deleteUser(email) {
   const self = (localStorage.getItem('user_email') || '').toLowerCase();
   if (_role(email).protected) { showToast('Protected account (admin, owner or service) — not deleted', 'error'); return; }
   if (email.toLowerCase() === self) { showToast('Cannot delete yourself', 'error'); return; }
-  if (!confirm(`Delete user ${email}?\n\nRemoves identity + device access. This cannot be undone.`)) return;
+  if (!await uiConfirm({ title: `Delete user ${email}?`, body: 'Removes identity + device access. This cannot be undone.', action: 'Delete', destructive: true })) return;
 
   try {
     const res = await fetch(`${API.cloudBase}/admin/users/${encodeURIComponent(email)}`, {
@@ -3356,9 +3496,8 @@ async function deleteUser(email) {
 
 // ============ Device Assignment ============
 
-let assignDialogEmail = null;
-
-function showAssignDeviceDialog(email) {
+// 22.12 (her look): the device picker is her window with her list (motion.js uiPrompt, choices) — one copy for every page
+async function showAssignDeviceDialog(email) {
   // Get available devices (not assigned to anyone)
   const assignedDevices = new Set();
   Object.values(whitelistData.users || {}).forEach(u => {
@@ -3375,51 +3514,14 @@ function showAssignDeviceDialog(email) {
     return;
   }
 
-  assignDialogEmail = email;
-
-  // Create modal dialog
-  const modal = document.createElement('div');
-  modal.id = 'assign-modal';
-  modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999';
-
-  const options = availableDevices.map(d => {
+  // Value uses full format, display uses short
+  const choices = availableDevices.map(d => {
     const shortId = d.device_id.replace('Polivalka-', '');
-    const name = d.name && d.name !== d.device_id ? ` (${esc(d.name)})` : '';
-    // Value uses full format, display uses short
-    return `<option value="${esc(d.device_id)}">${shortId}${name}</option>`;
-  }).join('');
-
-  modal.innerHTML = `
-    <div style="background:#252540;padding:24px;border-radius:12px;min-width:300px;max-width:400px">
-      <h3 style="color:#fff;margin:0 0 16px">Assign Device</h3>
-      <p style="color:#ccc;margin:0 0 16px">Select device for <strong>${esc(email)}</strong></p>
-      <select id="assign-device-select" style="width:100%;padding:12px;border-radius:8px;border:1px solid #555;background:#1a1a2e;color:#fff;font-size:16px;margin-bottom:16px">
-        ${options}
-      </select>
-      <div style="display:flex;gap:12px;justify-content:flex-end">
-        <button onclick="closeAssignDialog()" style="padding:10px 20px;border-radius:8px;border:1px solid #555;background:#333;color:#fff;cursor:pointer">Cancel</button>
-        <button onclick="confirmAssignDevice()" style="padding:10px 20px;border-radius:8px;border:none;background:#4caf50;color:#fff;cursor:pointer;font-weight:600">Assign</button>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(modal);
-}
-
-function closeAssignDialog() {
-  const modal = document.getElementById('assign-modal');
-  if (modal) modal.remove();
-  assignDialogEmail = null;
-}
-
-async function confirmAssignDevice() {
-  const select = document.getElementById('assign-device-select');
-  if (select && assignDialogEmail) {
-    const deviceId = select.value;
-    const email = assignDialogEmail;
-    closeAssignDialog();
-    await assignDevice(email, deviceId);
-  }
+    const name = d.name && d.name !== d.device_id ? ` (${d.name})` : '';
+    return { value: d.device_id, label: shortId + name };
+  });
+  const deviceId = await uiPrompt({ title: 'Assign Device', body: `Select device for ${email}`, choices, action: 'Assign' });
+  if (deviceId) await assignDevice(email, deviceId);
 }
 
 async function assignDevice(email, deviceId) {
@@ -3478,7 +3580,7 @@ async function unassignDevice(email, deviceId) {
   const fullId = deviceId.startsWith('Polivalka-') ? deviceId : `Polivalka-${deviceId}`;
   const shortId = fullId.replace('Polivalka-', '');
 
-  if (!confirm(`Unassign ${shortId} from ${email}?\n\nThis will revoke device access and return it to admin.`)) return;
+  if (!await uiConfirm({ title: `Unassign ${shortId} from ${email}?`, body: 'This will revoke device access and return it to admin.', action: 'Unassign', destructive: true })) return;
 
   // Try full revoke first (transfers device record back to admin, archives plant, updates whitelist)
   try {
@@ -3541,20 +3643,20 @@ async function loadArchivedDevices() {
       const shortId = d.device_id.replace('Polivalka-', '');
       const date = d.archived_at ? _ddmmyyyy(Number(d.archived_at) * 1000) : '—';   //: 10.12.2026: DD.MM.YYYY
       return `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #333">
+        <div class="u-d-flex u-jc-space-between u-ai-center u-p-8-0 u-bb-1-solid-border">
           <div>
-            <span class="mono" style="color:#ff9800">${shortId}</span>
-            <span class="muted" style="margin-left:8px">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
-            <div class="muted" style="font-size:12px">Archived: ${date}</div>
+            <span class="mono u-c-gold-dark">${shortId}</span>
+            <span class="muted u-ml-8">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
+            <div class="muted u-fs-13">Archived: ${date}</div>
           </div>
-          <button onclick="restoreArchived(${jsArg(d.device_id)})" style="font-size:12px;padding:4px 8px">Restore</button>
+          <button onclick="restoreArchived(${jsArg(d.device_id)})" class="u-fs-13 u-p-4-8">Restore</button>
         </div>
       `;
     }).join('');
   } catch(e) {
     //: 10.12.2026: сбой ≠ «архив пуст» — «?» в шапке, как у Claims/Waitlist
     const c = document.getElementById('archived-count'); if (c) c.textContent = '?';
-    container.innerHTML = '<div style="color:#f2a3a3">Archived devices unavailable — server did not answer</div>';
+    container.innerHTML = '<div class="u-c-destructive">Archived devices unavailable — server did not answer</div>';
   }
 }
 
@@ -3578,20 +3680,20 @@ async function loadDeletedDevices() {
       const shortId = d.device_id.replace('Polivalka-', '');
       const date = d.deleted_at ? _ddmmyyyy(Number(d.deleted_at) * 1000) : '—';   //: 10.12.2026: DD.MM.YYYY
       return `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #333">
+        <div class="u-d-flex u-jc-space-between u-ai-center u-p-8-0 u-bb-1-solid-border">
           <div>
-            <span class="mono" style="color:#f44">${shortId}</span>
-            <span class="muted" style="margin-left:8px">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
-            <div class="muted" style="font-size:12px">Deleted: ${date}</div>
+            <span class="mono u-c-destructive">${shortId}</span>
+            <span class="muted u-ml-8">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
+            <div class="muted u-fs-13">Deleted: ${date}</div>
           </div>
-          <button onclick="restoreDeleted(${jsArg(d.device_id)})" style="font-size:12px;padding:4px 8px">Restore</button>
+          <button onclick="restoreDeleted(${jsArg(d.device_id)})" class="u-fs-13 u-p-4-8">Restore</button>
         </div>
       `;
     }).join('');
   } catch(e) {
     //: 10.12.2026: сбой ≠ «удалённых нет» — «?» в шапке
     const c = document.getElementById('deleted-count'); if (c) c.textContent = '?';
-    container.innerHTML = '<div style="color:#f2a3a3">Deleted devices unavailable — server did not answer</div>';
+    container.innerHTML = '<div class="u-c-destructive">Deleted devices unavailable — server did not answer</div>';
   }
 }
 
@@ -3603,7 +3705,7 @@ async function archiveDevice() {
   }
 
   const shortId = selectedDeviceId.replace('Polivalka-', '');
-  if (!confirm(`Archive device ${shortId}?\n\nDevice will be hidden from Fleet for everyone, including its owner.\nYou can restore it anytime from Archived Devices.`)) {
+  if (!await uiConfirm({ title: `Archive device ${shortId}?`, body: 'Device will be hidden from Fleet for everyone, including its owner.\nYou can restore it anytime from Archived Devices.', action: 'Archive', destructive: true })) {
     return;
   }
 
@@ -3643,12 +3745,12 @@ async function deleteDevice() {
   const shortId = selectedDeviceId.replace('Polivalka-', '');
 
   // Double confirmation with ID input
-  const confirmId = prompt(`⚠️ DELETE DEVICE\n\nThis will deactivate the certificate and the device will no longer be able to connect to the cloud.\nRecord and history are kept. Restore in Deleted Devices.\n\nTo confirm, type the device ID: ${shortId}`);
+  // 22.12 (her look): her window with a field — the Delete button wakes only when the typed ID matches (motion.js uiPrompt)
+  const confirmId = await uiPrompt({ title: 'DELETE DEVICE',
+    body: 'This will deactivate the certificate and the device will no longer be able to connect to the cloud.\nRecord and history are kept. Restore in Deleted Devices.',
+    label: `To confirm, type the device ID: ${shortId}`, placeholder: shortId, must: shortId, action: 'Delete', destructive: true });
 
-  if (confirmId !== shortId) {
-    if (confirmId !== null) alert('Device ID does not match. Deletion cancelled.');
-    return;
-  }
+  if (confirmId !== shortId) return;
 
   try {
     const res = await fetch(`${API.cloudBase}/admin/device/${selectedDeviceId}/delete`, {
@@ -3679,7 +3781,7 @@ async function deleteDevice() {
 // Restore device from archive
 async function restoreArchived(deviceId) {
   const shortId = deviceId.replace('Polivalka-', '');
-  if (!confirm(`Restore ${shortId} from archive?`)) return;
+  if (!await uiConfirm({ title: `Restore ${shortId} from archive?`, action: 'Restore' })) return;
 
   try {
     const res = await fetch(`${API.cloudBase}/admin/device/${deviceId}/restore-archive`, {
@@ -3703,7 +3805,7 @@ async function restoreArchived(deviceId) {
 // Restore deleted device (reactivate certificate)
 async function restoreDeleted(deviceId) {
   const shortId = deviceId.replace('Polivalka-', '');
-  if (!confirm(`Restore ${shortId}?\n\nThis will reactivate the certificate and the device will be able to connect again.`)) return;
+  if (!await uiConfirm({ title: `Restore ${shortId}?`, body: 'This will reactivate the certificate and the device will be able to connect again.', action: 'Restore' })) return;
 
   try {
     const res = await fetch(`${API.cloudBase}/admin/device/${deviceId}/restore`, {
@@ -3745,11 +3847,11 @@ function checkAdminAccess() {
   if (!isAdmin()) {
     // Not admin - show access denied
     document.body.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#1a1a2e">
-        <div style="text-align:center;color:#fff">
-          <h1 style="color:#f44">⛔ Access Denied</h1>
+      <div class="u-d-flex u-ai-center u-jc-center u-h-100vh u-bg-surface-alt">
+        <div class="u-ta-center u-c-text">
+          <h1 class="u-c-destructive">⛔ Access Denied</h1>
           <p>This page is for administrators only.</p>
-          <a href="/fleet" style="color:#4caf50">← Back to Fleet</a>
+          <a href="/fleet" class="u-c-accent">← Back to Fleet</a>
         </div>
       </div>
     `;
@@ -3783,7 +3885,7 @@ function _accessScreen(html) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'access-check';
-    el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:#fff;text-align:center;padding:24px';
+    el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--c-surface-alt);color:var(--c-text);text-align:center;padding:24px';
     document.body.appendChild(el);
   }
   el.innerHTML = html;
@@ -3796,15 +3898,15 @@ async function adminAccessGate(wait) {
   if (adminRoleKnown() && isAdmin()) { _accessScreen(null); _startAdmin(); return 'admin'; }
   for (let i = 0; i <= ACCESS_RETRY_MS.length; i++) {
     if (i > 0) {
-      _accessScreen('<div><p style="font-size:18px">Checking access…</p></div>');
+      _accessScreen('<div><p class="u-fs-18">Checking access…</p></div>');
       await wait(ACCESS_RETRY_MS[i - 1]);
     }
     const r = await refreshAdminRole();
     if (r === true) { _accessScreen(null); _startAdmin(); return 'admin'; }
     if (r === false) { _accessScreen(null); checkAdminAccess(); return 'denied'; }
   }
-  _accessScreen('<div><p style="font-size:18px">Could not check access — no connection to the server.</p>'
-    + '<button id="access-retry" style="margin-top:12px;padding:10px 24px;font-size:16px;border-radius:8px;border:0;background:#4caf50;color:#fff;cursor:pointer">Retry</button></div>');
+  _accessScreen('<div><p class="u-fs-18">Could not check access — no connection to the server.</p>'
+    + '<button id="access-retry" class="u-mt-12 u-p-12-24 u-fs-16 u-r-10 u-b-0 u-bg-accent u-c-ob-on-primary u-cursor-pointer">Retry</button></div>');
   document.getElementById('access-retry').onclick = () => adminAccessGate(wait);
   return 'unknown';
 }

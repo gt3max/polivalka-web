@@ -51,10 +51,11 @@ render(данные);
 const всё = els['aws-spend-summary'].innerHTML + els['aws-spend-bar'].innerHTML + els['aws-spend-history'].innerHTML;
 
 console.log('Цвет — с сервера:');
-check('красный по state=bad', els['aws-spend-summary'].innerHTML.includes('#f44'));
+// 23.12 (her look): colours are her variables — bad = her brick (--c-destructive), the point in front of the name
+check('красный по state=bad', els['aws-spend-summary'].innerHTML.includes('<span style="color:var(--c-destructive)">●</span> AWS'));
 // 04.12.2026 (макет кошелька): полоса и причина — после строк макета, в начале истории; сумма — красным (трата)
 check('причина сервера показана', els['aws-spend-history'].innerHTML.includes('secret-miner') && !els['aws-spend-bar'].innerHTML.includes('secret-miner'));
-check('сумма AWS — красным, как трата', (els['aws-spend-amount'].style || {}).color === '#f05454');
+check('сумма AWS — красным, как трата', (els['aws-spend-amount'].style || {}).color === 'var(--c-destructive)');
 check('🔴 в браузере нет своих черт 80/100', !/pct\s*<\s*80|pct\s*<\s*100/.test(тело), 'черты — только на сервере');
 
 console.log('Крупно — потрачено, мелко — прогноз:');

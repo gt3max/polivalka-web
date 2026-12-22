@@ -26,10 +26,12 @@ const сводка = els['turso-summary'].innerHTML;
 check('заголовок карточки: роль, учётка и процент', сводка.includes('L1 gt3max') && сводка.includes('%'));
 check('заблокированная — ⛔ в заголовке', сводка.includes('fred-pires ⛔ blocked'));
 check('порога авто-раскрытия в коде нет', !html.includes('ПОРОГ_РАСКРЫТИЯ ='));
-check('карточка — одна строка-заголовок, учётки внутри', /<div class="turso-row" id="turso-row"/.test(html)
+//: 23.12 (её вид): у строки и другие классы (u-…); свёрнута = есть строка с таким id и в её классах нет open
+const свёрнута = id => { const m = html.match(new RegExp('<div class="turso-row((?: [^"]*)?)" id="' + id + '"')); return !!m && !/(^| )open( |$)/.test(m[1]); };
+check('карточка — одна строка-заголовок, учётки внутри', свёрнута('turso-row')
   && html.indexOf('id="turso-usage"') > html.indexOf('id="turso-row"'));
 // 10.12.2026 (владелец: «L3 backup не должен быть раскрыт»): в свёрнутой учётке — только строка; все полосы, и Reads, внутри .more
-const учётки = строки.split('<div class="turso-row"').slice(1);
+const учётки = строки.split(/<div class="turso-row[ "]/).slice(1);
 check('свёрнутая учётка — одна строка, Reads тоже в раскрытии', учётки.length === 2 && учётки.every(у => {
   const до = у.split('<div class="more">')[0];
   return !до.includes('Reads') && у.includes('<div class="more">') && у.split('<div class="more">')[1].includes('Reads');

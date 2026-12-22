@@ -16,6 +16,14 @@ const BEFORE_SRC = process.env.ADMIN_BEFORE ? fs.readFileSync(process.env.ADMIN_
 let ok = 0, bad = 0;
 const check = (n, c, i) => { if (c) { ok++; console.log('  ✅ ' + n); } else { bad++; console.log('  ❌ ' + n + (i ? ' — ' + i : '')); } };
 
+// 23.12 (the page moved to Maria's look): the old code drew literal colours, the new one her variables, and a fixed colour
+// is a class now. Both outputs go through the same fixed table below, so only the LOOK is equated — every word, mark,
+// order and which colour role a row gets are still compared exactly. A colour missing from the table stays as it is and
+// makes the comparison fail (never a silent pass).
+const ЕЁ_ЦВЕТ = { '#4f4': 'accent', '#5cd98a': 'accent', '#aab': 'text-secondary', '#f44': 'destructive', '#ff8a80': 'destructive',
+                  '#ffb74d': 'gold-dark', '#ffcc66': 'gold-dark' };
+const вид = s => s.replace(/#[0-9a-fA-F]{3,6}\b/g, c => ЕЁ_ЦВЕТ[c.toLowerCase()] ? 'var(--c-' + ЕЁ_ЦВЕТ[c.toLowerCase()] + ')' : c)
+  .replace(/class="u-c-([\w-]+)"/g, 'style="color:var(--c-$1)"');
 function панель(исходник) {
   const код = исходник.slice(исходник.indexOf('function _tursoAgo('), исходник.indexOf('\n', исходник.indexOf('function _tursoAgo(')))
     + '\n' + исходник.slice(исходник.indexOf('const BM_DUMP_H'), исходник.indexOf('function renderJobsStateOld('));
@@ -24,7 +32,7 @@ function панель(исходник) {
     const document = { getElementById: id => els[id] || null };
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     new Function('document', 'esc', 'Date', код + '; renderJobsPanel(arguments[3]);')(document, esc, FixedDate, d);
-    return { sum: els['jobs-state-summary'].innerHTML, rows: els['jobs-state-list'].innerHTML.split('<div class="rt-row" ') };
+    return { sum: вид(els['jobs-state-summary'].innerHTML), rows: вид(els['jobs-state-list'].innerHTML).split('<div class="rt-row" ') };
   };
 }
 const NOW = Date.UTC(2026, 11, 12, 9, 0);

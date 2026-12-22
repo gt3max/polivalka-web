@@ -121,7 +121,7 @@
       значок.style.cssText =
         'position:absolute;' + ((' ' + (карточка.className || '') + ' ').indexOf(' dev-sec ') >= 0 ? 'top:6px;right:8px;' : 'top:10px;right:12px;') +
         'width:20px;height:20px;' +
-        'border-radius:50%;border:1px solid #4a4a66;background:#2f2f48;color:#9ab;' +
+        'border-radius:50%;border:1px solid var(--c-border);background:var(--c-surface-alt);color:var(--c-text-secondary);' +
         'font:600 12px system-ui;line-height:1;cursor:pointer;padding:0;z-index:5';
 
       var поле = документ.createElement('div');
@@ -129,11 +129,11 @@
       поле.textContent = текст;
       поле.style.cssText =
         'display:none;position:absolute;top:34px;right:12px;z-index:6;' +
-        'max-width:min(340px,86vw);background:#15151f;border:1px solid #3a3a55;' +
-        'border-radius:8px;padding:10px 12px;font:13px/1.45 system-ui;color:#cdd3e0;' +
+        'max-width:min(340px,86vw);background:var(--c-surface-alt);border:1px solid var(--c-border);' +
+        'border-radius:10px;padding:12px 12px;font-size:13px;line-height:1.45;font-family:inherit;color:var(--c-text);' +
         //: 🔴 `pre-line` — чтобы абзацы в тексте оставались абзацами. Без него
         //: переводы строк схлопываются в пробелы и пояснение читается кашей.
-        'white-space:pre-line;box-shadow:0 6px 18px rgba(0,0,0,.45)';
+        'white-space:pre-line;box-shadow:var(--ob-surface-shadow)';
 
       (function (значок, поле, документ) {
         function переключить(с) {

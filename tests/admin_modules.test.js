@@ -53,7 +53,9 @@ const fetch = async () => ({ ok: true, json: async () => ответ });
   проверить('без «was» и «—» (номер прошивки — один раз)', !/\(was /.test(список) && !/ · —/.test(список), список);
   проверить('столбцы: module · version · what it does', /module<\/span><span[^>]*>version<\/span><span[^>]*>what it does/.test(список));
   проверить('подпись модуля из реестра', список.includes('Software inside the devices') && список.includes('Plant library'));
-  проверить('модуль жирным, подмодуль тусклее', /font-weight:700[^"]*">polivalka/.test(список) && /color:#9aa3b5[^"]*">&nbsp;&nbsp;└ firmware/.test(список));
+  //: 23.12 (её вид): жирность и тусклость — классами страницы; проверяем и класс строки, и что класс значит в <style>
+  проверить('модуль жирным, подмодуль тусклее', /class="rt-name mod-top">polivalka/.test(список) && /class="rt-name mod-sub">&nbsp;&nbsp;└ firmware/.test(список)
+    && /\.mod-top\{font-weight:700;/.test(html) && /\.mod-sub\{color:var\(--c-text-secondary\);/.test(html));
   проверить('заголовок: число модулей, все включены, номер сервера', узлы['modules-summary'].innerHTML.includes('Modules · 4')
     && узлы['modules-summary'].innerHTML.includes('all on') && узлы['modules-summary'].innerHTML.includes('server v36'));
   console.log(`\n${прошло} прошло, ${упало} упало`);

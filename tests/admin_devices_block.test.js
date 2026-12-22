@@ -32,7 +32,9 @@ check('Event Telemetry: прежние 4 строки', ['Pump Events', 'Config 
 check('LPM: прежняя подпись поля и обе подсказки', html.includes('How often to wake up and check battery')
   && html.includes('Device also wakes immediately when charger is connected') && html.includes('Longer interval = more battery life'));
 check('WiFi: прежние заголовок и подпись поля', html.includes('Phase 2: Periodic Scan') && html.includes('How often to scan for saved WiFi when disconnected'));
-check('заголовки подблоков: 14px, прежний цвет', (html.match(/class="mono" style="font-size:14px;color:#d8d8e4">/g) || []).length === 8);
+//: 23.12 (её вид): заголовки подблоков — её шрифтом (card-head), 14px, цвет её текста; восемь, все одного вида
+check('заголовки подблоков: 14px, прежний цвет', (html.match(/<div class="card-head u-fs-14 u-c-text">/g) || []).length === 8
+  && /\.u-fs-14\.u-fs-14\.u-fs-14\{font-size:14px\}/.test(html) && /\.u-c-text\.u-c-text\.u-c-text\{color:var\(--c-text\)\}/.test(html));
 
 // --- the repairs ---
 const ждать = html.slice(html.indexOf('async function _setAndWait('), html.indexOf('// Save pump preset (factory default)'));

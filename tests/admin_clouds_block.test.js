@@ -35,7 +35,9 @@ check('ImageKit: Role и почта', els['imagekit-usage'].innerHTML.includes('
 check('ImageKit: свёрнутая строка', /ImageKit · 1 · prod 1/.test(els['imagekit-summary'].innerHTML));
 
 check('в странице нет списка почт облаков', !html.includes('CLOUD_ACCS') && !/cloud:'dmvvh57hg'/.test(html));
-check('блоки свёрнуты в одну строку', /<div class="turso-row" id="cloudinary-row"/.test(html) && /<div class="turso-row" id="imagekit-row"/.test(html));
+//: 23.12 (её вид): у строки и другие классы (u-…); свёрнута = есть строка с таким id и в её классах нет open
+const свёрнута = id => { const m = html.match(new RegExp('<div class="turso-row((?: [^"]*)?)" id="' + id + '"')); return !!m && !/(^| )open( |$)/.test(m[1]); };
+check('блоки свёрнуты в одну строку', свёрнута('cloudinary-row') && свёрнута('imagekit-row'));
 check('открытие — без refresh, Reload — с ним', html.includes("loadCloudinaryUsage(true)") && html.includes("loadImagekitUsage(true)")
   && html.includes("/admin/cloudinary/usage`+(fresh===true?'?refresh=1':'')") && html.includes('  loadCloudinaryUsage();'));
 const T = require('../admin-info.js').ТЕКСТЫ;

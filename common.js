@@ -828,3 +828,17 @@ async function runPool(items, limit, fn) {
 // A page's window closes even when the motion layer (motion.js) did not load: at once, without her fade. motion.js sets
 // the real uiCloseModal; whichever of the two files loads first, hers wins (Fable 22.12 #5).
 window.uiCloseModal = window.uiCloseModal || function (m, done) { if (m) { m.classList.remove('closing'); done(); } };
+// 22.12 (Admin): her windows (uiConfirm, uiPrompt) live in motion.js too; a page that lost it asks with the browser's own
+// windows — the same answers (true / false; the text or null), never a page that cannot ask at all
+window.uiConfirm = window.uiConfirm || function (o) { o = o || {}; return Promise.resolve(confirm([o.title, o.body].filter(Boolean).join('\n\n'))); };
+window.uiPrompt = window.uiPrompt || function (o) {
+  o = o || {};
+  var q = [o.title, o.body, o.label].filter(Boolean).join('\n\n');
+  if (o.choices) q += '\n\n' + o.choices.map(function (c) { return c.value; }).join('\n');
+  var v = prompt(q, '');
+  if (v === null) return Promise.resolve(null);
+  v = v.trim();
+  if (o.must != null && v !== String(o.must)) return Promise.resolve(null);
+  if (o.choices && !o.choices.some(function (c) { return c.value === v; })) return Promise.resolve(null);
+  return Promise.resolve(v);
+};
