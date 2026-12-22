@@ -266,6 +266,7 @@
    page without the motion layer: done() at once. A reopen during the fade removes .closing and keeps the window. */
 window.uiCloseModal = function (m, done) {
   if (!m) return;
+  if (!m.getClientRects().length) { m.classList.remove('closing'); done(); return; }   // already hidden: no fade to wait for (Fable 22.12 #6)
   var anim = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'none'
     : (m.classList.add('closing'), getComputedStyle(m).animationName);
   if (anim !== 'motion-fade-out') { m.classList.remove('closing'); done(); return; }

@@ -824,3 +824,7 @@ async function runPool(items, limit, fn) {
   const worker = async () => { while (next < items.length) { const i = next++; await fn(items[i], i); } };
   await Promise.all(Array.from({length: Math.min(limit, items.length)}, worker));
 }
+
+// A page's window closes even when the motion layer (motion.js) did not load: at once, without her fade. motion.js sets
+// the real uiCloseModal; whichever of the two files loads first, hers wins (Fable 22.12 #5).
+window.uiCloseModal = window.uiCloseModal || function (m, done) { if (m) { m.classList.remove('closing'); done(); } };
