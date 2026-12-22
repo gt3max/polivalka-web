@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-her-lists>
 <head>
 <script src="api-adapter.js?v=eb558260"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
@@ -175,18 +175,6 @@
   .modal-body{padding:20px}
   .modal-footer{padding:16px 20px;border-top:1px solid var(--c-border);display:flex;gap:12px}
 
-  /* Debug Console (a code view — kept dark) */
-  .debug-console{position:fixed;bottom:0;left:0;right:0;height:250px;background:#1e1e1e;color:#d4d4d4;border-top:2px solid #007acc;font-family:ui-monospace,monospace;font-size:12px;display:flex;flex-direction:column;z-index:2000}
-  .console-header{background:#2d2d2d;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3e3e3e}
-  .console-header h4{margin:0;font-size:13px;color:#d4d4d4}
-  .console-body{flex:1;overflow-y:auto;padding:8px}
-  .console-line{padding:2px 4px;border-bottom:1px solid #2d2d2d}
-  .console-line.error{color:#f48771;background:#3f1a1a}
-  .console-line.success{color:#89d185;background:#1a3f1a}
-  .console-line.info{color:#75beff}
-  .console-timestamp{color:#858585;margin-right:8px}
-  .console-toggle{position:fixed;bottom:260px;right:20px;z-index:2001;background:#007acc;color:#d4d4d4;border:none;padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:11px}
-  .console-toggle.closed{bottom:0;border-radius:8px}
 
   /* Toggle button for Pump 1 / J5 Start */
   .btn-water-toggle{transition:all 0.3s;position:relative}
@@ -199,21 +187,22 @@
   .automation-control span{user-select:none}
 
   /* Instructions section */
-  .instructions-toggle{grid-column:1/-1;margin-top:24px;padding:14px 20px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--border-radius-lg);cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
+  .instructions{grid-column:1/-1;margin-top:24px}
+  .instructions-toggle{width:100%;font:inherit;text-align:left;color:inherit;padding:14px 20px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--border-radius-lg);cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
   .instructions-toggle:hover{background:var(--c-surface-alt)}
   .instructions-toggle h3{margin:0;color:var(--c-heading);font-size:16px;font-weight:600}
-  .instructions-toggle .arrow{color:var(--c-text-secondary);font-size:18px;transition:transform 0.2s}
+  .instructions-toggle .arrow{color:var(--c-text-secondary);font-size:18px;transition:transform .6s cubic-bezier(0.22, 1, 0.36, 1)}
   .instructions-toggle.open .arrow{transform:rotate(180deg)}
   .instructions-toggle.open{border-radius:var(--border-radius-lg) var(--border-radius-lg) 0 0;border-bottom:none}
   .instructions-body{display:none;padding:0 20px 20px;background:var(--c-surface);border:1px solid var(--c-border);border-top:none;border-radius:0 0 var(--border-radius-lg) var(--border-radius-lg)}
-  .instructions-body.open{display:block}
+  .instructions-body.expanded{display:block}
   .instructions-body h4{margin:16px 0 8px;color:var(--c-heading);font-size:14px;font-weight:600}
   .instructions-body h4:first-child{margin-top:0}
   .instructions-body p{margin:4px 0;font-size:14px;line-height:1.6;color:var(--c-text)}
 </style>
 <!-- her dynamic layer after the page's own style: it must win equal rules (Fable 15.12 #2) -->
 <link rel="stylesheet" href="motion.css?v=34195a06">
-<script src="motion.js?v=136bd030"></script>
+<script src="motion.js?v=779a981e"></script>
 </head>
 <body>
 
@@ -916,16 +905,24 @@ async function checkWhitelistForInstructions(container) {
 }
 
 function renderInstructions(container) {
-  const toggle = document.createElement('div');
-  toggle.className = 'instructions-toggle';
+  // her ExpansionTile (22.12, owner: "Instructions jumps out"): motion.js unfolds an .expander-body whose .expander-head
+  // was clicked; head and body share one wrapper
+  const wrap = document.createElement('div');
+  wrap.className = 'instructions';
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'instructions-toggle expander-head';
+  toggle.setAttribute('aria-expanded', 'false');
   toggle.innerHTML = `<h3>Instructions</h3><span class="arrow">▼</span>`;
   toggle.onclick = function() {
-    this.classList.toggle('open');
-    body.classList.toggle('open');
+    const open = !body.classList.contains('expanded');
+    this.classList.toggle('open', open);
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    body.classList.toggle('expanded', open);
   };
 
   const body = document.createElement('div');
-  body.className = 'instructions-body';
+  body.className = 'instructions-body expander-body';
   body.innerHTML = `
     <h4>First Start</h4>
     <p><strong>1.</strong> Plug the device into a power outlet via the 12V power adapter. The battery may be discharged after shipping — keep it plugged in.</p>
@@ -963,8 +960,9 @@ function renderInstructions(container) {
     <p><strong>Factory Reset:</strong> Connect to device WiFi (Polivalka-XXXXXX) → open 192.168.4.1 → Settings → <strong>Reset to Factory Defaults</strong>.</p>
   `;
 
-  container.appendChild(toggle);
-  container.appendChild(body);
+  wrap.appendChild(toggle);
+  wrap.appendChild(body);
+  container.appendChild(wrap);
 }
 
 // Warnings of a board in Fleet: the cloud's own (battery, moisture) AND the board's own text — "Capacitive Sensor 1 (J7):
@@ -2109,7 +2107,7 @@ async function viewLogs(deviceId) {
   currentLogsDeviceId = deviceId;
 
   // Show modal
-  document.getElementById('logsModal').style.display = 'flex';
+  const lm = document.getElementById('logsModal'); lm.classList.remove('closing'); lm.style.display = 'flex';
   document.getElementById('logsModalTitle').textContent = `📝 Logs - ${deviceId}`;
 
   // Load Activity logs by default (highlight Activity tab)
@@ -2117,7 +2115,8 @@ async function viewLogs(deviceId) {
 }
 
 function closeLogsModal() {
-  document.getElementById('logsModal').style.display = 'none';
+  const m = document.getElementById('logsModal');
+  uiCloseModal(m, () => { m.style.display = 'none'; });   // her closing motion (motion.js)
 }
 
 // Global variable to store current device ID for logs modal
@@ -2227,90 +2226,9 @@ function downloadLogsCSV() {
   URL.revokeObjectURL(url);
 }
 
-// ========== DEBUG CONSOLE ==========
-const consoleLines = [];
-const MAX_CONSOLE_LINES = 100;
-
-function logToConsole(message, type = 'info') {
-  const timestamp = new Date().toISOString().substr(11, 8);
-  const line = { timestamp, message, type };
-  consoleLines.push(line);
-
-  if (consoleLines.length > MAX_CONSOLE_LINES) {
-    consoleLines.shift();
-  }
-
-  renderConsole();
-}
-
-function renderConsole() {
-  const consoleBody = document.getElementById('consoleBody');
-  if (!consoleBody) return;
-
-  consoleBody.innerHTML = consoleLines.map(line =>
-    `<div class="console-line ${line.type}">
-      <span class="console-timestamp">${escapeHtml(line.timestamp)}</span>
-      <span>${escapeHtml(line.message)}</span>
-    </div>`
-  ).join('');
-
-  // Auto-scroll to bottom
-  consoleBody.scrollTop = consoleBody.scrollHeight;
-}
-
-function toggleConsole() {
-  const console = document.getElementById('debugConsole');
-  const toggle = document.getElementById('consoleToggle');
-
-  if (console.style.display === 'none') {
-    console.style.display = 'flex';
-    toggle.textContent = '▼ Hide Console';
-    toggle.classList.remove('closed');
-  } else {
-    console.style.display = 'none';
-    toggle.textContent = '▲ Show Console';
-    toggle.classList.add('closed');
-  }
-}
-
-function clearConsole() {
-  consoleLines.length = 0;
-  renderConsole();
-}
-
-// Log all fetch requests
-const originalFetch = window.fetch;
-window.fetch = async function(...args) {
-  const url = args[0];
-  const options = args[1] || {};
-
-  logToConsole(`→ ${options.method || 'GET'} ${url}`, 'info');
-
-  try {
-    const response = await originalFetch.apply(this, args);
-    const clonedResponse = response.clone();
-
-    try {
-      const data = await clonedResponse.json();
-      if (response.ok) {
-        logToConsole(`← ${response.status} ${url}: ${JSON.stringify(data).substr(0, 100)}`, 'success');
-      } else {
-        logToConsole(`← ${response.status} ${url}: ${JSON.stringify(data).substr(0, 100)}`, 'error');
-      }
-    } catch(e) {
-      logToConsole(`← ${response.status} ${url}: (non-JSON response)`, response.ok ? 'success' : 'error');
-    }
-
-    return response;
-  } catch(error) {
-    logToConsole(`✗ ${url}: ${error.message}`, 'error');
-    throw error;
-  }
-};
-
 // ========== CLAIM DEVICE ==========
 function showClaimModal() {
-  document.getElementById('claimModal').style.display = 'flex';
+  const cm = document.getElementById('claimModal'); cm.classList.remove('closing'); cm.style.display = 'flex';
   document.getElementById('claim-device-id').value = '';
   document.getElementById('claim-error').style.display = 'none';
   document.getElementById('claim-success').style.display = 'none';
@@ -2318,7 +2236,8 @@ function showClaimModal() {
 }
 
 function closeClaimModal() {
-  document.getElementById('claimModal').style.display = 'none';
+  const m = document.getElementById('claimModal');
+  uiCloseModal(m, () => { m.style.display = 'none'; });   // her closing motion (motion.js)
 }
 
 // ============ Whitelist Check via Lambda API (Security Migration 2026-01-20) ============
@@ -2452,11 +2371,6 @@ async function claimDevice() {
   }
 }
 
-// Initialize console on load
-window.addEventListener('DOMContentLoaded', () => {
-  logToConsole('Fleet Management Console initialized', 'success');
-});
-
 // Auto-refresh: re-read DynamoDB every 5 min (telemetry updates every 30-60 min)
 // loadDevices() is a cheap GET /devices from DynamoDB, NOT MQTT commands to devices
 var lastFleetRefresh = Date.now();
@@ -2479,11 +2393,10 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
     console.log('[Fleet] Page restored from bfcache - refreshing data');
-    // 21.12 (owner): coming back to Fleet, every row starts closed and the debug console is shut — the person opens
-    // what they want (the browser restored the page exactly as it was left)
+    // 21.12 (owner): coming back to Fleet, every row starts closed — the person opens what they want (the browser
+    // restored the page exactly as it was left)
     expandedDevices.clear();
     document.querySelectorAll('.device-row.expanded, .device-details.expanded').forEach(e => e.classList.remove('expanded'));
-    if (document.getElementById('debugConsole').style.display !== 'none') toggleConsole();
     loadDevices();
     lastFleetRefresh = Date.now();
   }
@@ -2550,19 +2463,6 @@ window.addEventListener('beforeunload',()=>{Object.values(pumpTimers).forEach(cl
   </div>
 </div>
 
-<!-- Debug Console (admin only) -->
-<button id="consoleToggle" class="console-toggle" onclick="toggleConsole()" data-admin hidden>▲ Show Console</button>
-
-<div id="debugConsole" class="debug-console" data-no-icons style="display:none">
-  <div class="console-header">
-    <h4>🐛 Debug Console</h4>
-    <div>
-      <button onclick="clearConsole()" style="padding:4px 12px;margin-right:8px;background:#444;color:#fff;border:none;border-radius:4px;cursor:pointer">Clear</button>
-      <button onclick="toggleConsole()" style="padding:4px 12px;background:#444;color:#fff;border:none;border-radius:4px;cursor:pointer">Close</button>
-    </div>
-  </div>
-  <div id="consoleBody" class="console-body"></div>
-</div>
 
 </body>
 </html>

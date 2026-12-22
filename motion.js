@@ -196,8 +196,9 @@
   document.addEventListener('click', function (e) { if (open && !open.contains(e.target)) close(open); }, true);
   function start() {
     // 16.12: Sensor first (the owner approved it there); Fleet, Device and Timer take it after their own mockups — a page
-    // opts in by linking ui.css, as for her static layer
-    if (!document.querySelector('link[href*="ui.css"]')) return;
+    // opts in by linking ui.css, as for her static layer, or — before its static pass — by <html data-her-lists> (Fleet 22.12,
+    // owner: "every drop-down in her style")
+    if (!document.querySelector('link[href*="ui.css"]') && !document.documentElement.hasAttribute('data-her-lists')) return;
     [].forEach.call(document.querySelectorAll('select'), wrap);
     new MutationObserver(function (ms) {
       ms.forEach(function (m) { m.addedNodes.forEach(function (x) {
@@ -259,3 +260,18 @@
     });
   };
 })();
+
+/* 22.12 · closing a page's own window (.modal) on her motion — one copy for every page (was Timer's closeModal, 15.12):
+   .closing makes motion.css fade and sink it on her panel duration; done() hides it when that ends. Reduced motion, or a
+   page without the motion layer: done() at once. A reopen during the fade removes .closing and keeps the window. */
+window.uiCloseModal = function (m, done) {
+  if (!m) return;
+  var anim = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'none'
+    : (m.classList.add('closing'), getComputedStyle(m).animationName);
+  if (anim !== 'motion-fade-out') { m.classList.remove('closing'); done(); return; }
+  m.addEventListener('animationend', function end(e) {
+    if (e.target !== m) return;
+    m.removeEventListener('animationend', end);
+    if (m.classList.contains('closing')) { m.classList.remove('closing'); done(); }
+  });
+};
