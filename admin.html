@@ -4,7 +4,7 @@
      after the page's own style below -->
 <script src="icons.js?v=b0249521"></script>
 <link rel="stylesheet" href="theme.css?v=4556bc23">
-<link rel="stylesheet" href="ui.css?v=e4ee2b03">
+<link rel="stylesheet" href="ui.css?v=09cc8992">
 <script src="api-adapter.js?v=eb558260"></script>
 <!-- 🔴 Одна дверь для всех запросов панели: обновляет токен до запроса и
      один раз повторяет при 401. Без неё панель умирала через час — сорок
@@ -45,7 +45,7 @@
 .turso-row.open .turso-row:not(.open)>.more{display:none}   /* a closed row inside an open one stays closed */
 .turso-row.open .turso-row:not(.open)>.head .chev{transform:none}
 .turso-row > .head button{white-space:nowrap;flex-shrink:0}   /* Reload stays one line on a phone */
-.card-head{font-weight:600;letter-spacing:-.1px}   /* a card's title line in her font (numbers inside stay hers, tabular) */
+.card-head{font-size:16px;font-weight:600;letter-spacing:-.1px}   /* her unfold-row head (ui.css .expander-head): 16/600 */   /* a card's title line in her font (numbers inside stay hers, tabular) */
 .aws-sum>span:first-of-type{flex:1}
 .rt{container-type:inline-size}
     .rt-grid{display:grid;grid-template-columns:max-content max-content minmax(0,1fr) max-content;column-gap:16px;font-size:13px}
@@ -54,6 +54,7 @@
     .rt-row.mod-row{cursor:default}
     .rt-row>*{grid-row:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .rt .muted{font-size:inherit}
+    .card-head .muted{font-size:inherit}   /* 23.12: a row head reads as one line in her row-name size */
     .rt-name{grid-column:1;color:var(--c-text)}
     .rt-meta{grid-column:2;color:var(--c-text-secondary)}
     .rt-main{grid-column:3;color:var(--c-text-secondary)}
@@ -96,7 +97,7 @@
     .info-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--c-border)}
     .info-row:last-child{border-bottom:none}
     .info-label{color:var(--c-text)}
-    .info-value{color:var(--c-accent);font-family:ui-monospace,monospace}
+    .info-value{color:var(--c-accent);font-variant-numeric:tabular-nums}
 
 /* Раскрытие счётчиков базы: управляет ЗАГОЛОВОК строки, треугольник справа от
    пикового процента. Отдельная строка-переключатель посреди карточки читалась
@@ -121,7 +122,7 @@
 .wl-cols{display:flex;align-items:center;flex:0 0 auto;margin-left:auto}
 .wl-type{width:110px;text-align:right;color:var(--c-text-secondary);font-size:13px;margin-right:16px}
 .wl-amt{width:150px;text-align:right;font-size:13px}
-.wl-line{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-family:ui-monospace,monospace;padding:4px 0 4px 16px}
+.wl-line{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-variant-numeric:tabular-nums;padding:4px 0 4px 16px}
 .wl-line .wl-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .wl-line .wl-v{white-space:nowrap;text-align:right}
 .wl-sub{padding-left:32px;color:var(--c-text)}
@@ -196,7 +197,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 .u-bt-1-solid-divider.u-bt-1-solid-divider.u-bt-1-solid-divider{border-top:1px solid var(--c-divider)}
 .u-r-10.u-r-10.u-r-10{border-radius:10px}
 .u-r-6.u-r-6.u-r-6{border-radius:6px}
-.u-font-family-monospace.u-font-family-monospace.u-font-family-monospace{font-family:monospace}
+.u-tnum.u-tnum.u-tnum{font-variant-numeric:tabular-nums}
 .u-fs-13.u-fs-13.u-fs-13{font-size:13px}
 .u-fs-14.u-fs-14.u-fs-14{font-size:14px}
 .u-fs-16.u-fs-16.u-fs-16{font-size:16px}
@@ -287,9 +288,9 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="jobs-state-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="jobs-state-row">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div id="jobs-state-summary" class="card-head u-fs-13 u-c-text">⏱ Automatic tasks <span class="muted loading">loading…</span></div>
+      <div id="jobs-state-summary" class="card-head u-c-text">⏱ Automatic tasks <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
-        <button id="jobs-state-refresh-btn" onclick="event.stopPropagation();loadJobsState()" class="u-fs-13 u-p-4-12">↻ Reload</button>
+        <button id="jobs-state-refresh-btn" onclick="event.stopPropagation();loadJobsState()" class="u-p-4-12">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -303,9 +304,9 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="pushes-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div id="pushes-summary" class="card-head u-fs-13 u-c-text">📨 Pushes <span class="muted loading">loading…</span></div>
+      <div id="pushes-summary" class="card-head u-c-text">📨 Pushes <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
-        <button id="pushes-refresh-btn" onclick="event.stopPropagation();loadPushes()" class="u-fs-13 u-p-4-12">↻ Reload</button>
+        <button id="pushes-refresh-btn" onclick="event.stopPropagation();loadPushes()" class="u-p-4-12">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -322,9 +323,9 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="wallets-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="wallets-row">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div id="wallets-summary" class="card-head u-fs-13 u-c-text">💳 Wallets <span class="muted loading">loading…</span></div>
+      <div id="wallets-summary" class="card-head u-c-text">💳 Wallets <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
-        <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets(true);loadAwsSpend()" class="u-fs-13 u-p-4-12">↻ Reload</button>
+        <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets(true);loadAwsSpend()" class="u-p-4-12">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -353,9 +354,9 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="modules-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div id="modules-summary" class="card-head u-fs-13 u-c-text">🧩 Modules <span class="muted loading">loading…</span></div>
+      <div id="modules-summary" class="card-head u-c-text">🧩 Modules <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
-        <button id="modules-refresh-btn" onclick="event.stopPropagation();loadModules()" class="u-fs-13 u-p-4-12">↻ Reload</button>
+        <button id="modules-refresh-btn" onclick="event.stopPropagation();loadModules()" class="u-p-4-12">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -369,9 +370,9 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="turso-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="turso-row">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div id="turso-summary" class="card-head u-fs-13 u-c-text">🗄️ Turso <span class="muted loading">loading…</span></div>
+      <div id="turso-summary" class="card-head u-c-text">🗄️ Turso <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
-        <button id="turso-refresh-btn" onclick="event.stopPropagation();loadTursoUsage(true)" class="u-fs-13 u-p-4-12 u-ws-nowrap">↻ Reload</button>
+        <button id="turso-refresh-btn" onclick="event.stopPropagation();loadTursoUsage(true)" class="u-p-4-12 u-ws-nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -386,9 +387,9 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="cloudinary-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="cloudinary-row">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div id="cloudinary-summary" class="card-head u-fs-13 u-c-text">☁️ Cloudinary <span class="muted loading">loading…</span></div>
+      <div id="cloudinary-summary" class="card-head u-c-text">☁️ Cloudinary <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
-        <button id="cloudinary-refresh-btn" onclick="event.stopPropagation();loadCloudinaryUsage(true)" class="u-fs-13 u-p-4-12 u-ws-nowrap">↻ Reload</button>
+        <button id="cloudinary-refresh-btn" onclick="event.stopPropagation();loadCloudinaryUsage(true)" class="u-p-4-12 u-ws-nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -406,9 +407,9 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="imagekit-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="imagekit-row">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div id="imagekit-summary" class="card-head u-fs-13 u-c-text">🖼 ImageKit <span class="muted loading">loading…</span></div>
+      <div id="imagekit-summary" class="card-head u-c-text">🖼 ImageKit <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
-        <button id="imagekit-refresh-btn" onclick="event.stopPropagation();loadImagekitUsage(true)" class="u-fs-13 u-p-4-12 u-ws-nowrap">↻ Reload</button>
+        <button id="imagekit-refresh-btn" onclick="event.stopPropagation();loadImagekitUsage(true)" class="u-p-4-12 u-ws-nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -423,9 +424,9 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="catalog-growth-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="catalog-growth-row">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div id="catalog-growth-summary" class="card-head u-fs-13 u-c-text">📚 Library growth <span class="muted loading">loading…</span></div>
+      <div id="catalog-growth-summary" class="card-head u-c-text">📚 Library growth <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
-        <button id="catalog-growth-refresh-btn" onclick="event.stopPropagation();loadCatalogGrowth(true)" class="u-fs-13 u-p-4-12 u-ws-nowrap">↻ Reload</button>
+        <button id="catalog-growth-refresh-btn" onclick="event.stopPropagation();loadCatalogGrowth(true)" class="u-p-4-12 u-ws-nowrap">↻ Reload</button>
         <span class="chev">▾</span>
       </div>
     </div>
@@ -447,7 +448,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="users-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div class="card-head u-fs-13 u-c-text">👥 Registered Users <span class="muted" id="users-count"></span></div>
+      <div class="card-head u-c-text">👥 Registered Users <span class="muted" id="users-count"></span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
     <div class="more u-mt-8">
@@ -464,8 +465,8 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="devices-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div class="card-head u-fs-13 u-c-text">📱 Devices <span class="muted" id="devices-head"></span></div>
-      <div class="u-d-flex u-ai-center u-gap-8"><button id="devices-refresh-btn" onclick="event.stopPropagation();reloadDevices()" class="u-fs-13 u-p-4-12">↻ Reload</button><span class="chev">▾</span></div>
+      <div class="card-head u-c-text">📱 Devices <span class="muted" id="devices-head"></span></div>
+      <div class="u-d-flex u-ai-center u-gap-8"><button id="devices-refresh-btn" onclick="event.stopPropagation();reloadDevices()" class="u-p-4-12">↻ Reload</button><span class="chev">▾</span></div>
     </div>
     <div class="more u-mt-8">
 <select id="device-select" onchange="loadDeviceConfig()">
@@ -478,7 +479,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div id="device-sections" style="display:none">
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="device-stats-card">
   <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
-    <div class="card-head u-fs-14 u-c-text">📊 Stats</div><span class="chev">▾</span>
+    <div class="card-head u-c-text">📊 Stats</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
 <div class="info-list">
@@ -542,7 +543,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-periodic">
   <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
-    <div class="card-head u-fs-14 u-c-text">📊 Periodic Telemetry</div><span class="chev">▾</span>
+    <div class="card-head u-c-text">📊 Periodic Telemetry</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
 <p class="muted">Intervals are hardcoded in firmware (app_main.c). To change, reflash device.</p>
@@ -555,7 +556,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-event">
   <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
-    <div class="card-head u-fs-14 u-c-text">⚡ Event Telemetry</div><span class="chev">▾</span>
+    <div class="card-head u-c-text">⚡ Event Telemetry</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
 <p class="muted">Events published to AWS IoT when triggered (not configurable).</p>
@@ -573,7 +574,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-presets">
   <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
-    <div class="card-head u-fs-14 u-c-text">📋 Factory Presets</div><span class="chev">▾</span>
+    <div class="card-head u-c-text">📋 Factory Presets</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
 <p class="muted">Default values for uncalibrated devices. User's physical calibration (Calibration page) takes priority.</p>
@@ -626,7 +627,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-wifi">
   <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
-    <div class="card-head u-fs-14 u-c-text">📶 WiFi</div><span class="chev">▾</span>
+    <div class="card-head u-c-text">📶 WiFi</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
 <p class="muted">WiFi reconnect behavior when connection is lost.</p>
@@ -647,7 +648,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-lpm">
   <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
-    <div class="card-head u-fs-14 u-c-text">🔋 Low Power Mode</div><span class="chev">▾</span>
+    <div class="card-head u-c-text">🔋 Low Power Mode</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
 <p class="muted">When battery drops to 10% (or below 3.5 V), device enters deep sleep to protect battery.</p>
@@ -667,7 +668,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-microprime">
   <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
-    <div class="card-head u-fs-14 u-c-text">💧 Microprime</div><span class="chev">▾</span>
+    <div class="card-head u-c-text">💧 Microprime</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
 <p class="muted">Short pump pulse to prevent water stagnation in tubing. Runs during 09:00-23:00.</p>
@@ -688,7 +689,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="device-history-card" style="display:none">
   <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
-    <div class="card-head u-fs-14 u-c-text">📜 History</div><span class="chev">▾</span>
+    <div class="card-head u-c-text">📜 History</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
   <div id="device-history-list">
@@ -705,7 +706,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="pending-claims-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div class="card-head u-fs-13 u-c-text">⏳ Pending Claims <span id="pending-count" class="muted">0</span></div>
+      <div class="card-head u-c-text">⏳ Pending Claims <span id="pending-count" class="muted">0</span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
     <div class="more u-mt-8">
@@ -721,7 +722,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="waitlist-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div class="card-head u-fs-13 u-c-text">📋 Waitlist <span id="waitlist-count" class="muted">0</span></div>
+      <div class="card-head u-c-text">📋 Waitlist <span id="waitlist-count" class="muted">0</span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
     <div class="more u-mt-8">
@@ -737,7 +738,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="archived-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div class="card-head u-fs-13 u-c-text">🗄️ Archived Devices <span class="muted" id="archived-count"></span></div>
+      <div class="card-head u-c-text">🗄️ Archived Devices <span class="muted" id="archived-count"></span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
     <div class="more u-mt-8">
@@ -753,7 +754,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv" id="deleted-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div class="card-head u-fs-13 u-c-text">🗑️ Deleted Devices <span class="muted" id="deleted-count"></span></div>
+      <div class="card-head u-c-text">🗑️ Deleted Devices <span class="muted" id="deleted-count"></span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
     <div class="more u-mt-8">
@@ -769,7 +770,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <div class="card rv u-border-color-destructive u-bg-tox-bg" id="danger-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
     <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
-      <div class="card-head u-fs-13 u-c-text"><span class="u-c-destructive">⚠️ DANGER ZONE</span></div>
+      <div class="card-head u-c-text"><span class="u-c-destructive">⚠️ DANGER ZONE</span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
     <div class="more u-mt-8">
@@ -1283,7 +1284,7 @@ async function loadDeviceHistoryUI(deviceId) {
       <div id="older-history" style="display:none">
         ${olderEvents.map(formatEvent).join('')}
       </div>
-      <button onclick="toggleOlderHistory()" id="btn-older-history" class="u-fs-13 u-p-4-8 u-mt-8">
+      <button onclick="toggleOlderHistory()" id="btn-older-history" class="u-p-4-8 u-mt-8">
         Show ${olderEvents.length} older events ▼
       </button>
     `;
@@ -1348,8 +1349,8 @@ async function loadPendingClaimsUI() {
               <div class="muted u-fs-13 u-mt-4">Requested: ${dateStr}</div>
             </div>
             <div class="u-d-flex u-gap-8">
-              <button onclick="approveClaim(${jsArg(c.claim_id)})" class="u-bg-accent u-c-ob-on-primary u-border-color-accent u-fs-13 u-p-8-12">✓ Approve</button>
-              <button onclick="rejectClaim(${jsArg(c.claim_id)})" class="u-bg-destructive u-c-ob-on-primary u-border-color-destructive u-fs-13 u-p-8-12">✗ Reject</button>
+              <button onclick="approveClaim(${jsArg(c.claim_id)})" class="u-bg-accent u-c-ob-on-primary u-border-color-accent u-p-8-12">✓ Approve</button>
+              <button onclick="rejectClaim(${jsArg(c.claim_id)})" class="u-bg-destructive u-c-ob-on-primary u-border-color-destructive u-p-8-12">✗ Reject</button>
             </div>
           </div>
         </div>
@@ -1397,7 +1398,7 @@ function renderWaitlist(allClaims) {
         </div>
         <div class="u-d-flex u-ai-center u-gap-12">
           <span class="muted u-fs-13">${dateStr}</span>
-          <button onclick="deleteWaitlistEntry(${jsArg(c.claim_id)})" title="Delete entry" class="u-bg-destructive u-c-ob-on-primary u-b-1-solid-destructive u-fs-13 u-line-height-1 u-p-4-8 u-r-6 u-cursor-pointer">🗑</button>
+          <button onclick="deleteWaitlistEntry(${jsArg(c.claim_id)})" title="Delete entry" class="u-bg-destructive u-c-ob-on-primary u-b-1-solid-destructive u-line-height-1 u-p-4-8 u-r-6 u-cursor-pointer">🗑</button>
         </div>
       </div>
     `;
@@ -3022,10 +3023,10 @@ function renderUsersList() {
     const appActions = isAdmin
       ? '<span class="muted">Full access (admin)</span>'
       : (isProtected ? '<span class="muted">Service account — protected</span>'
-      : `<button onclick="event.stopPropagation();deleteUser(${jsArg(email)})" class="u-fs-13 u-p-4-8 destructive">🗑 Delete account</button>`);
+      : `<button onclick="event.stopPropagation();deleteUser(${jsArg(email)})" class="u-p-4-8 destructive">🗑 Delete account</button>`);
     // Device-axis: device / whitelist access.
     let deviceActions;
-    const B = (fn, label, kind) => `<button onclick="event.stopPropagation();${fn}(${jsArg(email)})" class="u-fs-13 u-p-4-8${kind ? ' ' + kind : ''}">${label}</button>`;
+    const B = (fn, label, kind) => `<button onclick="event.stopPropagation();${fn}(${jsArg(email)})" class="u-p-4-8${kind ? ' ' + kind : ''}">${label}</button>`;
     const RED = 'destructive';   // her brick button (ui.css button.destructive)
     if (isDeviceOwner) {
       deviceActions = B('toggleUserDevices', `All devices (${allDevicesData.length})`);
@@ -3067,17 +3068,17 @@ function renderUsersList() {
             return `
             <div class="u-d-flex u-jc-space-between u-ai-center u-p-4-0">
               <span class="mono u-c-accent">📱 ${shortId}</span>
-              <button onclick="unassignDevice(${jsArg(email)}, ${jsArg(devId)})" class="u-fs-13 u-p-4-8">Unassign</button>
+              <button onclick="unassignDevice(${jsArg(email)}, ${jsArg(devId)})" class="u-p-4-8">Unassign</button>
             </div>
           `}).join('')}
-          <button onclick="showAssignDeviceDialog(${jsArg(email)})" class="u-fs-13 u-p-4-8 u-mt-8">+ Assign device</button>
+          <button onclick="showAssignDeviceDialog(${jsArg(email)})" class="u-p-4-8 u-mt-8">+ Assign device</button>
         </div>
       `;
     } else if (canHaveDevices) {
       devicesSection = `
         <div id="devices-${_rid(email)}" class="u-mt-8 u-p-8 u-bg-surface-alt u-r-10" style="display:none">
           <div class="muted">No devices assigned</div>
-          <button onclick="showAssignDeviceDialog(${jsArg(email)})" class="u-fs-13 u-p-4-8 u-mt-8">+ Assign device</button>
+          <button onclick="showAssignDeviceDialog(${jsArg(email)})" class="u-p-4-8 u-mt-8">+ Assign device</button>
         </div>
       `;
     }
@@ -3165,7 +3166,7 @@ function renderUsersList() {
         subBadge += ` <span title="last receipt re-check with Apple${п ? '' : ' — never'}" class="u-p-4-8 u-r-10 u-fs-13 u-ws-nowrap" style="background:${п ? 'var(--c-surface-alt)' : 'var(--c-tox-bg)'};color:${п ? 'var(--c-text-secondary)' : 'var(--c-destructive)'}">🍎 ${п || 'never checked'}</span>`;
       }
       if (u.sub_txn) {
-        subBadge += ` <span title="purchase id: ${esc(u.sub_txn)} — the same id on two accounts means they share one subscription" class="u-bg-surface-alt u-c-text-secondary u-p-4-8 u-r-10 u-fs-13 u-font-family-monospace">#${esc(String(u.sub_txn).slice(-6))}</span>`;
+        subBadge += ` <span title="purchase id: ${esc(u.sub_txn)} — the same id on two accounts means they share one subscription" class="u-bg-surface-alt u-c-text-secondary u-p-4-8 u-r-10 u-fs-13 u-tnum">#${esc(String(u.sub_txn).slice(-6))}</span>`;
       }
     }
     const appBadge = `${rolePill}${subBadge}`;   // 10.12.2026: источник — свой столбик, цифры — в развёртке словами
@@ -3203,7 +3204,7 @@ function renderUsersList() {
             <span class="u-c-stat-water u-fw-600">📱 App</span>
             ${quotaLine}
             ${appActions}
- <button onclick="event.stopPropagation();toggleUserFinance(${jsArg(email)})" class="u-fs-13 u-p-4-8">💰 Finance</button>
+ <button onclick="event.stopPropagation();toggleUserFinance(${jsArg(email)})" class="u-p-4-8">💰 Finance</button>
           </div>
           <div id="finance-${rid}" class="u-mb-8 u-p-12 u-bg-surface-alt u-b-1-solid-border u-r-10" style="display:none"></div>
           <!-- Device block: header + actions on one wrapping row -->
@@ -3647,7 +3648,7 @@ async function loadArchivedDevices() {
             <span class="muted u-ml-8">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
             <div class="muted u-fs-13">Archived: ${date}</div>
           </div>
-          <button onclick="restoreArchived(${jsArg(d.device_id)})" class="u-fs-13 u-p-4-8">Restore</button>
+          <button onclick="restoreArchived(${jsArg(d.device_id)})" class="u-p-4-8">Restore</button>
         </div>
       `;
     }).join('');
@@ -3684,7 +3685,7 @@ async function loadDeletedDevices() {
             <span class="muted u-ml-8">${d.name && d.name !== d.device_id ? esc(d.name) : ''}</span>
             <div class="muted u-fs-13">Deleted: ${date}</div>
           </div>
-          <button onclick="restoreDeleted(${jsArg(d.device_id)})" class="u-fs-13 u-p-4-8">Restore</button>
+          <button onclick="restoreDeleted(${jsArg(d.device_id)})" class="u-p-4-8">Restore</button>
         </div>
       `;
     }).join('');
@@ -3909,7 +3910,7 @@ async function adminAccessGate(wait) {
     if (r === false) { _accessScreen(null); checkAdminAccess(); return 'denied'; }
   }
   _accessScreen('<div><p class="u-fs-18">Could not check access — no connection to the server.</p>'
-    + '<button id="access-retry" class="u-mt-12 u-p-12-24 u-fs-16 u-r-10 u-b-0 u-bg-accent u-c-ob-on-primary u-cursor-pointer">Retry</button></div>');
+    + '<button id="access-retry" class="primary u-mt-12">Retry</button></div>');
   document.getElementById('access-retry').onclick = () => adminAccessGate(wait);
   return 'unknown';
 }

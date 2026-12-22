@@ -6,7 +6,7 @@
 
 body { margin: 0; padding: 0; max-width: 100%; }
 a { color: var(--c-primary); }
-.mono { font-family: ui-monospace, monospace; }
+.mono { font-variant-numeric: tabular-nums; }   /* 23.12: her font with digits of one width (her app has no monospace); logs stay monospace */
 [hidden] { display: none !important; }   /* a hidden block stays hidden whatever display its class gives it (panels, rows) */
 
 /* top bar and page tabs (as Timer 15.12) */

@@ -122,7 +122,7 @@
         'position:absolute;' + ((' ' + (карточка.className || '') + ' ').indexOf(' dev-sec ') >= 0 ? 'top:6px;right:8px;' : 'top:10px;right:12px;') +
         'width:20px;height:20px;' +
         'border-radius:50%;border:1px solid var(--c-border);background:var(--c-surface-alt);color:var(--c-text-secondary);' +
-        'font:600 12px system-ui;line-height:1;cursor:pointer;padding:0;z-index:5';
+        'font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;padding:0;z-index:5';   // 23.12: her font, her caption size
 
       var поле = документ.createElement('div');
       поле.className = 'инфо-текст';
