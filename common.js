@@ -838,7 +838,8 @@ window.uiPrompt = window.uiPrompt || function (o) {
   var v = prompt(q, '');
   if (v === null) return Promise.resolve(null);
   v = v.trim();
-  if (o.must != null && v !== String(o.must)) return Promise.resolve(null);
+  // with must: the typed text goes back as it is — the caller compares and says «does not match» (her window keeps its
+  // main button off until it matches, so it never returns a wrong text)
   if (o.choices && !o.choices.some(function (c) { return c.value === v; })) return Promise.resolve(null);
   return Promise.resolve(v);
 };

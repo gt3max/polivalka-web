@@ -12,7 +12,7 @@
      Подключать ДО common.js и до любых загрузчиков. -->
 <script src="admin-auth-gate.js"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
-<script src="common.js?v=b476a77d"></script>
+<script src="common.js?v=bd66dfef"></script>
 <!-- Значок ⓘ на каждой карточке: что показывает, откуда берётся и когда
      тревожно. Тексты лежат в одном месте, разметка карточек не тронута. -->
 <script src="admin-info.js"></script>
@@ -261,8 +261,6 @@ tr.is-fake{background:var(--c-surface-alt)}
 .u-position-absolute.u-position-absolute.u-position-absolute{position:absolute}
 .u-top-0.u-top-0.u-top-0{top:0}
 .u-w-1.u-w-1.u-w-1{width:1px}
-.u-w-Math_min-100-pct-_toFixed-0-pc.u-w-Math_min-100-pct-_toFixed-0-pc.u-w-Math_min-100-pct-_toFixed-0-pc{width:'
-        +Math.min(100,pct).toFixed(0)+'%}
 .u-bt-1-solid-border.u-bt-1-solid-border.u-bt-1-solid-border{border-top:1px solid var(--c-border)}
 .u-pt-4.u-pt-4.u-pt-4{padding-top:4px}
 </style>
@@ -1272,7 +1270,7 @@ async function loadDeviceHistoryUI(deviceId) {
       icon = '♻️';
       text = `Device restored from deleted by ${email}`;
     }
-    return `<div class="u-p-8-0 u-bb-1-solid-border u-d-flex u-jc-space-between u-ai-center">
+    return `<div class="hist-row u-p-8-0 u-bb-1-solid-border u-d-flex u-jc-space-between u-ai-center">
       <span class="u-c-text u-fs-14">${icon} ${text}</span>
       <span class="u-c-text-secondary u-fs-13">${dateStr}</span>
     </div>`;
@@ -1302,7 +1300,7 @@ function toggleOlderHistory() {
     btn.textContent = 'Hide older events ▲';
   } else {
     el.style.display = 'none';
-    const count = el.querySelectorAll('div[style*="border-bottom"]').length;
+    const count = el.querySelectorAll('.hist-row').length   // 23.12: rows carry their own class (Fable 23.12 #3);
     btn.textContent = `Show ${count} older events ▼`;
   }
 }
@@ -2500,7 +2498,7 @@ function renderAwsSpend(d){
     +_wlLine('Last month','<span class="wl-red">'+_usd(d.last_month)+'</span>');
   //: полоса бюджета и причина — после строк макета (после «Paid by»), перед историей
   const полоса=(isFinite(pct)
-      ? '<div class="u-h-6 u-bg-surface-alt u-r-6 u-overflow-hidden"><div class="u-h-100pc u-w-Math_min-100-pct-_toFixed-0-pc" style="background:'+col+'"></div></div>' : '')
+      ? '<div class="u-h-6 u-bg-surface-alt u-r-6 u-overflow-hidden"><div class="u-h-100pc" style="width:'+Math.min(100,pct).toFixed(0)+'%;background:'+col+'"></div></div>' : '')
     +'<div class="u-fs-13 u-mt-4" style="color:'+(d.state==='ok'?'var(--c-text-secondary)':col)+'">'+esc(d.state_reason||'')+'</div>';
 
   let h='';
@@ -3024,7 +3022,7 @@ function renderUsersList() {
     const appActions = isAdmin
       ? '<span class="muted">Full access (admin)</span>'
       : (isProtected ? '<span class="muted">Service account — protected</span>'
-      : `<button onclick="event.stopPropagation();deleteUser(${jsArg(email)})" class="u-fs-13 u-p-4-8 u-bg-destructive u-c-ob-on-primary u-border-color-destructive">🗑 Delete account</button>`);
+      : `<button onclick="event.stopPropagation();deleteUser(${jsArg(email)})" class="u-fs-13 u-p-4-8 destructive">🗑 Delete account</button>`);
     // Device-axis: device / whitelist access.
     let deviceActions;
     const B = (fn, label, kind) => `<button onclick="event.stopPropagation();${fn}(${jsArg(email)})" class="u-fs-13 u-p-4-8${kind ? ' ' + kind : ''}">${label}</button>`;
@@ -3704,13 +3702,14 @@ async function archiveDevice() {
     return;
   }
 
-  const shortId = selectedDeviceId.replace('Polivalka-', '');
+  const deviceId = selectedDeviceId;   // 23.12: fixed before the question — her window does not block the page (Fable 23.12 #5)
+  const shortId = deviceId.replace('Polivalka-', '');
   if (!await uiConfirm({ title: `Archive device ${shortId}?`, body: 'Device will be hidden from Fleet for everyone, including its owner.\nYou can restore it anytime from Archived Devices.', action: 'Archive', destructive: true })) {
     return;
   }
 
   try {
-    const res = await fetch(`${API.cloudBase}/admin/device/${selectedDeviceId}/archive`, {
+    const res = await fetch(`${API.cloudBase}/admin/device/${deviceId}/archive`, {
       method: 'POST',
       headers: API.getAuthHeaders()
     });
@@ -3742,7 +3741,8 @@ async function deleteDevice() {
     return;
   }
 
-  const shortId = selectedDeviceId.replace('Polivalka-', '');
+  const deviceId = selectedDeviceId;   // 23.12: fixed before the question — her window does not block the page (Fable 23.12 #5)
+  const shortId = deviceId.replace('Polivalka-', '');
 
   // Double confirmation with ID input
   // 22.12 (her look): her window with a field — the Delete button wakes only when the typed ID matches (motion.js uiPrompt)
@@ -3750,10 +3750,13 @@ async function deleteDevice() {
     body: 'This will deactivate the certificate and the device will no longer be able to connect to the cloud.\nRecord and history are kept. Restore in Deleted Devices.',
     label: `To confirm, type the device ID: ${shortId}`, placeholder: shortId, must: shortId, action: 'Delete', destructive: true });
 
-  if (confirmId !== shortId) return;
+  if (confirmId !== shortId) {
+    if (confirmId !== null) alert('Device ID does not match. Deletion cancelled.');
+    return;
+  }
 
   try {
-    const res = await fetch(`${API.cloudBase}/admin/device/${selectedDeviceId}/delete`, {
+    const res = await fetch(`${API.cloudBase}/admin/device/${deviceId}/delete`, {
       method: 'POST',
       headers: API.getAuthHeaders()
     });
