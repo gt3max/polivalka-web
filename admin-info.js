@@ -94,9 +94,26 @@
     return з ? (з.textContent || '').trim() : '';
   }
 
+  //: 24.12.2026: каждая карточка — свой слой (её появление на странице), поэтому
+  //: открытое пояснение уходило под соседнюю карточку снизу. Пока оно открыто,
+  //: его карточка (и карточка вокруг раздела Devices) поднимается над соседями.
+  var поднятые = [];
+  function поднять(карточка) {
+    for (var у = карточка; у && у.style; у = у.parentNode) {
+      if ((' ' + (у.className || '') + ' ').indexOf(' card ') < 0 && у !== карточка) continue;
+      у.style.zIndex = '30'; поднятые.push(у);
+    }
+  }
+  //: её окно появляется за 150 мс (motion.js, uiConfirm); без движения — если человек его выключил
+  function появиться(поле) {
+    if (!поле.animate) return;
+    if (глоб.matchMedia && глоб.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    поле.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'linear' });
+  }
   function закрыть_все(корень) {
     var открытые = корень.querySelectorAll('.инфо-текст');
     for (var i = 0; i < открытые.length; i++) открытые[i].style.display = 'none';
+    while (поднятые.length) поднятые.pop().style.zIndex = '';
   }
 
   function поставить(документ) {
@@ -118,6 +135,9 @@
       значок.type = 'button';
       значок.textContent = 'i';
       значок.setAttribute('aria-label', 'что это');
+      //: 24.12.2026: открыть и закрыть пояснение — не запрос; защита сайта от повторного нажатия
+      //: (common.js) иначе глотала второе нажатие, и пояснение не закрывалось.
+      значок.setAttribute('data-nobusy', '');
       значок.style.cssText =
         'position:absolute;' + ((' ' + (карточка.className || '') + ' ').indexOf(' dev-sec ') >= 0 ? 'top:6px;right:8px;' : 'top:10px;right:12px;') +
         'width:20px;height:20px;' +
@@ -129,30 +149,40 @@
       поле.textContent = текст;
       поле.style.cssText =
         'display:none;position:absolute;top:34px;right:12px;z-index:6;' +
-        'max-width:min(340px,86vw);background:var(--c-surface-alt);border:1px solid var(--c-border);' +
-        'border-radius:10px;padding:12px 12px;font-size:13px;line-height:1.45;font-family:inherit;color:var(--c-text);' +
+        //: 24.12.2026: её всплывающая поверхность (список .msel-menu в motion.css): фон страницы,
+        //: её рамка, радиус и тень — раньше фон был цветом строки и пояснение сливалось с ней.
+        'max-width:min(340px,86vw);background:var(--c-background);border:1px solid var(--c-border);' +
+        'border-radius:var(--border-radius-md);padding:12px 16px;font-size:13px;line-height:1.45;font-family:inherit;color:var(--c-text);' +
         //: 🔴 `pre-line` — чтобы абзацы в тексте оставались абзацами. Без него
         //: переводы строк схлопываются в пробелы и пояснение читается кашей.
         'white-space:pre-line;box-shadow:var(--ob-surface-shadow)';
 
-      (function (значок, поле, документ) {
+      (function (значок, поле, документ, карточка) {
         function переключить(с) {
           if (с && с.stopPropagation) с.stopPropagation();
-          var было = поле.style.display === 'block';
+          //: 24.12.2026: наведение уже открыло — нажатие по тому же значку его не закрывает
+          //: (иначе на компьютере окошко мигало и гасло, а на телефоне касание шлёт оба
+          //: события подряд и пояснение не открывалось вовсе). Следующее нажатие закрывает.
+          var было = поле.style.display === 'block' && !наведено;
+          наведено = false;
           //: 🔴 Открыто не больше одного: иначе панель зарастает окошками.
           закрыть_все(документ);
           поле.style.display = было ? 'none' : 'block';
+          if (!было) { поднять(карточка); появиться(поле); }
         }
         значок.addEventListener('click', переключить);
+        var наведено = false;
         значок.addEventListener('mouseenter', function () {
-          закрыть_все(документ); поле.style.display = 'block';
+          наведено = true;
+          закрыть_все(документ); поле.style.display = 'block'; поднять(карточка); появиться(поле);
         });
         значок.addEventListener('mouseleave', function () {
           //: на телефоне mouseleave не приходит — там закрывает нажатие
-          поле.style.display = 'none';
+          наведено = false;
+          закрыть_все(документ);
         });
         поле.addEventListener('click', function (с) { с.stopPropagation(); });
-      })(значок, поле, документ);
+      })(значок, поле, документ, карточка);
 
       //: 🔴 В начало карточки, чтобы не попасть внутрь таблицы с данными.
       карточка.insertBefore(поле, карточка.firstChild);

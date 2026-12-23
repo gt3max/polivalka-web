@@ -128,7 +128,7 @@ renderJobsState({ jobs: [
     at: сейчас, number_text: 'copies 2' },
 ] });
 const сп = узлы['jobs-state-list'].innerHTML;
-const блоки = [...сп.matchAll(/<div class="rt-row" onclick="_jobRowToggle\(this\)"/g)].length;
+const блоки = [...сп.matchAll(/<div class="rt-row"(?: data-nobusy)? onclick="_jobRowToggle\(this\)"/g)].length;
 const расшифровки = [...сп.matchAll(/<span class="job-more"[^>]*>([^<]*)<\/span>/g)].map(м => м[1]);
 проверить('у каждой строки — нажатие, строка раздвигается на месте (перенос в своих ячейках)', блоки === 2, String(блоки));
 проверить('расшифровка беды спрятана под подписью до нажатия', расшифровки.length === 1 && расшифровки[0] === 'no report for 290h (due every 192h)', JSON.stringify(расшифровки));

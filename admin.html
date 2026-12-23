@@ -10,12 +10,12 @@
      один раз повторяет при 401. Без неё панель умирала через час — сорок
      обращений здесь идут мимо обёртки `API.fetch`, где живёт обновление.
      Подключать ДО common.js и до любых загрузчиков. -->
-<script src="admin-auth-gate.js"></script>
+<script src="admin-auth-gate.js?v=72485dcf"></script>
 <script src="device_parts.js?v=e084e4f2"></script>
 <script src="common.js?v=bd66dfef"></script>
 <!-- Значок ⓘ на каждой карточке: что показывает, откуда берётся и когда
      тревожно. Тексты лежат в одном месте, разметка карточек не тронута. -->
-<script src="admin-info.js"></script>
+<script src="admin-info.js?v=b8cb2480"></script>
 <style>
     /* 22.12 (owner): Admin in her look — ui.css gives the page, cards, fields and buttons; here only what is Admin's own.
        The brick strip and the chip mark it as the admin's page (nothing like it in her app — built from her destructive
@@ -287,7 +287,7 @@ tr.is-fake{background:var(--c-surface-alt)}
      только в issue. Сроки живут в scripts/jobs_heartbeat_check.py и только там. -->
 <div class="card rv" id="jobs-state-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="jobs-state-row">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div id="jobs-state-summary" class="card-head u-c-text">⏱ Automatic tasks <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
         <button id="jobs-state-refresh-btn" onclick="event.stopPropagation();loadJobsState()" class="u-p-4-12">↻ Reload</button>
@@ -303,7 +303,7 @@ tr.is-fake{background:var(--c-surface-alt)}
      как Automatic tasks. ⚪ «к сведению» по одному не шлются — помечены «digest» (ушли в утренней сводке). -->
 <div class="card rv" id="pushes-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div id="pushes-summary" class="card-head u-c-text">📨 Pushes <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
         <button id="pushes-refresh-btn" onclick="event.stopPropagation();loadPushes()" class="u-p-4-12">↻ Reload</button>
@@ -322,7 +322,7 @@ tr.is-fake{background:var(--c-surface-alt)}
      Строки — из реестра сервера `plantapp-cloud/shared/wallets.json`, цвет считает сервер (`/admin/wallets`). -->
 <div class="card rv" id="wallets-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="wallets-row">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div id="wallets-summary" class="card-head u-c-text">💳 Wallets <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
         <button id="wallets-refresh-btn" onclick="event.stopPropagation();loadWallets(true);loadAwsSpend()" class="u-p-4-12">↻ Reload</button>
@@ -331,7 +331,7 @@ tr.is-fake{background:var(--c-surface-alt)}
     </div>
     <div class="more u-mt-8">
       <div class="turso-row u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="aws-spend-row">
-        <div class="head wl-head" onclick="this.closest('.turso-row').classList.toggle('open')">
+        <div class="head wl-head" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
           <span id="aws-spend-summary" class="wl-name mono">💸 AWS <span class="muted loading">loading…</span></span>
           <span class="wl-cols mono"><span class="wl-type">monthly bill</span><b id="aws-spend-amount" class="wl-amt"></b><span class="chev">▾</span></span>
         </div>
@@ -353,7 +353,7 @@ tr.is-fake{background:var(--c-surface-alt)}
      и видны в его настройках. Источник — /admin/sections/state (modules, modules_off). -->
 <div class="card rv" id="modules-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div id="modules-summary" class="card-head u-c-text">🧩 Modules <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
         <button id="modules-refresh-btn" onclick="event.stopPropagation();loadModules()" class="u-p-4-12">↻ Reload</button>
@@ -369,7 +369,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Turso DB cascade — usage across the 3 orgs (cached; live on Refresh) -->
 <div class="card rv" id="turso-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="turso-row">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div id="turso-summary" class="card-head u-c-text">🗄️ Turso <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
         <button id="turso-refresh-btn" onclick="event.stopPropagation();loadTursoUsage(true)" class="u-p-4-12 u-ws-nowrap">↻ Reload</button>
@@ -386,7 +386,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Cloudinary photo-storage accounts — live кредиты/трафик по 5 аккаунтам -->
 <div class="card rv" id="cloudinary-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="cloudinary-row">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div id="cloudinary-summary" class="card-head u-c-text">☁️ Cloudinary <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
         <button id="cloudinary-refresh-btn" onclick="event.stopPropagation();loadCloudinaryUsage(true)" class="u-p-4-12 u-ws-nowrap">↻ Reload</button>
@@ -406,7 +406,7 @@ tr.is-fake{background:var(--c-surface-alt)}
      scripts/imagekit_usage_to_ddb.py, лямбда только отдаёт готовое. -->
 <div class="card rv" id="imagekit-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="imagekit-row">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div id="imagekit-summary" class="card-head u-c-text">🖼 ImageKit <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
         <button id="imagekit-refresh-btn" onclick="event.stopPropagation();loadImagekitUsage(true)" class="u-p-4-12 u-ws-nowrap">↻ Reload</button>
@@ -423,7 +423,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Library growth — что просят и нет (missing_species) + черновые provisional-карточки -->
 <div class="card rv" id="catalog-growth-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10" id="catalog-growth-row">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div id="catalog-growth-summary" class="card-head u-c-text">📚 Library growth <span class="muted loading">loading…</span></div>
       <div class="u-d-flex u-ai-center u-gap-8">
         <button id="catalog-growth-refresh-btn" onclick="event.stopPropagation();loadCatalogGrowth(true)" class="u-p-4-12 u-ws-nowrap">↻ Reload</button>
@@ -447,7 +447,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Registered Users -->
 <div class="card rv" id="users-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div class="card-head u-c-text">👥 Registered Users <span class="muted" id="users-count"></span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
@@ -464,7 +464,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Devices (09.12.2026): выбор устройства и его разделы в одном блоке; разделы — только после выбора -->
 <div class="card rv" id="devices-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div class="card-head u-c-text">📱 Devices <span class="muted" id="devices-head"></span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><button id="devices-refresh-btn" onclick="event.stopPropagation();reloadDevices()" class="u-p-4-12">↻ Reload</button><span class="chev">▾</span></div>
     </div>
@@ -478,7 +478,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 </div>
 <div id="device-sections" style="display:none">
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="device-stats-card">
-  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
     <div class="card-head u-c-text">📊 Stats</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
@@ -542,7 +542,7 @@ tr.is-fake{background:var(--c-surface-alt)}
   </div>
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-periodic">
-  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
     <div class="card-head u-c-text">📊 Periodic Telemetry</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
@@ -555,7 +555,7 @@ tr.is-fake{background:var(--c-surface-alt)}
   </div>
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-event">
-  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
     <div class="card-head u-c-text">⚡ Event Telemetry</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
@@ -573,7 +573,7 @@ tr.is-fake{background:var(--c-surface-alt)}
   </div>
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-presets">
-  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
     <div class="card-head u-c-text">📋 Factory Presets</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
@@ -626,7 +626,7 @@ tr.is-fake{background:var(--c-surface-alt)}
   </div>
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-wifi">
-  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
     <div class="card-head u-c-text">📶 WiFi</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
@@ -647,7 +647,7 @@ tr.is-fake{background:var(--c-surface-alt)}
   </div>
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-lpm">
-  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
     <div class="card-head u-c-text">🔋 Low Power Mode</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
@@ -667,7 +667,7 @@ tr.is-fake{background:var(--c-surface-alt)}
   </div>
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="dev-microprime">
-  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
     <div class="card-head u-c-text">💧 Microprime</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
@@ -688,7 +688,7 @@ tr.is-fake{background:var(--c-surface-alt)}
   </div>
 </div>
 <div class="turso-row dev-sec u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-6 u-mt-8" id="device-history-card" style="display:none">
-  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" onclick="this.closest('.turso-row').classList.toggle('open')">
+  <div class="head u-d-flex u-jc-space-between u-ai-center u-pr-32" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
     <div class="card-head u-c-text">📜 History</div><span class="chev">▾</span>
   </div>
   <div class="more u-mt-8">
@@ -705,7 +705,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Pending Claims -->
 <div class="card rv" id="pending-claims-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div class="card-head u-c-text">⏳ Pending Claims <span id="pending-count" class="muted">0</span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
@@ -721,7 +721,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Waitlist -->
 <div class="card rv" id="waitlist-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div class="card-head u-c-text">📋 Waitlist <span id="waitlist-count" class="muted">0</span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
@@ -737,7 +737,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Archived Devices -->
 <div class="card rv" id="archived-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div class="card-head u-c-text">🗄️ Archived Devices <span class="muted" id="archived-count"></span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
@@ -753,7 +753,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Deleted Devices -->
 <div class="card rv" id="deleted-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div class="card-head u-c-text">🗑️ Deleted Devices <span class="muted" id="deleted-count"></span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
@@ -769,7 +769,7 @@ tr.is-fake{background:var(--c-surface-alt)}
 <!-- Danger Zone -->
 <div class="card rv u-border-color-destructive u-bg-tox-bg" id="danger-card">
   <div class="turso-row u-p-12-12 u-bg-surface-alt u-b-1-solid-border u-r-10">
-    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+    <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
       <div class="card-head u-c-text"><span class="u-c-destructive">⚠️ DANGER ZONE</span></div>
       <div class="u-d-flex u-ai-center u-gap-8"><span class="chev">▾</span></div>
     </div>
@@ -1284,7 +1284,7 @@ async function loadDeviceHistoryUI(deviceId) {
       <div id="older-history" style="display:none">
         ${olderEvents.map(formatEvent).join('')}
       </div>
-      <button onclick="toggleOlderHistory()" id="btn-older-history" class="u-p-4-8 u-mt-8">
+      <button data-nobusy onclick="toggleOlderHistory()" id="btn-older-history" class="u-p-4-8 u-mt-8">
         Show ${olderEvents.length} older events ▼
       </button>
     `;
@@ -2074,7 +2074,7 @@ function renderJobsPanel(d){
         // ячейки переносят текст в своих колонках, под подписью появляется расшифровка состояния (на телефоне
         // подсказки при наведении нет). Ещё нажатие — свернуть.
         const расшифровка=подробно?'<span class="job-more" style="color:'+цветПосл+'">'+esc(подробно)+'</span>':'';
-        return '<div class="rt-row" onclick="_jobRowToggle(this)">'
+        return '<div class="rt-row" data-nobusy onclick="_jobRowToggle(this)">'
           +'<div class="rt-name">'+знак+' '+esc(j.name)+'</div>'
           +'<div class="rt-meta">'+esc(j.for||j.product||'')+'</div>'
           +'<div class="rt-main" title="'+esc(j.label||'')+'">'+esc(j.label||'')+число+расшифровка+'</div>'
@@ -2421,7 +2421,7 @@ function renderWallets(d){
     const сумма=w.kind==='yearly'&&w.price?_wMoney(w.price.amount,w.price.currency)+' / year':_walletAmount(w);
     const подпись=w.kind==='yearly'?(w.renews_on?'renews '+w.renews_on:'date unknown'):w.what;
     return `<div class="turso-row${open?' open':''} u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-10 u-mt-8" data-wallet="${esc(w.id)}" data-wl="${esc(w.id)}">
-      <div class="head wl-head" onclick="wlToggle('${esc(w.id)}')">
+      <div class="head wl-head" data-nobusy onclick="wlToggle('${esc(w.id)}')">
         <span class="wl-name mono"><span style="color:${col}">●</span> ${esc(w.label||w.id)}${подпись?` <span class="muted wl-what">${esc(подпись)}</span>`:''}</span>
         <span class="wl-cols mono"><span class="wl-type">${esc(_WALLET_KIND[w.kind]||'')}</span><b class="wl-amt" style="color:${w.kind==='monthly_bill'?'var(--c-destructive)':col}">${esc(сумма)}</b><span class="chev">▾</span></span>
       </div>
@@ -2518,7 +2518,7 @@ function renderAwsSpend(d){
       }
       const rows=Object.entries(svc).sort((x,y)=>y[1].usd-x[1].usd);
       const paid=rows.filter(([,x])=>x.usd>=0.0001), free=rows.filter(([,x])=>x.usd<0.0001);
-      h+='<div class="turso-row u-m-4-0"><div class="head mono aws-sum u-fs-13" onclick="this.closest(\'.turso-row\').classList.toggle(\'open\')">'
+      h+='<div class="turso-row u-m-4-0"><div class="head mono aws-sum u-fs-13" data-nobusy onclick="this.closest(\'.turso-row\').classList.toggle(\'open\')">'
         +'<span>'+esc(_AWS_GROUP_LABEL[g]||g)+'</span><b>'+_awsMoney(v.usd)+'</b></div><div class="more">'
         +'<div class="rt"><div class="rt-grid mono u-fs-13">'
         +paid.map(([k,x])=>{
@@ -2528,7 +2528,7 @@ function renderAwsSpend(d){
               +' <span class="muted">('+_awsNum(r['сколько'])+' '+esc(r['единица']||'')+')</span>').join('<br>')
             +(zero?'<br><span class="muted">+ '+zero+' at $0</span>':'')
             +(x.items.length===1&&x.items[0]['бесплатно']?'<br><span class="muted">'+esc(x.items[0]['бесплатно'])+'</span>':'');
-          return '<div class="rt-row" onclick="_jobRowToggle(this)">'
+          return '<div class="rt-row" data-nobusy onclick="_jobRowToggle(this)">'
             +'<span class="rt-name">'+esc(k)+'</span>'
             +'<span class="rt-meta">'+_awsNum(x.qty)+' '+esc(x.unit)+'</span>'
             // пояснение «что это» — из реестра на сервере (одна копия); число ресурсов — в раскрытии
@@ -2552,7 +2552,7 @@ function renderAwsSpend(d){
   const hist=(d.history||[]).slice().reverse();
   if(hist.length){
     // 28.11.2026: история сворачивается, как группы выше (владелец)
-    h+='<div class="turso-row u-m-8-0-4"><div class="head aws-sum u-fs-14" onclick="this.closest(\'.turso-row\').classList.toggle(\'open\')"><span><b>History</b>'
+    h+='<div class="turso-row u-m-8-0-4"><div class="head aws-sum u-fs-14" data-nobusy onclick="this.closest(\'.turso-row\').classList.toggle(\'open\')"><span><b>History</b>'
       +(d.all_time_total!=null?' <span class="muted">since '+esc(d.history_from||'?')+' ('+(d.all_time_months||'')+' months; earlier months are not in the data)</span>':'')+'</span>'
       +'<b class="mono u-fs-13">'+(d.all_time_total!=null?_usd(d.all_time_total):'')+'</b></div><div class="more">'
       +'<div class="mono u-d-grid u-grid-template-columns-repeat-auto-fill-minmax-170-1fr u-gap-4-24 u-fs-13 u-mt-4">'
@@ -2682,7 +2682,7 @@ function renderTursoCascade(d){
     const noUsage = (!o.has_usage && !o.missing_url) ? ' <span class="muted u-fs-13">· no usage snapshot</span>' : '';
     const benchedTag = o.benched ? ' <span class="u-c-text-secondary u-fs-13">💤 benched (no cascade role)</span>' : '';
     return `<div class="turso-row u-p-12-12 u-bg-surface-alt u-r-10 u-b-1-solid-border${o.benched?' is-benched':''}">
-      <div class="head u-d-flex u-jc-space-between u-ai-center" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div class="head u-d-flex u-jc-space-between u-ai-center" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
         <span><b class="u-c-stat-water">${esc(o.role||'')}</b> · <span class="u-c-text u-fw-600">${esc(o.org||'(unset)')}</span>${blocked?' <span class="u-c-destructive u-fs-13">⛔ blocked</span>':''}${eligible?' <span class="u-c-gold-dark u-fs-13">⟳ rotation-eligible</span>':''}${roleBad}${benchedTag}</span>
         <span class="mono u-fs-13" style="color:${col}"><b>${worst.toFixed(1)}%</b> peak<span class="chev">▾</span></span>
       </div>
@@ -2878,7 +2878,7 @@ function renderCatalogGrowth(d){
         +L('Empty',esc((x.empty||[]).join(', '))||'—',(x.empty||[]).length?'var(--c-gold-dark)':'var(--c-accent)');
     }
     return `<div class="turso-row u-p-8-12 u-bg-surface-alt u-b-1-solid-border u-r-10 u-mt-8">
-      <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" onclick="this.closest('.turso-row').classList.toggle('open')">
+      <div class="head u-d-flex u-jc-space-between u-ai-center u-gap-12" data-nobusy onclick="this.closest('.turso-row').classList.toggle('open')">
         <span class="mono u-fs-13 u-c-text"><span class="u-c-gold-dark">●</span> <i>${esc(x.scientific||'')}</i> <span class="muted u-fs-13">${stage} · ${from}</span></span>
         <span class="mono u-d-flex u-gap-8 u-ai-center u-ws-nowrap"><b class="u-fs-13 u-c-gold-dark">${esc(_growthDays(x.since))}</b><span class="chev">▾</span></span>
       </div>
@@ -3190,7 +3190,7 @@ function renderUsersList() {
     else                                      devPill = '<span class="u-c-text-secondary">—</span>';
     const open = expandedRows.has(email);
     return `
- <tr onclick="toggleUserRow(${jsArg(email)})" class="u-cursor-pointer u-bb-1-solid-border${isFake ? ' is-fake' : ''}">
+ <tr data-nobusy onclick="toggleUserRow(${jsArg(email)})" class="u-cursor-pointer u-bb-1-solid-border${isFake ? ' is-fake' : ''}">
         <td class="u-p-8-8 u-c-text u-va-top">${esc(email)}${isFake ? ' <span class="u-bg-surface-alt u-c-text u-p-0-8 u-r-10 u-fs-13 u-fw-600">🧪 service</span>' : ''}${statusBadge ? ' ' + statusBadge : ''}${neverSigned ? ' <span class="u-c-gold-dark u-fs-13 u-ws-nowrap">⚠ never signed in</span>' : ''}${!role.protected && u.disposable_email === true ? ' <span class="u-c-gold-dark u-fs-13 u-ws-nowrap">⚠ disposable email</span>' : ''}${!role.protected && (u.signup_same_network || 0) >= SAME_NETWORK_MARK ? ` <span class="u-c-gold-dark u-fs-13 u-ws-nowrap">⚠ sign-up #${Number(u.signup_same_network)} from one network</span>` : ''}<div class="muted u-fs-13">Joined ${joined} · Last login ${lastLogin}</div></td>
         <td class="u-p-8-8 u-va-top u-c-text u-ws-nowrap">${_sourceName(regSource)}</td>
         <td class="u-p-8-8 u-va-top"><div class="u-d-flex u-wrap-wrap u-gap-4-8 u-ai-center">${appBadge}</div></td>

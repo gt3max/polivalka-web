@@ -23,7 +23,8 @@ const check = (n, c, i) => { if (c) { ok++; console.log('  ✅ ' + n); } else { 
 const ЕЁ_ЦВЕТ = { '#4f4': 'accent', '#5cd98a': 'accent', '#aab': 'text-secondary', '#f44': 'destructive', '#ff8a80': 'destructive',
                   '#ffb74d': 'gold-dark', '#ffcc66': 'gold-dark' };
 const вид = s => s.replace(/#[0-9a-fA-F]{3,6}\b/g, c => ЕЁ_ЦВЕТ[c.toLowerCase()] ? 'var(--c-' + ЕЁ_ЦВЕТ[c.toLowerCase()] + ')' : c)
-  .replace(/class="u-c-([\w-]+)"/g, 'style="color:var(--c-$1)"');
+  .replace(/class="u-c-([\w-]+)"/g, 'style="color:var(--c-$1)"')
+  .replace(/ data-nobusy/g, '');   // 24.12: a fold row is exempt from the double-press guard — a marker, not content
 function панель(исходник) {
   const код = исходник.slice(исходник.indexOf('function _tursoAgo('), исходник.indexOf('\n', исходник.indexOf('function _tursoAgo(')))
     + '\n' + исходник.slice(исходник.indexOf('const BM_DUMP_H'), исходник.indexOf('function renderJobsStateOld('));
