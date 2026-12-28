@@ -29,10 +29,9 @@ const TOKENS = {
 
 //: Known, 15.12.2026. Only shrinks.
 const FROZEN = {
-  //: 16.12 (step 1.4a): the identify result and the card hold none; what is left is the current plant block (1.6),
-  //: the device binding (1.5) and the My Plants photo fallback (1.6).
-  'identify.html': {"'Standard'": 2, "'standard'": 1, '|| 35': 3, '|| 55': 3,
-                    'sensor_preset_set': 1, 'sensor_set': 1, 'wikipedia.org': 1},
+  //: 16.12 (step 1.4a): the identify result and the card hold none. 29.12 (step 1.5): the binding sends only the
+  //: card's pair (one sensor_set, guarded below), no preset, no 35/55; left — the My Plants photo fallback (1.6).
+  'identify.html': {'sensor_set': 1, 'wikipedia.org': 1},
   'home.html': {'35-55%': 1, 'Every 7-10 days': 2, '18-24°C': 1, '40-60%': 1},
   'admin.html': {"plant.preset || 'Standard'": 1, "plant.scientific || 'Unknown'": 1},
 };
@@ -58,6 +57,9 @@ function count(text, file) {
     if (bare) found['identify without login token'] = bare;
     // Step 1.4a: who the plant is comes from the Library card, read at view time; its photo only from our cloud.
     if (!/fetch\(`\$\{CONFIG\.apiUrl\}\/plants\/db\/\$\{/.test(text)) found['card not read from /plants/db'] = 1;
+    // Step 1.5: the one sensor_set goes only when the card has both numbers (cardPair → pair)
+    if (/command: 'sensor_set'/.test(text) && !/if \(pair\) \{\s*await API\.post\('\/command', \{\s*command: 'sensor_set'/.test(text))
+      found['sensor_set outside the card-pair check'] = 1;
     if (!text.includes('ourCloudPhoto(card.image_url)')) found['card photo not filtered to our cloud'] = 1;
     // Step 1.4e: the card IS the app's card (PlantCardFull built for the web) — the site keeps no blocks of its own,
     // and the Library card goes only to that frame.

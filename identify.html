@@ -533,10 +533,11 @@ function showCurrentPlant(plant) {
   document.getElementById('current-plant-scientific').textContent = plant.scientific || '';
 
   // Show preset + date
-  let presetText = `${plant.preset || 'Standard'} (${plant.start_pct || 35}-${plant.stop_pct || 55}%)`;
+  const curPair = cardPair(plant);
+  let presetText = curPair ? `${curPair.start}-${curPair.stop}%` : '';
   if (plant.started_at) {
     const d = new Date(plant.started_at * 1000);
-    presetText += ` • since ${d.toLocaleDateString()}`;
+    presetText += `${presetText ? ' • ' : ''}since ${d.toLocaleDateString()}`;
   }
   document.getElementById('current-plant-preset').textContent = presetText;
 
@@ -1228,6 +1229,9 @@ async function loadCardInto(result, request) {
     selectedPlant.names = { en: card.primary_common_name || selectedPlant.scientific };
     selectedPlant.family = card.family || '';
     selectedPlant.photos = photo ? [photo] : [];
+    // Step 1.5: the board pair and the saved plant come only from the Library card
+    selectedPlant.plant_id = card.plant_id || null;
+    selectedPlant.care = card.care || {};
   }
   showIdentity(card.scientific || result.scientific);
   showAppCard(card);
@@ -1236,15 +1240,15 @@ async function loadCardInto(result, request) {
 function showPlantCard(result) {
   const request = ++cardRequest;
 
-  // The identifier's answer: only the name until the Library card comes. care stays as the server sent it, for the
-  // device binding only (step 1.5 replaces the binding); nothing from it is shown.
+  // The identifier's answer: only the name until the Library card comes. care (the board pair) is filled only from
+  // the Library card (loadCardInto, step 1.5); no card — no pair, nothing goes to the board.
   const plantData = {
     id: result.id,
     scientific: result.scientific,
     family: '',
     genus: result.genus || '',
     names: { en: result.scientific },
-    care: result.care || {},
+    care: {},
     photos: []
   };
 
@@ -1259,6 +1263,13 @@ function showPlantCard(result) {
 
 // ============ Actions ============
 
+// The Library card's sensor pair: both numbers or nothing (no invented defaults — step 1.5)
+function cardPair(care) {
+  const start = Number(care && care.start_pct), stop = Number(care && care.stop_pct);
+  if (!care || care.start_pct == null || care.stop_pct == null || !isFinite(start) || !isFinite(stop)) return null;
+  return { start, stop };
+}
+
 // Main action: Show confirmation, then Apply + Save + Redirect
 async function confirmPlant() {
   if (!selectedPlant || !selectedResult) return;
@@ -1269,10 +1280,9 @@ async function confirmPlant() {
     return;
   }
 
-  // Board thresholds on binding — the old behaviour, kept as it was until step 1.5 takes it out of the binding.
-  // Not shown on the card (step 1.4a).
-  const c = selectedPlant.care || {};
-  const care = { preset: c.preset || 'Standard', start_pct: c.start_pct || 35, stop_pct: c.stop_pct || 55 };
+  // Step 1.5: the board gets only the Library card's pair, and only when both numbers are there; no pair — the board
+  // keeps its own thresholds. No preset command: it loads the firmware's pump values.
+  const pair = cardPair(selectedPlant.care);
   const plantName = selectedPlant.scientific;  // Scientific name - universal across all languages
 
   // Check if auto-watering is enabled
@@ -1302,11 +1312,14 @@ async function confirmPlant() {
     message += `• Current plant "${currentPlantName}" will be saved to your library\n`;
   }
   message += `• Device name will change to "${plantName}"\n`;
-  message += `• Sensor mode will use ${care.start_pct}-${care.stop_pct}% moisture range\n`;
-
-  if (autoWateringOn) {
-    message += `\n⚠️ AUTO-WATERING IS ON!\n`;
-    message += `Watering may start immediately if soil moisture is below ${care.start_pct}%.\n`;
+  if (pair) {
+    message += `• Sensor mode will use ${pair.start}-${pair.stop}% moisture range (estimate)\n`;
+    if (autoWateringOn) {
+      message += `\n⚠️ AUTO-WATERING IS ON!\n`;
+      message += `Watering may start immediately if soil moisture is below ${pair.start}%.\n`;
+    }
+  } else {
+    message += `• Sensor thresholds stay as they are on the device (no range for this plant yet)\n`;
   }
 
   message += `\nContinue?`;
@@ -1323,22 +1336,16 @@ async function confirmPlant() {
   btn.textContent = 'Saving...';
 
   try {
-    // 1. Apply watering preset to device (loads ALL preset values including max_water_cycle_ml)
-    await API.post('/command', {
-      command: 'sensor_preset_set',
-      params: {
-        preset: care.preset
-      }
-    });
-
-    // 2. Override start_pct and stop_pct if AI recommends different values
-    await API.post('/command', {
-      command: 'sensor_set',
-      params: {
-        start_moisture_pct: care.start_pct,
-        stop_moisture_pct: care.stop_pct
-      }
-    });
+    // 1. The card's pair to the board — only when the card has both numbers
+    if (pair) {
+      await API.post('/command', {
+        command: 'sensor_set',
+        params: {
+          start_moisture_pct: pair.start,
+          stop_moisture_pct: pair.stop
+        }
+      });
+    }
 
     // 3. Update device name to plant name
     await API.post('/info', {
@@ -1373,7 +1380,6 @@ async function saveToProfile() {
     return;
   }
 
-  const care = selectedResult.care || {};
   const toxicity = selectedResult.toxicity || {};
 
   // Build plant data for API
@@ -1381,9 +1387,8 @@ async function saveToProfile() {
     scientific: selectedPlant.scientific,
     common_name: selectedPlant.names?.en || selectedPlant.scientific,
     family: selectedPlant.family,
-    preset: care.preset || 'standard',
-    start_pct: care.start_pct || 35,
-    stop_pct: care.stop_pct || 55,
+    // Step 1.5: a link to the Library card; preset and the sensor pair are read from the catalog, never copied
+    plant_id: selectedPlant.plant_id || undefined,
     // Safety info from API (TOXIC_FAMILIES on backend)
     poisonous_to_humans: toxicity.poisonous_to_humans,
     poisonous_to_pets: toxicity.poisonous_to_pets,
