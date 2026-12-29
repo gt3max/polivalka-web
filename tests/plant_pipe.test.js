@@ -30,8 +30,8 @@ const TOKENS = {
 //: Known, 15.12.2026. Only shrinks.
 const FROZEN = {
   //: 16.12 (step 1.4a): the identify result and the card hold none. 29.12 (step 1.5): the binding sends only the
-  //: card's pair (one sensor_set, guarded below), no preset, no 35/55; left — the My Plants photo fallback (1.6).
-  'identify.html': {'sensor_set': 1, 'wikipedia.org': 1},
+  //: card's pair (one sensor_set, guarded below), no preset, no 35/55. 29.12 (step 1.6): no outside photo fallback.
+  'identify.html': {'sensor_set': 1},
   'home.html': {'35-55%': 1, 'Every 7-10 days': 2, '18-24°C': 1, '40-60%': 1},
   'admin.html': {"plant.preset || 'Standard'": 1, "plant.scientific || 'Unknown'": 1},
 };
@@ -61,6 +61,11 @@ function count(text, file) {
     if (/command: 'sensor_set'/.test(text) && !/if \(pair\) \{\s*await API\.post\('\/command', \{\s*command: 'sensor_set'/.test(text))
       found['sensor_set outside the card-pair check'] = 1;
     if (!text.includes('ourCloudPhoto(card.image_url)')) found['card photo not filtered to our cloud'] = 1;
+    // Step 1.6: Current Plant takes its range from the Library card by reference, never from the saved copy; the
+    // board's thresholds are read from the board.
+    if (/cardPair\(plant\)|plant\.(start_pct|stop_pct)/.test(text) || !/rangeLine\(card\.care\)/.test(text))
+      found['current plant range not from the card'] = 1;
+    if (!/cardPair\(await API\.get\('\/sensor\/preset'\)\)/.test(text)) found['board thresholds not read from the board'] = 1;
     // Step 1.4e: the card IS the app's card (PlantCardFull built for the web) — the site keeps no blocks of its own,
     // and the Library card goes only to that frame.
     const own = (text.match(/id="(safety-section|info-section|propagation-section|care-tips|care-watering|care-light)"|function (showCareRows|showInfoRows|showSafety|setCareRow)\b/g) || []).length;
@@ -91,17 +96,19 @@ for (const file of Object.keys(TOKENS)) {
 // The detector itself: a sample with every kind fires, a clean sample stays quiet.
 const dirty = "x || 35 'Standard' fetch(`${a}/plants/identify`, { method: 'POST', headers: {} }) "
             + "function showCareRows(care) {} <div id=\"info-section\"> frame.contentWindow.postMessage(msg, '*') "
-            + "localStorage.setItem('card', JSON.stringify(card))";
+            + "localStorage.setItem('card', JSON.stringify(card)) const curPair = cardPair(plant);";
 const d = count(dirty, 'identify.html');
 if (!d['|| 35'] || !d["'Standard'"] || !d['identify without login token'] || !d['card not read from /plants/db']
     || !d['card photo not filtered to our cloud'] || d['site card blocks of its own'] !== 2
     || !d['app card not embedded'] || !d['card sent to any origin']
-    || !d['card copy kept in the browser']) { console.log('  ❌ detector blind'); bad++; }
+    || !d['card copy kept in the browser'] || !d['current plant range not from the card']
+    || !d['board thresholds not read from the board']) { console.log('  ❌ detector blind'); bad++; }
 const clean = count("fetch(`${a}/plants/identify`, { method: 'POST', headers: API.getAuthHeaders() }) "
                   + "API.fetchGlobal('/plants/identify', { method: 'POST', body: x }) "
                   + "fetch(`${CONFIG.apiUrl}/plants/db/${id}`) ourCloudPhoto(card.image_url) "
                   + `const APP_CARD_URL = '${APP_CARD_URL}';\n  showAppCard(card); `
-                  + "frame.contentWindow.postMessage(JSON.stringify(m), APP_CARD_ORIGIN)", 'identify.html');
+                  + "frame.contentWindow.postMessage(JSON.stringify(m), APP_CARD_ORIGIN) "
+                  + "lines.range = rangeLine(card.care); return cardPair(await API.get('/sensor/preset'));", 'identify.html');
 if (Object.keys(clean).length) { console.log('  ❌ detector fires on clean code: ' + JSON.stringify(clean)); bad++; }
 
 // Step 1.4e: both sides speak the same words — the site and lib/web/plant_card_web.dart + plant_card_message.dart.

@@ -404,19 +404,6 @@ if (getDeviceId()) {
   startPolling();
 }
 
-// ============ Wikipedia Image Fallback ============
-// Still used by the current plant and My Plants blocks — they move to the Library card in step 1.6.
-function wikiImgFallback(el) {
-  el.onerror = null;
-  const names = JSON.parse(el.dataset.wikiNames || '[]');
-  (function tryNext(img, arr, i) {
-    if (i >= arr.length) { img.style.display = 'none'; return; }
-    fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + arr[i])
-      .then(function(r) { return r.ok ? r.json() : null; })
-      .then(function(d) { if (d && d.thumbnail) img.src = d.thumbnail.source; else tryNext(img, arr, i + 1); })
-      .catch(function() { tryNext(img, arr, i + 1); });
-  })(el, names, 0);
-}
 
 // ============ State ============
 let selectedFiles = [];
@@ -512,34 +499,39 @@ function showCurrentPlant(plant) {
     sinceEl.textContent = '';
   }
 
-  // Current plant card details
+  // Step 1.6: who the plant is and its range come from the Library card by reference (plant_id), never from the copy
+  // saved on the device. The board's own thresholds are read from the board. No data — no display.
+  const request = ++currentPlantRequest;
   const currentImg = document.getElementById('current-plant-img');
-  const wikiNames = [plant.scientific, plant.family].filter(Boolean).map(n => encodeURIComponent(n.replace(/ /g, '_')));
-  currentImg.dataset.wikiNames = JSON.stringify(wikiNames);
-  if (plant.image_url) {
-    currentImg.src = plant.image_url;
-    // Timeout fallback: if saved image URL hangs (PlantNet DNS down), try Wikipedia
-    const tid = setTimeout(() => {
-      if (!currentImg.complete || currentImg.naturalWidth === 0) {
-        currentImg.onerror = null;
-        wikiImgFallback(currentImg);
-      }
-    }, 2000);
-    currentImg.addEventListener('load', () => clearTimeout(tid), { once: true });
-  } else if (wikiNames.length) {
-    wikiImgFallback(currentImg);
-  }
+  currentImg.removeAttribute('src');
+  currentImg.style.display = 'none';
   document.getElementById('current-plant-name').textContent = plant.common_name || plant.scientific;
   document.getElementById('current-plant-scientific').textContent = plant.scientific || '';
-
-  // Show preset + date
-  const curPair = cardPair(plant);
-  let presetText = curPair ? `${curPair.start}-${curPair.stop}%` : '';
-  if (plant.started_at) {
-    const d = new Date(plant.started_at * 1000);
-    presetText += `${presetText ? ' • ' : ''}since ${d.toLocaleDateString()}`;
+  const since = plant.started_at ? `since ${new Date(plant.started_at * 1000).toLocaleDateString()}` : '';
+  const lines = { range: '', board: '', since };
+  const draw = () => setCurrentPlantLines([lines.range, lines.board, lines.since]);
+  if (!plant.plant_id) lines.range = 'Not linked to a Library card yet — identify it again to see care and range.';
+  draw();
+  if (plant.plant_id) {
+    loadCatalogCard(plant.plant_id).then(card => {
+      if (request !== currentPlantRequest || !card) return;
+      const name = card.primary_common_name || card.scientific;
+      if (name) {
+        document.getElementById('current-plant-name').textContent = name;
+        document.getElementById('status-plant-name').textContent = name;
+      }
+      document.getElementById('current-plant-scientific').textContent = card.scientific || '';
+      const photo = ourCloudPhoto(card.image_url);
+      if (photo) { currentImg.src = photo; currentImg.style.display = ''; }
+      lines.range = rangeLine(card.care);
+      draw();
+    });
   }
-  document.getElementById('current-plant-preset').textContent = presetText;
+  readBoardPair().then(pair => {
+    if (request !== currentPlantRequest || !pair) return;
+    lines.board = boardLine(pair);
+    draw();
+  });
 
   // Show/hide archived badge and buttons
   document.getElementById('archived-badge').style.display = isArchived ? 'inline' : 'none';
@@ -554,6 +546,7 @@ function showCurrentPlant(plant) {
 
 // ============ Plant Library ============
 let libraryExpanded = false;
+let currentPlantRequest = 0;
 let _plantBusy = false;
 
 async function loadPlantLibrary() {
@@ -627,9 +620,9 @@ function renderPlantLibrary(plants) {
            ${canAssign ? `onclick="assignPlantFromLibrary(${jsArg(plant.plant_id)})"` : ''}
            ${canAssign ? 'onmouseover="this.style.borderColor=\'#2c5f2d\';this.style.background=\'#f9fff9\'"' : ''}
            ${canAssign ? 'onmouseout="this.style.borderColor=\'#ddd\';this.style.background=\'#fff\'"' : ''}>
-        <img src="${escapeHtml(plant.image_url || '')}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;background:#f0f0f0"
-             data-wiki-names="${escapeHtml(JSON.stringify([plant.scientific, plant.family].filter(Boolean).map(n => encodeURIComponent(n.replace(/ /g, "_")))))}"
-             onerror="wikiImgFallback(this)">
+        ${ourCloudPhoto(plant.image_url)
+          ? `<img src="${escapeHtml(ourCloudPhoto(plant.image_url))}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;background:#f0f0f0">`
+          : '<div style="width:50px;height:50px;border-radius:8px;background:#f0f0f0;flex-shrink:0"></div>'}
         <div style="flex:1;min-width:0">
           <div style="font-weight:600;font-size:14px;line-height:1.4">
             ${escapeHtml(plant.common_name || plant.scientific)} ${deletedBadge}${archivedBadge}${activeBadge}
@@ -656,15 +649,7 @@ function renderPlantLibrary(plants) {
     `;
   }).join('');
 
-  // Timeout fallback for library images with PlantNet URLs
-  listDiv.querySelectorAll('img[data-wiki-names]').forEach(img => {
-    const tid = setTimeout(() => {
-      if (!img.complete || img.naturalWidth === 0) {
-        wikiImgFallback(img);
-      }
-    }, 2000);
-    img.addEventListener('load', () => clearTimeout(tid), { once: true });
-  });
+
 }
 
 function toggleLibrary() {
@@ -1270,6 +1255,35 @@ function cardPair(care) {
   return { start, stop };
 }
 
+// Step 1.6: the range line of the Library card — an estimate, with its basis when the server gives it
+const GROUP_WORDS = { very_dry: 'very dry', dry: 'dry', moderate: 'moderate', moist: 'moist', wet: 'wet' };
+const BASIS_WORDS = { class_only: 'watering class only', one_source: 'one source', agree: 'sources agree',
+                      disagree: 'sources disagree', ncsu: 'NC State care guide', converted: 'converted scale',
+                      group_estimate: 'group estimate' };
+function rangeLine(care) {
+  const pair = cardPair(care);
+  if (!pair) return '';
+  const b = (care && care.range_basis) || {};
+  const why = ['estimate', GROUP_WORDS[b.group] && `${GROUP_WORDS[b.group]} group`, BASIS_WORDS[b.basis]].filter(Boolean);
+  return `Sensor range from the plant card: ${pair.start}–${pair.stop}% (${why.join(' · ')})`;
+}
+
+// The board's own thresholds (the board is their owner after binding) — both numbers or nothing
+async function readBoardPair() {
+  try { return cardPair(await API.get('/sensor/preset')); } catch (e) { return null; }
+}
+function boardLine(pair) { return pair ? `On the device now: ${pair.start}–${pair.stop}%` : ''; }
+
+function setCurrentPlantLines(lines) {
+  const el = document.getElementById('current-plant-preset');
+  el.textContent = '';
+  for (const t of lines.filter(Boolean)) {
+    const row = document.createElement('div');
+    row.textContent = t;
+    el.appendChild(row);
+  }
+}
+
 // Main action: Show confirmation, then Apply + Save + Redirect
 async function confirmPlant() {
   if (!selectedPlant || !selectedResult) return;
@@ -1294,6 +1308,9 @@ async function confirmPlant() {
     console.log('Could not check auto-watering status');
   }
 
+  // What the board holds now, so the person sees what changes
+  const boardPair = await readBoardPair();
+
   // Check if there's a current plant that will be detached
   let currentPlantName = null;
   try {
@@ -1312,6 +1329,7 @@ async function confirmPlant() {
     message += `• Current plant "${currentPlantName}" will be saved to your library\n`;
   }
   message += `• Device name will change to "${plantName}"\n`;
+  if (boardPair) message += `• ${boardLine(boardPair)}\n`;
   if (pair) {
     message += `• Sensor mode will use ${pair.start}-${pair.stop}% moisture range (estimate)\n`;
     if (autoWateringOn) {
@@ -1393,8 +1411,8 @@ async function saveToProfile() {
     poisonous_to_humans: toxicity.poisonous_to_humans,
     poisonous_to_pets: toxicity.poisonous_to_pets,
     toxicity_note: toxicity.toxicity_note,
-    // Image URL: prefer Wikipedia (reliable) over PlantNet (bs.plantnet.org may be down)
-    image_url: selectedPlant.wikiImage || selectedPlant.photos?.[0] || ''
+    // Photo: only the Library card's, only from our cloud (loadCardInto → ourCloudPhoto)
+    image_url: selectedPlant.photos?.[0] || ''
   };
 
   try {
